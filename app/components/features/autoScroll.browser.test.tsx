@@ -1,12 +1,15 @@
 // SPDX-FileCopyrightText: The Klimpi Authors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { OpenSheetMusicDisplay } from "opensheetmusicdisplay";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { createRef, type ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { memoryStore } from "../../adapters/memoryStore";
+import { ServicesProvider } from "../../contexts/services";
+import { useOsmdScore } from "../../hooks/useOsmdScore";
 
-// Verifies the follow-cursor + bounded-scroll-box setup the ScoreViewer uses: as the
-// cursor advances down a tall piece, OSMD scrolls the box so the cursor stays in view —
-// the mechanism that lets a phone follow a multi-line piece without manual scrolling.
+// Exercise the app's actual follow path, including its redraw observer. OSMD's
+// built-in follow is disabled in the app and cannot stand in for this regression.
 
 const ATTRS =
     "<attributes><divisions>1</divisions><key><fifths>0</fifths></key>" +
@@ -22,35 +25,94 @@ const TALL =
 
 let host: HTMLDivElement | undefined;
 afterEach(() => {
+    cleanup();
     host?.remove();
     host = undefined;
 });
 
 describe("follow-cursor auto-scroll", () => {
-    it("scrolls a tall piece's box to keep the advancing cursor in view", async () => {
-        // A narrow, short box forces many systems and a real scroll overflow.
-        host = document.createElement("div");
-        host.style.width = "240px";
-        host.style.height = "120px";
-        host.style.overflow = "auto";
-        document.body.appendChild(host);
+    it.each([240, 768, 1024])(
+        "follows the live cursor at %ipx without resetting it on first show",
+        async (width) => {
+            // A narrow, short box forces many systems and a real scroll overflow.
+            host = document.createElement("div");
+            host.style.width = `${width}px`;
+            host.style.height = "120px";
+            host.style.overflow = "auto";
+            document.body.appendChild(host);
 
-        const osmd = new OpenSheetMusicDisplay(host, {
-            drawingParameters: "compact",
-            followCursor: true,
-        });
-        await osmd.load(TALL);
-        osmd.render();
-        osmd.cursor.show();
-        osmd.cursor.reset();
-        expect(host.scrollTop).toBe(0);
+            const container = host;
+            const ref = createRef<HTMLDivElement>();
+            ref.current = container;
+            const store = memoryStore();
+            const wrapper = ({ children }: { children: ReactNode }) => (
+                <ServicesProvider services={{ store }}>{children}</ServicesProvider>
+            );
+            const { result, rerender } = renderHook(
+                ({ follow }) =>
+                    useOsmdScore(ref, {
+                        xml: TALL,
+                        transpose: 0,
+                        showMine: false,
+                        saved: {},
+                        barsPerRow: 2,
+                        noteScale: 1,
+                        barNumbers: false,
+                        treadmill: false,
+                        showBeams: true,
+                        chordSymbols: false,
+                        showAccompaniment: false,
+                        colorNotes: false,
+                        focus: null,
+                        showFingerings: true,
+                        scrollFollow: follow,
+                        onReload: () => {},
+                        onRendered: () => {},
+                        onFingeringRedraw: () => {},
+                    }),
+                {
+                    wrapper,
+                    initialProps: { follow: true },
+                },
+            );
+            await waitFor(() => expect(result.current.ready).toBe(true));
+            const osmd = result.current.getOsmd()!;
+            const version = result.current.renderVersion;
+            await act(async () => {
+                osmd.cursor.show();
+            });
+            expect(osmd.cursor.Hidden).toBe(false);
+            expect(result.current.renderVersion).toBe(version);
 
-        // Walk the cursor well down the piece; follow-cursor scrolls the box to it.
-        for (let i = 0; i < 20; i++) {
-            osmd.cursor.next();
-        }
-        await new Promise((resolve) => setTimeout(resolve, 200));
-        expect(host.scrollTop).toBeGreaterThan(0);
-        osmd.clear();
-    });
+            // Walk the cursor well down the piece; follow-cursor scrolls the box to it.
+            act(() => {
+                for (let i = 0; i < 20; i++) osmd.cursor.next();
+                result.current.centerCursor();
+            });
+            await waitFor(() => expect(container.scrollTop).toBeGreaterThan(0));
+            await waitFor(() => {
+                const note = osmd.cursor.cursorElement.getBoundingClientRect();
+                const box = container.getBoundingClientRect();
+                expect(note.top).toBeGreaterThanOrEqual(box.top - 1);
+                expect(note.bottom).toBeLessThanOrEqual(box.bottom + 1);
+            });
+
+            const at = osmd.cursor.iterator.CurrentMeasureIndex;
+            await act(async () => osmd.render());
+            expect(osmd.cursor.Hidden).toBe(false);
+            expect(osmd.cursor.iterator.CurrentMeasureIndex).toBe(at);
+            expect(result.current.renderVersion).toBeGreaterThan(version);
+
+            // A hidden cursor has a zero rect and used to pull manual scrolling back
+            // to the top. Turning follow off must also leave the chosen position alone.
+            osmd.cursor.hide();
+            container.scrollTop = 200;
+            result.current.centerCursor();
+            expect(container.scrollTop).toBe(200);
+            rerender({ follow: false });
+            osmd.cursor.show();
+            result.current.centerCursor();
+            expect(container.scrollTop).toBe(200);
+        },
+    );
 });

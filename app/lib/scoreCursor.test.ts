@@ -133,4 +133,37 @@ describe("seeking by cursor position", () => {
         withCursorKept(cursor, () => cursor.reset());
         expect(cursor.iterator.EndReached).toBe(true);
     });
+
+    it.each([true, false])(
+        "restores visibility and position after a failed walk (hidden=%s)",
+        (initiallyHidden) => {
+            let hidden = initiallyHidden;
+            const standing = stubCursor(positions, 3);
+            const cursor = {
+                reset: () => standing.reset(),
+                next: () => standing.next(),
+                get iterator() {
+                    return standing.iterator;
+                },
+                get Hidden() {
+                    return hidden;
+                },
+                hide: () => {
+                    hidden = true;
+                },
+                show: () => {
+                    hidden = false;
+                },
+            };
+            expect(() =>
+                withCursorKept(cursor, () => {
+                    cursor.show();
+                    cursor.reset();
+                    throw new Error("collector failed");
+                }),
+            ).toThrow("collector failed");
+            expect(cursor.Hidden).toBe(initiallyHidden);
+            expect(cursorWhole(cursor)).toBe(0.75);
+        },
+    );
 });

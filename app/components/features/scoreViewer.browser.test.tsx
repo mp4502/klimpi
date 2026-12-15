@@ -1845,24 +1845,16 @@ describe("the overlay survives a resize", () => {
         const painted = () => document.querySelectorAll(".klimpi-bar-selection").length;
         await expect.poll(painted, { timeout: 30000 }).toBeGreaterThan(0);
 
-        // What OSMD's own resize render does to us, done by hand: the overlay is wiped and
-        // the container's children are replaced. A plain resize event is not enough to
-        // provoke it here — OSMD only re-renders when the container's width actually
-        // changed — and a test that fires one proves nothing, which is what the first
-        // version of this test did.
-        // The observed element is the score container itself — the one OSMD renders into,
-        // labelled with the piece's title.
-        const container = document.querySelector('[aria-label="T"]');
+        // Change the actual available width, then wait for OSMD's own resize
+        // render to replace the SVG. Cursor-image mutations are not redraws.
+        const container = document.querySelector('[aria-label="T"]') as HTMLElement;
         expect(container).toBeTruthy();
-        for (const rect of document.querySelectorAll(".klimpi-bar-selection")) {
-            rect.remove();
-        }
-        expect(painted()).toBe(0);
-        // Replace a child, exactly the shape of mutation OSMD's render makes.
-        const throwaway = document.createElement("span");
-        container?.appendChild(throwaway);
-        throwaway.remove();
-
+        const oldSvg = container.querySelector("svg");
+        container.style.width = `${Math.max(200, container.clientWidth - 80)}px`;
+        window.dispatchEvent(new Event("resize"));
+        await expect
+            .poll(() => container.querySelector("svg"), { timeout: 30000 })
+            .not.toBe(oldSvg);
         await expect.poll(painted, { timeout: 30000 }).toBeGreaterThan(0);
     });
 });

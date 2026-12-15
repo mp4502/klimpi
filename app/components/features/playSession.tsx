@@ -73,7 +73,13 @@ import { useSightRead } from "../../hooks/useSightRead";
 import { useVanishingBars } from "../../hooks/useVanishingBars";
 import { useSynth } from "../../hooks/useSynth";
 import { useTempoControls } from "../../hooks/useTempoControls";
-import { cursorOrdinal, cursorWhole, seekToBar, seekToOrdinal } from "../../lib/scoreCursor";
+import {
+    cursorOrdinal,
+    cursorWhole,
+    seekToBar,
+    seekToOrdinal,
+    withCursorKept,
+} from "../../lib/scoreCursor";
 import { foundColor } from "../../../core/scoreCanvas";
 import { paintPlayedNotes } from "../../lib/scoreColor";
 import { followRedraw } from "./followRedraw";
@@ -479,7 +485,7 @@ function usePlaySessionValue({
             return;
         }
         // Both hands, so switching the practised hand never resizes the keyboard.
-        const pitches = collectSteps(osmd, "both").flat();
+        const pitches = withCursorKept(osmd.cursor, () => collectSteps(osmd, "both").flat());
         setKeyRange(songKeyRange(pitches));
         setSounding(pitchRange(pitches));
     }, [ready, renderVersion, staffCount, getOsmd]);

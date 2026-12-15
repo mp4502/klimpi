@@ -84,16 +84,25 @@ export function cursorOrdinal(cursor: CursorLike): number {
 // and left the last note of every repeated section blue, because the sample prefetch
 // walked the score once the full-screen relayout had finished. The position is measured
 // as an ordinal, the one place that names a pass through a repeat.
-export function withCursorKept<T>(cursor: CursorLike, walk: () => T): T {
+export function withCursorKept<T>(
+    cursor: CursorLike & { readonly Hidden?: boolean; show?: () => void; hide?: () => void },
+    walk: () => T,
+): T {
+    const hidden = cursor.Hidden;
+    cursor.hide?.();
     const ended = cursor.iterator.EndReached;
     const standing = cursorOrdinal(cursor);
     try {
         return walk();
     } finally {
+        cursor.hide?.();
         if (ended) {
             seekToOrdinal(cursor, Number.MAX_SAFE_INTEGER);
         } else {
             seekToOrdinal(cursor, standing);
+        }
+        if (hidden === false) {
+            cursor.show?.();
         }
     }
 }

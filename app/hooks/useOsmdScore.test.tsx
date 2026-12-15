@@ -125,6 +125,25 @@ function mount(services: Partial<AppServices> = {}) {
 }
 
 describe("useOsmdScore", () => {
+    it("ignores cursor relocation but notices a replaced score SVG", async () => {
+        const { hook, container } = mount();
+        await waitFor(() => expect(hook.result.current.ready).toBe(true));
+        const version = hook.result.current.renderVersion;
+        const cursor = document.createElement("img");
+        await act(async () => {
+            container.appendChild(cursor);
+        });
+        expect(hook.result.current.renderVersion).toBe(version);
+        await act(async () => {
+            container.querySelector("svg")!.appendChild(cursor);
+        });
+        expect(hook.result.current.renderVersion).toBe(version);
+        await act(async () => {
+            container.innerHTML = "<svg><g></g></svg>";
+        });
+        expect(hook.result.current.renderVersion).toBeGreaterThan(version);
+    });
+
     it("reloads the engraver on a layout change without re-reading the notes", async () => {
         // Zoom, bars per row, bar numbers, the treadmill and a focus range change how the
         // piece is drawn and nothing about its notes; the transposition, fingering and

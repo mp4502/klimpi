@@ -18,7 +18,7 @@ import {
     redrawKeepingPaint,
     scoreSvg,
 } from "../lib/scoreColor";
-import { cursorOrdinal, seekToOrdinal } from "../lib/scoreCursor";
+import { cursorOrdinal, seekToOrdinal, withCursorKept } from "../lib/scoreCursor";
 import type { FingerMap } from "../stores/fingeringStore";
 import { usePrefs } from "./usePrefs";
 import { useAsyncEffect } from "./useAsyncEffect";
@@ -260,12 +260,6 @@ export function useOsmdScore(
         setRenderVersion((version) => version + 1);
     }, []);
 
-    // Follow the note: scroll so the cursor's note stays centred as the run advances.
-    // One mechanism for both layouts — `scrollIntoView` walks every scrollable ancestor,
-    // so it centres whether the page scrolls (at rest) or the fullscreen container does,
-    // and we own it outright (OSMD's own followCursor is off) so the two never fight. The
-    // treadmill scrolls horizontally under a fixed gaze; the wrapped layout scrolls
-    // vertically to the current staff row. Off only when the player turns follow off.
     // Keep the note being played in view — by scrolling the SCORE, never the page.
     //
     // `scrollIntoView` walks up every scrollable ancestor, and outside the playing surface
@@ -274,8 +268,9 @@ export function useOsmdScore(
     // scroller, so moving that alone follows the music and leaves the reader where they are.
     const centerCursor = useCallback(() => {
         const box = containerRef.current;
-        const el = osmdRef.current?.cursor?.cursorElement;
-        if (!scrollFollowRef.current || !box || !el) {
+        const cursor = osmdRef.current?.cursor;
+        const el = cursor?.cursorElement;
+        if (!scrollFollowRef.current || !box || !el || cursor?.Hidden) {
             return;
         }
         const boxAt = box.getBoundingClientRect();
@@ -569,14 +564,21 @@ export function useOsmdScore(
         if (!ready || !container || typeof MutationObserver !== "function") {
             return;
         }
+        let renderedSvg = scoreSvg(container);
         const observer = new MutationObserver(() => {
             const osmd = osmdRef.current;
             const svg = scoreSvg(container);
-            if (!osmd || !svg) {
+            // OSMD moves its cursor image from this container into the page on
+            // first show. That is not a redraw: measuring here resets and hides
+            // the cursor of the run that has just begun.
+            if (!osmd || !svg || svg === renderedSvg) {
                 return;
             }
+            renderedSvg = svg;
             // The bars have moved, so the boxes an overlay is drawn from are stale too.
-            measureBoxesRef.current = collectMeasureBoxes(osmd, svg);
+            measureBoxesRef.current = withCursorKept(osmd.cursor, () =>
+                collectMeasureBoxes(osmd, svg),
+            );
             setRenderVersion((version) => version + 1);
         });
         observer.observe(container, { childList: true });
