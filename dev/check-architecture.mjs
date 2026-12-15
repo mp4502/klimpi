@@ -23,6 +23,7 @@
 import { spawnSync } from "node:child_process";
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const TREES = ["core", "app", "dev", "worker/src", "react-router.config.ts"];
 // The trees the layer rules are actually about. dev/ is scanned too, but it is the one
@@ -57,7 +58,12 @@ function sourceCount(tree) {
     return total;
 }
 
-const run = spawnSync("npx", ["depcruise", ...TREES, "--output-type", "json"], {
+// Execute the installed CLI through this same Node runtime. Windows exposes npx as
+// a .cmd wrapper, which spawnSync cannot execute without a shell.
+const cli = fileURLToPath(
+    new URL("../node_modules/dependency-cruiser/bin/dependency-cruise.mjs", import.meta.url),
+);
+const run = spawnSync(process.execPath, [cli, ...TREES, "--output-type", "json"], {
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
 });

@@ -9,7 +9,7 @@
 // fakes. Add a global here as each port lands (audio, MIDI, …).
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { posix } from "node:path";
 
 // Each confined name maps to the files allowed to use it. Mostly platform globals;
 // the map also takes an imported name that must funnel through a single owner, since
@@ -137,7 +137,9 @@ function walk(dir) {
         if (entry.name === "paraglide" || entry.name === "__screenshots__") {
             continue;
         }
-        const path = join(dir, entry.name);
+        // Use the allowlist's slash convention on every OS. Windows filesystem
+        // APIs accept these paths too; native backslashes would reject its adapters.
+        const path = posix.join(dir, entry.name);
         if (entry.isDirectory()) {
             out.push(...walk(path));
         } else if (/\.(ts|tsx)$/.test(entry.name) && !/\.(test|stories)\./.test(entry.name)) {
