@@ -68,7 +68,7 @@ export function NotationExample({ xml, label }: { xml: string; label: string }) 
     return (
         // The warm paper field, soft lift and inset hairline are the play surface's
         // engraved-plate frame: an example should look like the page it prepares you to
-        // read. Paper stays light in both themes, as it does there.
+        // read.
         <figure className="relative rounded-xl bg-paper p-3 shadow-[0_1px_2px_rgba(0,0,0,0.05),0_12px_32px_-14px_rgba(0,0,0,0.20)]">
             <span
                 aria-hidden="true"

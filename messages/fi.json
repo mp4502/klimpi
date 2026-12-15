@@ -302,6 +302,8 @@
     "beams_on": "Näytä",
     "beams_off": "Piilota",
     "beams_caption": "Palkit yhdistävät nopeat nuotit iskuryhmiksi. Piilota ne, jos haluat lukea yhden nuotin kerrallaan opetellessasi; Auto näyttää ne vaikeammissa kappaleissa, joissa ryhmittely auttaa.",
+    "score_paper_label": "Nuottien tausta",
+    "score_paper_soft": "Hillitty",
     "note_size_label": "Nuottien koko",
     "note_size_caption": "Suurentaa koko nuottikuvan isommiksi, helpommin luettaviksi nuoteiksi — kätevää pienellä näytöllä tai kun olet vasta aloittamassa.",
     "color_notes_toggle": "Väritä nuotit",

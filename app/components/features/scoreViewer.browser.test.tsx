@@ -126,6 +126,34 @@ afterEach(() => {
 });
 
 describe("ScoreViewer", () => {
+    it("changes the score paper without re-engraving the music and remembers the choice", async () => {
+        mount(fourCs());
+        await awaitReady();
+        const score = screen.getByRole("img", { name: "T" });
+        const paper = score.closest("[data-score-paper]");
+        const svg = score.querySelector("svg");
+        const picker = screen.getByRole<HTMLSelectElement>("combobox", {
+            name: m.score_paper_label(),
+        });
+        expect(paper?.getAttribute("data-score-paper")).toBe("soft");
+        expect(svg).not.toBeNull();
+
+        for (const value of ["light", "dark"]) {
+            fireEvent.change(picker, { target: { value } });
+            expect(paper?.getAttribute("data-score-paper")).toBe(value);
+            expect(score.querySelector("svg")).toBe(svg);
+        }
+
+        cleanup();
+        mount(fourCs());
+        expect(
+            screen.getByRole<HTMLSelectElement>("combobox", { name: m.score_paper_label() }).value,
+        ).toBe("dark");
+        expect(
+            screen.getByRole("img", { name: "T" }).closest('[data-score-paper="dark"]'),
+        ).not.toBeNull();
+    });
+
     it("surfaces an error instead of a silently dead viewer when OSMD can't load", async () => {
         render(
             <MemoryRouter>

@@ -435,6 +435,8 @@
     "beams_on": "Show",
     "beams_off": "Hide",
     "beams_caption": "Beams join fast notes into beat groups. Hide them to read one note at a time while you're learning; Auto shows them on harder pieces, where the grouping helps.",
+    "score_paper_label": "Score background",
+    "score_paper_soft": "Soft",
     "note_size_label": "Note size",
     "note_size_caption": "Magnifies the whole score for bigger, easier-to-read notes — handy on a small screen, or when you're starting out.",
     "color_notes_toggle": "Colour the notes",

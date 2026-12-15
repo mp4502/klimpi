@@ -302,6 +302,8 @@
     "beams_on": "Shfaq",
     "beams_off": "Fshih",
     "beams_caption": "Traversat bashkojnë notat e shpejta në grupe sipas rrahjeve. Fshihi për të lexuar një notë në një kohë ndërsa po mëson; Automatik i shfaq te pjesët më të vështira, ku grupimi ndihmon.",
+    "score_paper_label": "Sfondi i partiturës",
+    "score_paper_soft": "I zbutur",
     "note_size_label": "Madhësia e notave",
     "note_size_caption": "Zmadhon tërë partiturën për nota më të mëdha e më të lehta për t'u lexuar — e dobishme në një ekran të vogël, ose kur sapo po fillon.",
     "color_notes_toggle": "Ngjyros notat",

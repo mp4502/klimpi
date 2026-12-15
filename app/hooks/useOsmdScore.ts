@@ -341,6 +341,9 @@ export function useOsmdScore(
                     const osmd = new OpenSheetMusicDisplay(containerRef.current, {
                         autoResize: true,
                         drawingParameters: "compact",
+                        // SVG paint follows the frame's paper choice without engraving again.
+                        defaultColorMusic: "var(--score-ink, #000000)",
+                        pageBackgroundColor: "var(--color-paper, transparent)",
                         // Focus mode: OSMD draws only this range, restating the clef, key
                         // and metre at its start, so a handful of bars can be read as a
                         // piece in their own right instead of hunted for on a full page.
@@ -360,8 +363,7 @@ export function useOsmdScore(
                         // The Boomwhacker reading aid: colour each notehead (and its stem) by
                         // note name so a beginner reads pitch by hue. OSMD's CustomColorSet
                         // handles hollow vs. solid noteheads itself, and the feedback halos ride
-                        // behind the notes, so this leaves both untouched. Off is the default
-                        // black notation (XML colour).
+                        // behind the notes, so this leaves both untouched.
                         ...colorOptions(colorNotesRef.current, ColoringModes),
                     });
                     osmdRef.current = osmd;

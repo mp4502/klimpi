@@ -302,6 +302,8 @@
     "beams_on": "Tonen",
     "beams_off": "Verbergen",
     "beams_caption": "Waardestrepen verbinden snelle noten tot telgroepen. Verberg ze om tijdens het leren één noot tegelijk te lezen; Automatisch toont ze bij moeilijkere stukken waar de groepering helpt.",
+    "score_paper_label": "Achtergrond van de partituur",
+    "score_paper_soft": "Gedempt",
     "note_size_label": "Nootgrootte",
     "note_size_caption": "Het hele stuk wordt vergroot voor grotere, beter leesbare noten — handig op een klein scherm, of als je net begint.",
     "color_notes_toggle": "Kleur de noten",

@@ -312,6 +312,8 @@
     "beams_on": "Zobrazit",
     "beams_off": "Skrýt",
     "beams_caption": "Trámce spojují rychlé noty do skupin podle dob. Skryjte je, chcete-li se učit číst notu po notě; Automaticky je zobrazí u těžších skladeb, kde vám seskupení pomáhá.",
+    "score_paper_label": "Pozadí not",
+    "score_paper_soft": "Tlumené",
     "note_size_label": "Velikost not",
     "note_size_caption": "Zvětší celý notový zápis, aby byly noty větší a lépe čitelné — hodí se na malé obrazovce, nebo když s hraním teprve začínáte.",
     "color_notes_toggle": "Obarvit noty",

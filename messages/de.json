@@ -302,6 +302,8 @@
     "beams_on": "Anzeigen",
     "beams_off": "Ausblenden",
     "beams_caption": "Balken fassen schnelle Noten zu Schlaggruppen zusammen. Blende sie aus, um beim Lernen Note für Note zu lesen; Auto zeigt sie bei schwierigeren Stücken, wo die Gruppierung hilft.",
+    "score_paper_label": "Notenhintergrund",
+    "score_paper_soft": "Gedämpft",
     "note_size_label": "Notengröße",
     "note_size_caption": "Vergrößert die gesamte Notendarstellung für größere, leichter lesbare Noten – praktisch auf einem kleinen Bildschirm, oder wenn du gerade erst anfängst.",
     "color_notes_toggle": "Noten einfärben",

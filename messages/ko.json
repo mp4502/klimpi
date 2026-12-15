@@ -297,6 +297,8 @@
     "beams_on": "표시",
     "beams_off": "숨기기",
     "beams_caption": "빔은 빠른 음표들을 박자 단위로 묶어줘요. 배우는 동안에는 숨겨서 한 음씩 읽어보세요. 자동으로 두면 묶음이 도움이 되는 어려운 곡에서만 나타나요.",
+    "score_paper_label": "악보 배경",
+    "score_paper_soft": "부드럽게",
     "note_size_label": "음표 크기",
     "note_size_caption": "악보 전체를 키워 음표를 더 크고 읽기 쉽게 만들어줘요 — 작은 화면이거나 이제 막 시작했을 때 특히 유용해요.",
     "color_notes_toggle": "음표에 색 입히기",

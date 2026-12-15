@@ -307,6 +307,8 @@
     "beams_on": "Prikaži",
     "beams_off": "Sakrij",
     "beams_caption": "Grede spajaju brze note u ritmičke skupine. Sakrij ih da čitaš notu po notu dok učiš; Automatski ih prikazuje na težim skladbama gdje ritmičko grupiranje pomaže.",
+    "score_paper_label": "Pozadina partiture",
+    "score_paper_soft": "Prigušena",
     "note_size_label": "Veličina nota",
     "note_size_caption": "Povećava cijelu partituru za veće, lakše čitljive note — zgodno na malom zaslonu ili kad tek počinješ.",
     "color_notes_toggle": "Oboji note",

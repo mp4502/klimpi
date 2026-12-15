@@ -302,6 +302,8 @@
     "beams_on": "Mutasd",
     "beams_off": "Elrejt",
     "beams_caption": "A gerendák a gyors hangokat ütemcsoportokba kötik. Rejtsd el őket, hogy tanulás közben egyszerre egy hangot olvass; az Automatikus a nehezebb darabokon mutatja őket, ahol az ütemcsoportosítás segít.",
+    "score_paper_label": "Kotta háttere",
+    "score_paper_soft": "Tompított",
     "note_size_label": "Hangjegyek mérete",
     "note_size_caption": "Felnagyítja az egész kottát a nagyobb, könnyebben olvasható hangjegyekért — hasznos kis képernyőn, vagy amikor még csak most kezdesz.",
     "color_notes_toggle": "Színezd a hangokat",

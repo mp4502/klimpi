@@ -38,6 +38,7 @@ import { LanguageSwitcher } from "../components/ui/languageSwitcher";
 import { MicConnect } from "../components/features/micConnect";
 import { MidiConnect } from "../components/features/midiConnect";
 import { KeyLightsSettings } from "../components/features/keyLightsSettings";
+import { ScorePaperPicker } from "../components/features/scorePaperPicker";
 import { ThemePicker } from "../components/features/themePicker";
 import { useMidiConnection } from "../contexts/midi";
 import { usePrefs } from "../hooks/usePrefs";
@@ -552,6 +553,9 @@ export default function Settings() {
                         <FeatureBoundary feature="ThemePicker">
                             <ThemePicker />
                         </FeatureBoundary>
+                        <div>
+                            <ScorePaperPicker />
+                        </div>
                         <div className="flex items-center justify-between">
                             <span className="text-sm text-body">{m.settings_language()}</span>
                             <FeatureBoundary feature="LanguageSwitcher">

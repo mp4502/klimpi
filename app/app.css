@@ -337,8 +337,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     --color-warn-solid: var(--color-amber-400);
 
 
-    /* The score sheet keeps its light paper in both themes — a staff is read as
-       ink on paper, and inverting it costs legibility for no gain. */
+    /* Light notation paper comes from the palette. The play score can override it
+       locally when the player selects a different background. */
     --color-paper: #fbf9fc;
     --color-paper-line: #c9bcd6;
     --color-paper-ink: #8d84a0;
@@ -1031,6 +1031,23 @@ body {
 
 html.dark {
     color-scheme: dark;
+}
+
+/* The score background is a device preference independent of the app theme.
+   OSMD's SVG inherits the ink and paper, so switching them keeps the live score. */
+[data-score-paper] {
+    --score-ink: #231f20;
+}
+
+[data-score-paper="soft"] {
+    --color-paper: #e7dfd1;
+    --color-paper-line: #b7a993;
+}
+
+[data-score-paper="dark"] {
+    --color-paper: #1a1c22;
+    --color-paper-line: #565661;
+    --score-ink: #f1eae0;
 }
 
 /* Hide the scrollbar on the score scroll boxes while keeping them scrollable — the

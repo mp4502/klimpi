@@ -297,6 +297,8 @@
     "beams_on": "显示",
     "beams_off": "隐藏",
     "beams_caption": "符杠把快速音符连成节拍组。学习时可隐藏，一次读一个音符；自动会在节拍分组有帮助的较难曲目中显示。",
+    "score_paper_label": "谱面背景",
+    "score_paper_soft": "柔和",
     "note_size_label": "音符大小",
     "note_size_caption": "放大整个乐谱，让音符更大、更易读——在小屏幕上或刚入门时很实用。",
     "color_notes_toggle": "为音符着色",

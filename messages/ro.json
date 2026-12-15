@@ -307,6 +307,8 @@
     "beams_on": "Afișează",
     "beams_off": "Ascunde",
     "beams_caption": "Barele de grupare unesc notele rapide în grupuri ritmice. Ascunde-le ca să citești câte o notă pe rând cât încă înveți; Automat le arată la piesele mai grele, unde gruparea ajută.",
+    "score_paper_label": "Fundalul partiturii",
+    "score_paper_soft": "Cald",
     "note_size_label": "Dimensiunea notelor",
     "note_size_caption": "Mărește întreaga partitură pentru note mai mari și mai ușor de citit — util pe un ecran mic sau atunci când abia începi.",
     "color_notes_toggle": "Colorează notele",

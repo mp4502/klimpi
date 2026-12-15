@@ -23,7 +23,10 @@ export function ScoreSkeleton({ engraving = false }: { engraving?: boolean }) {
             <div className="relative w-full max-w-xl overflow-hidden" aria-hidden="true">
                 <div className="flex flex-col gap-2 py-2">
                     {[0, 1, 2, 3, 4].map((line) => (
-                        <div key={line} className="h-px w-full bg-line" />
+                        <div
+                            key={line}
+                            className={`h-px w-full ${engraving ? "bg-paper-line" : "bg-line"}`}
+                        />
                     ))}
                 </div>
                 {/* The tinkle lands on the middle line. Placed over the staff rather than
@@ -33,7 +36,10 @@ export function ScoreSkeleton({ engraving = false }: { engraving?: boolean }) {
                     <Tinkle className="h-full w-6" />
                 </div>
             </div>
-            <p role="status" className="text-sm text-muted">
+            <p
+                role="status"
+                className={`text-sm ${engraving ? "text-(--score-ink)" : "text-muted"}`}
+            >
                 {engraving ? m.score_loading_engraving() : m.score_loading_fetching()}
             </p>
         </div>

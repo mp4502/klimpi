@@ -307,6 +307,8 @@
     "beams_on": "Mostrar",
     "beams_off": "Ocultar",
     "beams_caption": "Las barras unen notas rápidas en grupos de tiempo. Ocúltalas para leer una nota a la vez mientras aprendes; Automático las muestra en piezas más difíciles, donde el agrupamiento ayuda.",
+    "score_paper_label": "Fondo de la partitura",
+    "score_paper_soft": "Suave",
     "note_size_label": "Tamaño de las notas",
     "note_size_caption": "Amplía toda la partitura para notas más grandes y fáciles de leer: útil en una pantalla pequeña, o cuando estás empezando.",
     "color_notes_toggle": "Colorear las notas",

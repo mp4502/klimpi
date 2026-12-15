@@ -312,6 +312,8 @@
     "beams_on": "Pokaż",
     "beams_off": "Ukryj",
     "beams_caption": "Belki łączą szybkie nuty w grupy rytmiczne. Ukryj je, by czytać nutę po nucie, kiedy się uczysz; Automatycznie pokazuje je w trudniejszych utworach, gdzie grupowanie pomaga.",
+    "score_paper_label": "Tło partytury",
+    "score_paper_soft": "Stonowane",
     "note_size_label": "Rozmiar nut",
     "note_size_caption": "Powiększa całą partyturę, dzięki czemu nuty są większe i łatwiejsze do odczytania — przydatne na małym ekranie albo na początku nauki.",
     "color_notes_toggle": "Koloruj nuty",

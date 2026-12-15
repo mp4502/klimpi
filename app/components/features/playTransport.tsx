@@ -12,6 +12,7 @@ import { Button, IconButton } from "../ui/button";
 import { CloseIcon, FingersIcon, PlayIcon, RotateIcon, SpeakerIcon, StopIcon } from "../ui/icons";
 import { FullScreen, Show } from "./conditional";
 import { usePlayPiece, usePlayShell, usePlaySetup, usePlayRun } from "./playSession";
+import { ScorePaperPicker } from "./scorePaperPicker";
 import { TEMPO_MIN } from "../../../core/playback";
 
 // The play controls. Full screen keeps only what you reach for WHILE playing — Listen,
@@ -160,6 +161,7 @@ export function PlayTransport() {
                         and hearing it first is the ordinary thing to want before walking
                         through. */}
                     {listenButton(false)}
+                    <ScorePaperPicker />
                 </div>
             </FullScreen>
         </>

@@ -302,6 +302,8 @@
     "beams_on": "Vis",
     "beams_off": "Skjul",
     "beams_caption": "Bjelker knytter raske noter sammen i taktslagsgrupper. Skjul dem for å lese én note om gangen mens du lærer; Auto viser dem i vanskeligere stykker der grupperingen hjelper.",
+    "score_paper_label": "Notearkets bakgrunn",
+    "score_paper_soft": "Dempet",
     "note_size_label": "Notestørrelse",
     "note_size_caption": "Forstørrer hele partituret for større og lettere leselige noter — kjekt på en liten skjerm, eller når du akkurat har begynt.",
     "color_notes_toggle": "Fargelegg tonene",

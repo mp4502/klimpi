@@ -307,6 +307,8 @@
     "beams_on": "Afficher",
     "beams_off": "Masquer",
     "beams_caption": "Les ligatures relient les notes rapides en groupes de temps. Masquez-les pour lire une note à la fois pendant l'apprentissage ; Auto les affiche sur les morceaux plus difficiles, où le groupement aide.",
+    "score_paper_label": "Fond de la partition",
+    "score_paper_soft": "Doux",
     "note_size_label": "Taille des notes",
     "note_size_caption": "Agrandit toute la partition pour des notes plus grandes et plus faciles à lire — pratique sur un petit écran, ou quand vous débutez.",
     "color_notes_toggle": "Colorer les notes",

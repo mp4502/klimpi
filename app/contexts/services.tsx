@@ -42,6 +42,7 @@ import { createPlacementStore, type PlacementStore } from "../stores/placementSt
 import { createSectionBestStore, type SectionBestStore } from "../stores/sectionBestStore";
 import { createSightReadStore, type SightReadStore } from "../stores/sightReadStore";
 import { createThemeStore, type ThemeStore } from "../stores/themeStore";
+import { createScorePaperStore, type ScorePaperStore } from "../stores/scorePaperStore";
 import { createFavoritesStore, type FavoritesStore } from "../stores/favoritesStore";
 import { createFingeringStore, type FingeringStore } from "../stores/fingeringStore";
 import { createGhostStore, type GhostStore } from "../stores/ghostStore";
@@ -83,6 +84,7 @@ export type AppServices = {
     practiceLog: PracticeLogStore;
     favorites: FavoritesStore;
     theme: ThemeStore;
+    scorePaper: ScorePaperStore;
     hints: HintsStore;
     onboarding: OnboardingStore;
     // Which theory lessons have been met, so the course knows where you are.
@@ -202,6 +204,7 @@ export function createServices(overrides: Partial<AppServices> = {}): AppService
         practiceLog: overrides.practiceLog ?? createPracticeLogStore(store),
         favorites,
         theme: overrides.theme ?? createThemeStore(store),
+        scorePaper: overrides.scorePaper ?? createScorePaperStore(store),
         hints: overrides.hints ?? createHintsStore(store),
         onboarding: overrides.onboarding ?? createOnboardingStore(store),
         theory: overrides.theory ?? createTheoryStore(store),
@@ -255,6 +258,7 @@ const SERVICE_KEY_SET: Record<keyof AppServices, true> = {
     practiceLog: true,
     favorites: true,
     theme: true,
+    scorePaper: true,
     hints: true,
     onboarding: true,
     theory: true,

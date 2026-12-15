@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { usePrefsStore } from "../../contexts/services";
+import { useScorePaper } from "../../hooks/useScorePaper";
 import { m } from "../../paraglide/messages.js";
 import { ScoreSkeleton } from "../ui/scoreSkeleton";
 import { KeyboardQuickControls } from "./keyboardQuickControls";
@@ -21,6 +22,7 @@ export function ScoreCanvas() {
     const { aids, setNoteHints, sightRead } = usePlaySetup();
     const { keepUp, listenPlayback, loop, matcher } = usePlayRun();
     const prefsStore = usePrefsStore();
+    const [scorePaper] = useScorePaper();
     // In the notes-highway reading mode, a tall highway covers the staff — OSMD stays
     // mounted and rendered underneath (the cursor keeps walking it), so the staff is
     // hidden, not unmounted.
@@ -56,8 +58,8 @@ export function ScoreCanvas() {
         // clean. Wide scores still scroll horizontally, and that region must be focusable for
         // keyboard users (axe scrollable-region-focusable).
         //
-        // The frame reads as a lifted page on a stand rather than a boxed div: a warm
-        // paper field, a soft two-layer drop shadow, and a hairline rule inset from the
+        // The frame reads as a lifted page on a stand: a paper field, a soft
+        // two-layer drop shadow, and a hairline rule inset from the
         // rounded edge — the plate border of an engraved music edition. `relative` anchors
         // that decorative rule.
         //
@@ -76,6 +78,7 @@ export function ScoreCanvas() {
         // the step so a later tidy-up of page padding fails a gate rather than silently
         // halving the music on screen.
         <div
+            data-score-paper={scorePaper}
             className={`relative -mx-6 rounded-xl bg-paper p-3 shadow-[0_1px_2px_rgba(0,0,0,0.05),0_12px_32px_-14px_rgba(0,0,0,0.20)] sm:mx-0 ${
                 fullscreen ? "flex min-h-0 flex-1 flex-col" : ""
             }`}
@@ -191,7 +194,7 @@ export function ScoreCanvas() {
                     <ScoreSkeleton engraving />
                 </div>
             )}
-            {loadError && <p className="p-2 text-sm text-danger">{m.score_load_error()}</p>}
+            {loadError && <p className="p-2 text-sm text-(--score-ink)">{m.score_load_error()}</p>}
         </div>
     );
 }
