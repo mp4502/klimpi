@@ -20,6 +20,8 @@ import { memoryStore } from "../../adapters/memoryStore";
 import { DEFAULT_PREFS, type Prefs } from "../../../core/prefs";
 import { createPrefsStore } from "../../stores/prefsStore";
 import { createGhostStore } from "../../stores/ghostStore";
+import { createHistoryStore } from "../../stores/historyStore";
+import { createPracticeLogStore } from "../../stores/practiceLogStore";
 import { createTakesStore } from "../../stores/takesStore";
 import {
     ASSISTED_COLOR,
@@ -1261,7 +1263,7 @@ describe("ScoreViewer", () => {
         expect(container.querySelector(`[fill="${PLAYED_COLOR}"]`)).toBeTruthy();
     });
 
-    it("clears what the last pass painted when a loop comes round", async () => {
+    it("clears lap paint and logs loop practice, including a stopped tail, without whole-piece credit", async () => {
         // The colour on the score means "how far you have got". Looping the same bars used
         // to leave the first pass's green in place, so the second one began already
         // finished and the trail meant nothing in the one place a reader leans on it most.
@@ -1271,7 +1273,7 @@ describe("ScoreViewer", () => {
             { ...DEFAULT_DRILL, bars: 1, beatsPerBar: 4, low: 72, high: 79 },
             () => 0,
         );
-        const { container } = mount(phrase, {
+        const { container, unmount } = mount(phrase, {
             beatsPerBar: 4,
             options: { loop: { from: 1, to: 1 } },
         });
@@ -1297,6 +1299,19 @@ describe("ScoreViewer", () => {
             () => expect(container.querySelector(`[fill="${PLAYED_COLOR}"]`)).toBeNull(),
             { timeout: 30000 },
         );
+        const history = createHistoryStore(browserStore);
+        const log = createPracticeLogStore(browserStore);
+        expect(Object.values(history.load()).reduce((sum, notes) => sum + notes, 0)).toBe(4);
+        expect(log.load()[0]).toMatchObject({ notes: 4, pieces: ["t"] });
+        expect(createGhostStore(browserStore).load("t")).toBeNull();
+        expect(screen.queryByText("Accuracy")).toBeNull();
+
+        press();
+        press();
+        fireEvent.click(screen.getByRole("button", { name: "Listen" }));
+        expect(log.load()[0]?.notes).toBe(6);
+        unmount();
+        expect(createPracticeLogStore(browserStore).load()[0]?.notes).toBe(6);
     });
 
     it("plays a grand staff back, sounding both hands", async () => {

@@ -122,6 +122,11 @@ score** — they fill **red** so the stretch you're repeating is clear, and the 
 and last bar by number. With a loop set, **Show only the looped bars** re-engraves just that stretch on its
 own — key and time signature restated, drawn big, with nowhere else for the eye to
 go. On a phone it's the difference between practising four bars and hunting for them.
+
+At your own pace, each pass through a loop adds the notes you played and your playing
+time to **Stats**. Stop halfway through a pass and that part counts too. A loop earns
+no grade for the piece.
+
 Turn on
 **Keep going** and a missed note no longer freezes you — playing the next one moves the
 score along, so one hand's slip never stops the other. And for ear training, turn on

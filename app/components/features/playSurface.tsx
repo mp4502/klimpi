@@ -85,6 +85,11 @@ export function PlaySurface() {
                 }
             >
                 <PlayTransport />
+                {!runResult.grade && !runResult.progressSaved && (
+                    <p className="text-sm text-danger" role="alert">
+                        {m.run_not_recorded()}
+                    </p>
+                )}
                 {/* When the loop is on, its range and narrowing controls sit right by the
             score — the drawer's backdrop covers the score, so narrowing happens here,
             drawer closed. Hidden during a run, when the score isn't yours to click. */}

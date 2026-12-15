@@ -45,6 +45,7 @@ import { useHoldIndicator } from "../../hooks/useHoldIndicator";
 import { useKeepUp } from "../../hooks/useKeepUp";
 import { useListenPlayback } from "../../hooks/useListenPlayback";
 import { useLoopSelection } from "../../hooks/useLoopSelection";
+import { useLoopPractice } from "../../hooks/useLoopPractice";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useMetronome } from "../../hooks/useMetronome";
 import { useOsmdScore } from "../../hooks/useOsmdScore";
@@ -363,6 +364,7 @@ function usePlaySessionValue({
     // it (per-note strip, share grid, tempo curve) plus the save verdict — owned as one
     // unit that records, marks and clears together. Seeded when a saved daily re-opens.
     const runResult = useRunResult(seededResult);
+    const loopPractice = useLoopPractice(services, runResult.markProgress);
     // An earned moment (first S, grade-up, flawless run) is published to the app-wide
     // channel once the run's mastery is folded in, for the shell banner to celebrate. At
     // most one per run; cleared at the next run's start.
@@ -630,6 +632,15 @@ function usePlaySessionValue({
         // The bars a lap returns to may also have vanished behind a sight-reader, and they
         // are the next thing to read, so the drill gives them back.
         onLap: ({ index }) => {
+            loopPractice.lap();
+            // Each lap has its own recording clock. Keep a long drill bounded and
+            // avoid appending new zero-based onsets to the previous lap's capture.
+            recorder.begin({
+                tempo: recorder.tempo.current,
+                partial: recorder.partial.current,
+                pedalDown: pedalHeld("sustain"),
+                at: scheduler.now(),
+            });
             clearPaint();
             vanishing.rewind(index);
         },
@@ -700,6 +711,7 @@ function usePlaySessionValue({
             // Record the cleared note — its timing, a hold per pitch for the release
             // to close — and ease the adaptive metronome toward the player's own pace.
             recorder.cleared(info);
+            loopPractice.cleared(info);
             // Sound the sitting-out hand across the gap up to your next note, laid
             // out at the pace you're playing at right now (a no-op unless the duet is
             // on). Uses the live tempo captured for this render, so it tracks the same
@@ -720,6 +732,7 @@ function usePlaySessionValue({
     // and under Listen when Listen is what took over. A run that reached its end rings
     // out instead: the other hand's closing notes are the end of the piece.
     const stopSelfPaced = ({ ringOut = false }: { ringOut?: boolean } = {}) => {
+        loopPractice.stop();
         if (!ringOut) {
             accompaniment.stop();
         }
@@ -1145,6 +1158,7 @@ function usePlaySessionValue({
 
     const practice = (resume = true) => {
         const isMine = startPress.press();
+        loopPractice.stop();
         // A completed run whose auto-take-save is still pending — the player pressed Practice
         // or Restart while still holding the final note, before its release fired the deferred
         // save — would be lost once the capture and completion latch are replaced below. Save
@@ -1213,6 +1227,7 @@ function usePlaySessionValue({
             // same range Listen laps, instead of running the whole piece once.
             // One piano for the whole run, whatever arrives while it plays.
             synth.commitVoice();
+            loopPractice.begin({ looped: loop.on, pieceId: ephemeral ? undefined : id });
             matcher.start(
                 from,
                 loop.on ? { from: loop.from, to: loop.to } : null,
