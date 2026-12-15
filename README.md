@@ -991,7 +991,9 @@ subreddit reads the same entries, and the page renders it too. The page's own do
 carries the newest two releases (`core/newsLatest.ts`, generated beside `NEWS.md` and
 checked by the same gate) so it says something before anything is fetched; the rest of the
 list arrives from `/news.json`, because the whole archive is a hundred and sixty kilobytes
-and belongs nowhere near a bundle.
+and belongs nowhere near a bundle. The page takes only older entries from that file,
+so the first date always belongs to the build you opened. Entries with a `zh` translation
+in the changelog show it on the Chinese page. Other entries stay in English.
 
 The entries are Markdown, and the page renders four constructs of it — bold, links, inline
 code and paragraphs — by parsing the text into parts and writing elements

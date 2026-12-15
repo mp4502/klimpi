@@ -37,6 +37,24 @@ describe("parseChangelog", () => {
         ]);
     });
 
+    it("keeps the Chinese entry with its English original for the site only", () => {
+        const { releases, problems } = parseChangelog([
+            { date: "2026-08-18", entries: [{ body: "**Loop.**", zh: "**循环**\n" }] },
+        ]);
+        expect(problems).toEqual([]);
+        expect(releases[0]?.entries[0]?.zh).toBe("**循环**");
+        expect(renderNews(releases)).toContain("**Loop.**");
+        expect(renderNews(releases)).not.toContain("循环");
+        expect(roundUpBody(releases)).not.toContain("循环");
+    });
+
+    it.each([" ", null, 42])("rejects an invalid translation %j", (zh) => {
+        const { problems } = parseChangelog([
+            { date: "2026-08-18", entries: [{ body: "Loop", zh }] },
+        ]);
+        expect(problems[0]).toContain("Chinese");
+    });
+
     it("puts an entry in the round-up unless it says otherwise", () => {
         // The default that matters: an entry is only here at all if a player would notice
         // it, so opting in would mean a forgotten field silently posts nothing.

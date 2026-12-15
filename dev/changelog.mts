@@ -93,6 +93,7 @@ const latestSource = (): string =>
                 ...release.entries.flatMap((entry) => [
                     "            {",
                     `                body: ${quote(entry.body)},`,
+                    ...(entry.zh ? [`                zh: ${quote(entry.zh)},`] : []),
                     `                twip: ${entry.twip},`,
                     "            },",
                 ]),

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { useState } from "react";
+import { LocalizedLink } from "../components/ui/localizedLink";
 import { PageHeader } from "../components/ui/pageHeader";
 import { headingFor, type Release } from "../../core/changelog";
 import { LATEST_RELEASES } from "../../core/newsLatest";
@@ -24,10 +25,8 @@ export function meta(_args: Route.MetaArgs) {
     return routeMeta(m.news_title(), m.meta_news_description());
 }
 
-// The entries are written in English on every page of the site — there is one changelog,
-// not twenty-six — so this page's body text is drawn from the Latin subset whatever
-// language its headings and chrome are in. Every other page's text is the reader's own
-// language, which is why this is asked for here rather than in the root.
+// The archive and entries without a translation use English in every locale, so
+// this page always needs the Latin subset.
 //
 // Without it the subset is discovered from the stylesheet, and the page repaints in a
 // fallback first: on a Greek run that was a single shift of 0.157 against a budget of 0.1,
@@ -54,12 +53,13 @@ function Inline({ parts }: { parts: Part[] }) {
                     );
                 }
                 if (part.kind === "link") {
-                    return (
-                        <a
-                            key={key}
-                            href={part.href}
-                            className="font-medium text-accent-strong hover:underline"
-                        >
+                    const className = "font-medium text-accent-strong underline";
+                    return part.href.startsWith("/") && !part.href.startsWith("//") ? (
+                        <LocalizedLink key={key} to={part.href} className={className}>
+                            {part.text}
+                        </LocalizedLink>
+                    ) : (
+                        <a key={key} href={part.href} className={className}>
                             {part.text}
                         </a>
                     );
@@ -72,16 +72,22 @@ function Inline({ parts }: { parts: Part[] }) {
 
 export default function NewsRoute() {
     const news = useNewsSource();
-    // The document ships with the newest releases, so the page has its content before
-    // anything is fetched — and keeps them if the fetch never lands.
-    const [releases, setReleases] = useState<Release[]>(LATEST_RELEASES);
+    const chinese = getLocale() === "zh";
+    const [archive, setArchive] = useState<Release[]>([]);
 
     useAsyncEffect(
         (alive) => {
             news.releases().then((all) => {
-                if (alive() && all && all.length > 0) {
-                    setReleases(all);
+                const last = LATEST_RELEASES.at(-1);
+                if (!alive() || !all || !last) {
+                    return;
                 }
+                // /news.json may be cached by an older worker, or already describe a
+                // newer build. Only append history after the last bundled release.
+                const index = all.findIndex(
+                    (release) => release.date === last.date && release.label === last.label,
+                );
+                setArchive(index < 0 ? [] : all.slice(index + 1));
             });
         },
         [news.releases],
@@ -91,29 +97,37 @@ export default function NewsRoute() {
         <main className="mx-auto max-w-3xl space-y-8 p-6 font-sans">
             <PageHeader title={m.news_title()} hint={m.news_intro()} />
 
-            {/* One changelog, written in English, on a page whose chrome is in the
-                reader's language. Saying so is what stops a screen reader pronouncing
-                English prose by Greek or Russian rules, and it tells the browser which
-                script the text below is in. */}
+            {/* The archive is English unless an entry has a translation. */}
             <div lang="en" className="space-y-10">
-                {releases.map((release) => (
+                {[...LATEST_RELEASES, ...archive].map((release) => (
                     <section key={`${release.date}:${release.label ?? ""}`} className="space-y-3">
                         <h2 className="font-semibold text-lg">
-                            <time dateTime={release.date}>{headingFor(release)}</time>
+                            <time dateTime={release.date}>
+                                {chinese
+                                    ? [release.date, release.label].filter(Boolean).join(" — ")
+                                    : headingFor(release)}
+                            </time>
                         </h2>
                         <div className="space-y-4">
-                            {release.entries.map((entry) => (
-                                <div key={entry.body.slice(0, 80)} className="space-y-2">
-                                    {paragraphs(entry.body).map((parts) => (
-                                        <p
-                                            key={parts.map((part) => part.text).join("")}
-                                            className="text-muted text-sm leading-relaxed"
-                                        >
-                                            <Inline parts={parts} />
-                                        </p>
-                                    ))}
-                                </div>
-                            ))}
+                            {release.entries.map((entry) => {
+                                const zh = chinese && entry.zh;
+                                return (
+                                    <div
+                                        key={entry.body.slice(0, 80)}
+                                        lang={zh ? "zh" : "en"}
+                                        className="space-y-2"
+                                    >
+                                        {paragraphs(zh || entry.body).map((parts) => (
+                                            <p
+                                                key={parts.map((part) => part.text).join("")}
+                                                className="text-muted text-sm leading-relaxed"
+                                            >
+                                                <Inline parts={parts} />
+                                            </p>
+                                        ))}
+                                    </div>
+                                );
+                            })}
                         </div>
                     </section>
                 ))}

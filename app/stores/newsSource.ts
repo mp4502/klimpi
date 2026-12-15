@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: The Klimpi Authors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { Release } from "../../core/changelog";
+import type { ChangelogEntry, Release } from "../../core/changelog";
 import type { Fetcher } from "../ports/fetcher";
 
 // The whole changelog, fetched once.
@@ -20,11 +20,19 @@ export type NewsSource = {
     releases(): Promise<Release[] | null>;
 };
 
-const looksLikeRelease = (value: unknown): boolean =>
-    typeof value === "object" &&
-    value !== null &&
-    typeof (value as { date?: unknown }).date === "string" &&
-    Array.isArray((value as { entries?: unknown }).entries);
+function looksLikeRelease(value: unknown): value is Release {
+    const release = value as Partial<Release> | null;
+    return (
+        typeof release?.date === "string" &&
+        (release.label === null || typeof release.label === "string") &&
+        Array.isArray(release.entries) &&
+        release.entries.every(
+            (entry: Partial<ChangelogEntry> | null) =>
+                typeof entry?.body === "string" &&
+                (entry.zh === undefined || typeof entry.zh === "string"),
+        )
+    );
+}
 
 export function createNewsSource(fetchUrl: Fetcher): NewsSource {
     let pending: Promise<Release[] | null> | null = null;
@@ -33,9 +41,7 @@ export function createNewsSource(fetchUrl: Fetcher): NewsSource {
             pending ??= fetchUrl(FEED_URL)
                 .then((response) => (response.ok ? response.json() : null))
                 .then((value: unknown) =>
-                    Array.isArray(value) && value.every(looksLikeRelease)
-                        ? (value as Release[])
-                        : null,
+                    Array.isArray(value) && value.every(looksLikeRelease) ? value : null,
                 )
                 .catch(() => null);
             return pending;

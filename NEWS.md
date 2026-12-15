@@ -8,6 +8,18 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 Klimpi has no version numbers and no release days — every change goes live the moment
 it's ready. This is what's changed, newest first, in plain terms.
 
+## 16 December 2026
+
+**Loop practice counts.** Choose At your own pace and turn on Loop under How
+you play. Each pass adds your notes and playing time to Stats. Stop partway
+through a pass and the part you played counts too. A loop earns no grade.
+
+**See the keys you play on the staff.** Under How you play, turn on Compare
+with the score. Green notes show what you play, including wrong keys.
+At your own pace, the background is green for a clean note or chord
+and amber for a mistake. An extra note disappears when you release
+the key. The amber background stays after you correct the mistake.
+
 ## 17 November 2026
 
 **A rhythm round always has something to clap.** At the levels where rests sit beside

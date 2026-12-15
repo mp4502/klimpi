@@ -40,6 +40,10 @@ describe("the changelog behind the page", () => {
         expect(await createNewsSource(answering({ releases: [] })).releases()).toBeNull();
         expect(await createNewsSource(answering([{ date: 1 }])).releases()).toBeNull();
         expect(await createNewsSource(answering(["a string"])).releases()).toBeNull();
+        for (const entry of [null, { body: 42 }, { body: "News", zh: 42 }]) {
+            const feed = [release, { ...release, entries: [entry] }];
+            expect(await createNewsSource(answering(feed)).releases()).toBeNull();
+        }
     });
 
     it("takes a changelog with nothing in it yet", async () => {

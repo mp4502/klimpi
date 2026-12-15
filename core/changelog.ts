@@ -24,6 +24,9 @@ export type ChangelogEntry = {
     // was written in. Storing what is published also means rendering is a copy, so the
     // file cannot drift from the list by way of a formatting rule nobody noticed.
     body: string;
+    // Optional Chinese text for the same entry on /zh/news. The English body
+    // remains the source for NEWS.md, the round-up and untranslated entries.
+    zh?: string;
     // Whether the weekly round-up carries it.
     //
     // Defaults to true, and the rare exception says otherwise. An entry is only here at
@@ -44,7 +47,7 @@ export type Release = {
 };
 
 const ALLOWED_RELEASE = new Set(["date", "label", "entries"]);
-const ALLOWED_ENTRY = new Set(["body", "twip"]);
+const ALLOWED_ENTRY = new Set(["body", "zh", "twip"]);
 
 const MONTHS = [
     "January",
@@ -98,11 +101,19 @@ function parseEntry(raw: unknown, at: string, problems: string[]): ChangelogEntr
         problems.push(`${at} has no body`);
         return null;
     }
+    if (record.zh !== undefined && (typeof record.zh !== "string" || record.zh.trim() === "")) {
+        problems.push(`${at} has no Chinese text`);
+        return null;
+    }
     if (record.twip !== undefined && typeof record.twip !== "boolean") {
         problems.push(`${at} sets twip to something that is not true or false`);
         return null;
     }
-    return { body: record.body.trimEnd(), twip: record.twip ?? true };
+    const entry: ChangelogEntry = { body: record.body.trimEnd(), twip: record.twip ?? true };
+    if (record.zh !== undefined) {
+        entry.zh = record.zh.trimEnd();
+    }
+    return entry;
 }
 
 // Reads the file's shape without touching a disk, so the rules are testable and a
