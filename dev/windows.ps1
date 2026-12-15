@@ -3,7 +3,7 @@
 
 [CmdletBinding()]
 param(
-    [ValidateSet('dev', 'install', 'browsers', 'lint', 'typecheck', 'test', 'mobile', 'arch', 'storybook', 'build')]
+    [ValidateSet('dev', 'install', 'browsers', 'lint', 'typecheck', 'test', 'mobile', 'arch', 'storybook', 'build', 'deploy')]
     [string]$Task = 'dev',
     [string]$ListenAddress = '0.0.0.0',
     [ValidateRange(1024, 65535)]
@@ -48,6 +48,10 @@ try {
             if ($LASTEXITCODE -ne 0) { throw "Browser installation failed (exit $LASTEXITCODE)." }
         }
         'dev' { Invoke-ProjectNpm -NpmArguments @('run', 'dev', '--', '--host', $ListenAddress, '--port', "$Port", '--strictPort') }
+        'deploy' {
+            & node dev/deploy-lan.mjs
+            if ($LASTEXITCODE -ne 0) { throw "Klimpi LAN deployment failed (exit $LASTEXITCODE)." }
+        }
         'mobile' {
             # Finish message generation before starting a reader of its generated tree.
             Invoke-ProjectNpm -NpmArguments @('run', 'messages')
