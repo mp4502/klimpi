@@ -914,6 +914,7 @@
     "takes_save_failed": "이 녹음을 저장하지 못했어요 — 이 기기의 저장 공간이 가득 찼거나 막혀 있어요.",
     "takes_share_ghost": "이 녹음으로 친구에게 도전장을",
     "takes_link_copied": "링크 복사됨",
+    "midi_unavailable_help": "이 브라우저나 페이지에서는 MIDI를 사용할 수 없어요. Web MIDI를 지원하는 브라우저에서 HTTPS로 접속하거나, 피아노가 연결된 컴퓨터에서 localhost를 사용하세요.",
     "midi_connect": "MIDI 연결",
     "midi_badge_connected": "MIDI 피아노 연결됨",
     "midi_badge_disconnected": "연결된 피아노가 없어요 — 이 건반으로 얼마든지 연주해 보세요",

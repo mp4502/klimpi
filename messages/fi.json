@@ -935,6 +935,7 @@
     "takes_save_failed": "Otosta ei voitu tallentaa — tämän laitteen tallennustila on täynnä tai estetty.",
     "takes_share_ghost": "Haasta ystävä tällä otoksella",
     "takes_link_copied": "Linkki kopioitu",
+    "midi_unavailable_help": "MIDI ei ole käytettävissä tässä selaimessa tai tällä sivulla. Käytä Web MIDIä tukevaa selainta HTTPS-yhteydellä tai localhost-osoitetta tietokoneella, johon piano on liitetty.",
     "midi_connect": "Liitä MIDI",
     "midi_badge_connected": "MIDI-piano yhdistetty",
     "midi_badge_disconnected": "Ei pianoa yhdistettynä — nämä koskettimet ovat sinun soitettavaksesi",

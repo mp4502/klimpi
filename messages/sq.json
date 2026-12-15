@@ -935,6 +935,7 @@
     "takes_save_failed": "S'u ruajt dot kjo provë — hapësira e kësaj pajisjeje është plot ose e bllokuar.",
     "takes_share_ghost": "Sfido një shok me këtë provë",
     "takes_link_copied": "Lidhja u kopjua",
+    "midi_unavailable_help": "MIDI nuk është i disponueshëm në këtë shfletues ose faqe. Përdor një shfletues me mbështetje për Web MIDI përmes HTTPS, ose localhost në kompjuterin e lidhur me pianon.",
     "midi_connect": "Lidh MIDI",
     "midi_badge_connected": "Piano MIDI e lidhur",
     "midi_badge_disconnected": "Asnjë piano e lidhur — këto taste janë të tuat për t'i luajtur",

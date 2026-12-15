@@ -977,6 +977,7 @@
     "takes_save_failed": "Tento pokus sa nepodarilo uložiť — úložisko tohto zariadenia je plné alebo blokované.",
     "takes_share_ghost": "Vyzvite priateľa týmto pokusom",
     "takes_link_copied": "Odkaz skopírovaný",
+    "midi_unavailable_help": "MIDI nie je v tomto prehliadači alebo na tejto stránke dostupné. Použi prehliadač s podporou Web MIDI cez HTTPS alebo localhost na počítači pripojenom ku klavíru.",
     "midi_connect": "Pripojiť MIDI",
     "midi_badge_connected": "MIDI klavír pripojený",
     "midi_badge_disconnected": "Žiadny klavír nie je pripojený — tieto klávesy sú vaše na hranie",

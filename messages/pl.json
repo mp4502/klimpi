@@ -977,6 +977,7 @@
     "takes_save_failed": "Nie udało się zapisać tego podejścia — pamięć tego urządzenia jest pełna lub zablokowana.",
     "takes_share_ghost": "Rzuć znajomemu wyzwanie tym podejściem",
     "takes_link_copied": "Link skopiowany",
+    "midi_unavailable_help": "MIDI jest niedostępne w tej przeglądarce lub na tej stronie. Użyj przeglądarki obsługującej Web MIDI przez HTTPS lub localhost na komputerze podłączonym do pianina.",
     "midi_connect": "Połącz MIDI",
     "midi_badge_connected": "Pianino MIDI podłączone",
     "midi_badge_disconnected": "Nie podłączono pianina — graj śmiało na tych klawiszach",

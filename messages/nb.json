@@ -935,6 +935,7 @@
     "takes_save_failed": "Kunne ikke lagre denne gjennomkjøringen — lagringen på denne enheten er full eller blokkert.",
     "takes_share_ghost": "Utfordre en venn med denne gjennomkjøringen",
     "takes_link_copied": "Lenke kopiert",
+    "midi_unavailable_help": "MIDI er ikke tilgjengelig i denne nettleseren eller på denne siden. Bruk en nettleser med Web MIDI via HTTPS, eller localhost på datamaskinen som er koblet til pianoet ditt.",
     "midi_connect": "Koble til MIDI",
     "midi_badge_connected": "MIDI-piano tilkoblet",
     "midi_badge_disconnected": "Ikke noe piano tilkoblet — disse tangentene er dine å spille på",

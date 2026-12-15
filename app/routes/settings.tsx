@@ -95,7 +95,7 @@ export default function Settings() {
     // What the keys call a note, which decides whether a letter choice means anything.
     const naming = namingOf(prefs);
     const synth = useSynth();
-    const { support: midiSupport, micStatus, keyLights, devices } = useMidiConnection();
+    const { micStatus, keyLights, devices } = useMidiConnection();
     const { hash } = useLocation();
 
     // The index lists what the page shows: a panel hidden for want of a browser API is
@@ -104,9 +104,7 @@ export default function Settings() {
         {
             label: m.settings_group_instrument(),
             items: [
-                ...(midiSupport === "unsupported"
-                    ? []
-                    : [{ anchor: "midi", title: m.settings_connect_midi() }]),
+                { anchor: "midi", title: m.settings_connect_midi() },
                 ...(micStatus === "unsupported" ? [] : [{ anchor: "mic", title: m.mic_heading() }]),
                 { anchor: "keys", title: m.settings_keyboard() },
                 { anchor: "sound", title: m.settings_sound() },
@@ -161,41 +159,39 @@ export default function Settings() {
                 music reads while you play it, then what counts as learned, and last the
                 device itself. Before this the first thing on the page was the theme
                 picker and the microphone was tenth. */}
-                    {/* No Web MIDI (Safari, all iOS) means no device to connect — the
-                keyboard is the input there, so the whole panel is hidden. */}
-                    {midiSupport !== "unsupported" && (
-                        <SettingsSection
-                            anchor="midi"
-                            title={m.settings_connect_midi()}
-                            hint={m.settings_midi_hint()}
-                            icon={<PlugIcon className={ICON} />}
-                        >
-                            <FeatureBoundary feature="MidiConnect">
-                                <MidiConnect />
-                            </FeatureBoundary>
-                            <SwitchField
-                                label={m.settings_instrument_sounds()}
-                                checked={prefs.instrumentSounds}
-                                onChange={(instrumentSounds) => update({ instrumentSounds })}
-                                help={m.settings_instrument_sounds_help()}
-                            />
-                            <SwitchField
-                                label={m.settings_midi_echo()}
-                                checked={prefs.midiEcho}
-                                onChange={(midiEcho) => update({ midiEcho })}
-                                help={m.settings_midi_echo_help()}
-                            />
-                            <KeyLightsSettings
-                                prefs={prefs}
-                                update={update}
-                                keyLights={keyLights}
-                                deviceNames={devices.map((device) => device.name)}
-                            />
-                            <FeatureBoundary feature="InstrumentRangeSetting">
-                                <InstrumentRangeSetting />
-                            </FeatureBoundary>
-                        </SettingsSection>
-                    )}
+                    {/* Keep the connection entry visible so an unavailable API can be
+                        explained instead of looking like a removed feature. */}
+                    <SettingsSection
+                        anchor="midi"
+                        title={m.settings_connect_midi()}
+                        hint={m.settings_midi_hint()}
+                        icon={<PlugIcon className={ICON} />}
+                    >
+                        <FeatureBoundary feature="MidiConnect">
+                            <MidiConnect />
+                        </FeatureBoundary>
+                        <SwitchField
+                            label={m.settings_instrument_sounds()}
+                            checked={prefs.instrumentSounds}
+                            onChange={(instrumentSounds) => update({ instrumentSounds })}
+                            help={m.settings_instrument_sounds_help()}
+                        />
+                        <SwitchField
+                            label={m.settings_midi_echo()}
+                            checked={prefs.midiEcho}
+                            onChange={(midiEcho) => update({ midiEcho })}
+                            help={m.settings_midi_echo_help()}
+                        />
+                        <KeyLightsSettings
+                            prefs={prefs}
+                            update={update}
+                            keyLights={keyLights}
+                            deviceNames={devices.map((device) => device.name)}
+                        />
+                        <FeatureBoundary feature="InstrumentRangeSetting">
+                            <InstrumentRangeSetting />
+                        </FeatureBoundary>
+                    </SettingsSection>
 
                     {/* No microphone API (very old browsers, some webviews) means nothing
                 to listen with, so the whole panel is hidden. */}

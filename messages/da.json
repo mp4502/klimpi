@@ -935,6 +935,7 @@
     "takes_save_failed": "Kunne ikke gemme dette gennemløb — denne enheds lager er fuldt eller blokeret.",
     "takes_share_ghost": "Udfordr en ven med dette gennemløb",
     "takes_link_copied": "Link kopieret",
+    "midi_unavailable_help": "MIDI er ikke tilgængelig i denne browser eller på denne side. Brug en browser med Web MIDI via HTTPS, eller localhost på computeren, som dit klaver er tilsluttet.",
     "midi_connect": "Tilslut MIDI",
     "midi_badge_connected": "MIDI-klaver tilsluttet",
     "midi_badge_disconnected": "Intet klaver tilsluttet — disse tangenter er dine at spille på",

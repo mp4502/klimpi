@@ -956,6 +956,7 @@
     "takes_save_failed": "Impossible d'enregistrer cette prise — le stockage de cet appareil est plein ou bloqué.",
     "takes_share_ghost": "Défiez un ami avec cette prise",
     "takes_link_copied": "Lien copié",
+    "midi_unavailable_help": "MIDI est indisponible dans ce navigateur ou sur cette page. Utilise un navigateur compatible Web MIDI via HTTPS, ou localhost sur l’ordinateur auquel ton piano est connecté.",
     "midi_connect": "Connecter le MIDI",
     "midi_badge_connected": "Piano MIDI connecté",
     "midi_badge_disconnected": "Aucun piano connecté — ces touches sont à vous",

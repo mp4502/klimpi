@@ -935,6 +935,7 @@
     "takes_save_failed": "Nem sikerült menteni a felvételt — az eszköz tárhelye megtelt vagy le van tiltva.",
     "takes_share_ghost": "Hívj ki egy barátot ezzel a felvétellel",
     "takes_link_copied": "Link másolva",
+    "midi_unavailable_help": "A MIDI nem érhető el ebben a böngészőben vagy ezen az oldalon. Használj Web MIDI-t támogató böngészőt HTTPS-en, vagy localhost címet a zongorához csatlakoztatott számítógépen.",
     "midi_connect": "MIDI csatlakoztatása",
     "midi_badge_connected": "MIDI-zongora csatlakoztatva",
     "midi_badge_disconnected": "Nincs zongora csatlakoztatva — ezek a billentyűk most a tieid",

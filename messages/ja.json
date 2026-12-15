@@ -914,6 +914,7 @@
     "takes_save_failed": "この演奏を保存できませんでした — このデバイスのストレージが満杯かブロックされています。",
     "takes_share_ghost": "この演奏で友だちに挑戦",
     "takes_link_copied": "リンクをコピーしました",
+    "midi_unavailable_help": "このブラウザーまたはページでは MIDI を利用できません。Web MIDI 対応ブラウザーで HTTPS を使用するか、ピアノを接続したパソコンで localhost にアクセスしてください。",
     "midi_connect": "MIDIを接続",
     "midi_badge_connected": "MIDIピアノ接続済み",
     "midi_badge_disconnected": "ピアノは未接続 — この鍵盤を自由に弾いてください",

@@ -956,6 +956,7 @@
     "takes_save_failed": "Impossibile salvare questa esecuzione — la memoria di questo dispositivo è piena o bloccata.",
     "takes_share_ghost": "Sfida un amico con questa esecuzione",
     "takes_link_copied": "Link copiato",
+    "midi_unavailable_help": "MIDI non è disponibile in questo browser o in questa pagina. Usa un browser con supporto Web MIDI tramite HTTPS, oppure localhost sul computer collegato al pianoforte.",
     "midi_connect": "Collega MIDI",
     "midi_badge_connected": "Piano MIDI collegato",
     "midi_badge_disconnected": "Nessun piano collegato — questi tasti sono tuoi, suonali",

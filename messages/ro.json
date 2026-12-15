@@ -956,6 +956,7 @@
     "takes_save_failed": "Nu s-a putut salva înregistrarea — stocarea acestui dispozitiv e plină sau blocată.",
     "takes_share_ghost": "Provoacă un prieten cu această înregistrare",
     "takes_link_copied": "Link copiat",
+    "midi_unavailable_help": "MIDI nu este disponibil în acest browser sau pe această pagină. Folosește un browser cu suport Web MIDI prin HTTPS sau localhost pe computerul conectat la pian.",
     "midi_connect": "Conectează MIDI",
     "midi_badge_connected": "Pian MIDI conectat",
     "midi_badge_disconnected": "Niciun pian conectat — clapele astea sunt ale tale, gata de cântat",

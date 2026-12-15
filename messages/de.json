@@ -935,6 +935,7 @@
     "takes_save_failed": "Diese Aufnahme konnte nicht gespeichert werden – der Speicher dieses Geräts ist voll oder blockiert.",
     "takes_share_ghost": "Fordere mit dieser Aufnahme eine Freundin oder einen Freund heraus",
     "takes_link_copied": "Link kopiert",
+    "midi_unavailable_help": "MIDI ist in diesem Browser oder auf dieser Seite nicht verfügbar. Nutze einen Browser mit Web-MIDI-Unterstützung über HTTPS oder localhost auf dem Computer, an den dein Klavier angeschlossen ist.",
     "midi_connect": "MIDI verbinden",
     "midi_badge_connected": "MIDI-Klavier verbunden",
     "midi_badge_disconnected": "Kein Klavier verbunden – diese Tasten sind deine zum Spielen",

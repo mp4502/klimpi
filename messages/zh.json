@@ -914,6 +914,7 @@
     "takes_save_failed": "无法保存这段录音——此设备的存储已满或被禁用。",
     "takes_share_ghost": "用这段录音向好友发起挑战",
     "takes_link_copied": "链接已复制",
+    "midi_unavailable_help": "当前浏览器或页面无法使用 MIDI。请使用支持 Web MIDI 的浏览器，通过 HTTPS 访问；若钢琴连接在这台电脑上，也可使用 localhost 地址。",
     "midi_connect": "连接 MIDI",
     "midi_badge_connected": "MIDI 钢琴已连接",
     "midi_badge_disconnected": "未连接钢琴——这些琴键就是你的，尽管弹",

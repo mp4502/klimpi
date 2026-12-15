@@ -935,6 +935,7 @@
     "takes_save_failed": "Bu kayıt saklanamadı — bu cihazın depolaması dolu ya da engellenmiş.",
     "takes_share_ghost": "Bu kayıtla bir arkadaşına meydan oku",
     "takes_link_copied": "Bağlantı kopyalandı",
+    "midi_unavailable_help": "MIDI bu tarayıcıda veya sayfada kullanılamıyor. HTTPS üzerinden Web MIDI destekleyen bir tarayıcı ya da piyanonun bağlı olduğu bilgisayarda localhost kullan.",
     "midi_connect": "MIDI bağla",
     "midi_badge_connected": "MIDI piyano bağlı",
     "midi_badge_disconnected": "Bağlı piyano yok — bu tuşlar senin çalman için",

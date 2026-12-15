@@ -1069,6 +1069,7 @@
     "takes_save_failed": "Couldn't save this run — this device's storage is full or blocked.",
     "takes_share_ghost": "Challenge a friend with this run",
     "takes_link_copied": "Link copied",
+    "midi_unavailable_help": "MIDI is unavailable in this browser or page. Use a browser with Web MIDI support over HTTPS, or localhost on the computer connected to your piano.",
     "midi_connect": "Connect MIDI",
     "midi_badge_connected": "MIDI piano connected",
     "midi_badge_disconnected": "No piano connected — these keys are yours to play",

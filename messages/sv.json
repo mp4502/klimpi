@@ -935,6 +935,7 @@
     "takes_save_failed": "Kunde inte spara tagningen — enhetens lagring är full eller blockerad.",
     "takes_share_ghost": "Utmana en vän med den här tagningen",
     "takes_link_copied": "Länk kopierad",
+    "midi_unavailable_help": "MIDI är inte tillgängligt i den här webbläsaren eller på sidan. Använd en webbläsare med Web MIDI via HTTPS, eller localhost på datorn som pianot är anslutet till.",
     "midi_connect": "Anslut MIDI",
     "midi_badge_connected": "MIDI-piano anslutet",
     "midi_badge_disconnected": "Inget piano anslutet — de här tangenterna är dina att spela på",

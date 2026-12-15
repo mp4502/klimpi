@@ -75,9 +75,10 @@ describe("Settings index", () => {
             const anchor = link.getAttribute("href")?.slice(1) ?? "";
             expect(document.getElementById(anchor)).toBeTruthy();
         }
-        // jsdom has no Web MIDI, so the page hides that panel and the index does not
-        // offer a way to a section that is not there.
-        expect(screen.queryByRole("link", { name: m.settings_connect_midi() })).toBeNull();
+        expect(
+            screen.getByRole("link", { name: m.settings_connect_midi() }).getAttribute("href"),
+        ).toBe("#midi");
+        expect(document.getElementById("midi")).toBeTruthy();
     });
 });
 
@@ -214,9 +215,10 @@ describe("Settings", () => {
         expect(stored.handSpan).toEqual({ left: 9, right: null });
     });
 
-    it("hides the MIDI section where Web MIDI is unsupported", () => {
+    it("explains unavailable MIDI instead of hiding its settings entry", () => {
         mount();
-        // jsdom has no navigator.requestMIDIAccess, so the whole panel is gone.
-        expect(screen.queryByText(m.settings_connect_midi())).toBeNull();
+        expect(screen.getByRole("heading", { name: m.settings_connect_midi() })).toBeTruthy();
+        expect(screen.getByText(m.midi_unavailable_help())).toBeTruthy();
+        expect(screen.queryByRole("button", { name: m.midi_connect() })).toBeNull();
     });
 });

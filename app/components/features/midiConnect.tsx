@@ -11,13 +11,17 @@ import { KeyboardHint } from "../ui/keyboardHint";
 import { sectionLabelClasses } from "../ui/classes";
 
 // Connect a MIDI keyboard and confirm it works: the connect button, the inputs it
-// finds, and a live read-out of the keys being pressed. Settings hides this whole
-// block where Web MIDI is unsupported, so there's no unsupported state here.
+// finds, and a live read-out of the keys being pressed. Keep an explanation visible
+// when the browser does not expose MIDI, including on insecure LAN HTTP origins.
 export function MidiConnect() {
     const heldNotes = useHeldNotes();
     const { prefs } = usePrefs();
     const naming = useNoteNaming();
     const { support, status, error, devices, octaveOffset, requestAccess } = useMidiConnection();
+
+    if (support === "unsupported") {
+        return <p className="text-sm text-muted">{m.midi_unavailable_help()}</p>;
+    }
 
     return (
         <div className="space-y-4">
