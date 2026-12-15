@@ -22,7 +22,7 @@ import { SettingsSection } from "../ui/settingsSection";
 import { Spinner } from "../ui/spinner";
 import { Stepper } from "../ui/stepper";
 import { ReadingLevel } from "./readingLevel";
-import { usePlayPiece, usePlaySetup, usePlayRun } from "./playSession";
+import { usePlayPiece, usePlaySetup, usePlayRun, usePlayShell } from "./playSession";
 import { Show } from "./conditional";
 import { TEMPO_MIN } from "../../../core/playback";
 
@@ -52,6 +52,7 @@ const beamsLabel: Record<Beams, string> = {
 // The piece's own controls, on the piece's page.
 export function RunSetup() {
     const { instrumentFit, measureCount, ready, score, staffCount, xml } = usePlayPiece();
+    const { canCompare, comparing, setComparing } = usePlayShell();
     const {
         aids,
         duet,
@@ -136,6 +137,13 @@ export function RunSetup() {
                                 { id: "tempo", label: m.keep_up_toggle() },
                             ]}
                             help={m.keep_up_hint()}
+                        />
+                        <SwitchField
+                            label={m.score_compare_toggle()}
+                            checked={comparing}
+                            onChange={setComparing}
+                            help={m.score_compare_hint()}
+                            disabled={!canCompare}
                         />
                         {enforceTempo && (
                             <SwitchField
@@ -345,10 +353,10 @@ export function RunSetup() {
                         aid was added to the ladder and forgotten here. */}
                         <SwitchField
                             label={m.color_notes_toggle()}
-                            checked={aids.colorNotes}
+                            checked={aids.colorNotes && !comparing}
                             onChange={reading.setColorNotes}
                             help={m.color_notes_hint()}
-                            disabled={sightRead.on}
+                            disabled={sightRead.on || comparing}
                         />
                         <SwitchField
                             label={m.chord_symbols_toggle()}
@@ -359,10 +367,10 @@ export function RunSetup() {
                         />
                         <SwitchField
                             label={m.highway_toggle()}
-                            checked={aids.highway}
+                            checked={aids.highway && !comparing}
                             onChange={reading.setHighway}
                             help={m.highway_hint()}
-                            disabled={sightRead.on}
+                            disabled={sightRead.on || comparing}
                         />
                         {/* Thinning belongs beside the other reading aids AND on the piece
                         being read: the choice is "can I manage this one today", which is

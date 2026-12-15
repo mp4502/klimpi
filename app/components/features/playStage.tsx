@@ -21,6 +21,7 @@ export function PlayStage() {
     const {
         coarsePointer,
         compact,
+        comparing,
         containerRef,
         dismissRotate,
         fingerStrip,
@@ -106,7 +107,7 @@ export function PlayStage() {
                         renderVersion={score.renderVersion}
                     />
                 ) : (
-                    <Show when={!(fullscreen && hideKeyboard)}>
+                    <Show when={!((fullscreen || comparing) && hideKeyboard)}>
                         {/* The notes-highway reading mode shows a tall highway over the
                         staff (see ScoreCanvas); here the keys just play as always. */}
                         <PianoKeyboard

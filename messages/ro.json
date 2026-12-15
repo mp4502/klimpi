@@ -299,6 +299,8 @@
     "accompaniment_hint": "Unele piese sunt scrise pentru pian și voce sau alt instrument. Partida lor stă deoparte, până când vrei să o vezi și să o auzi alături de a ta.",
     "highway_toggle": "Pista notelor",
     "highway_hint": "Notele care urmează se adună deasupra tastelor și cad pe ele pe măsură ce cânți, ca să vezi care tastă urmează.",
+    "score_compare_toggle": "Compară cu partitura",
+    "score_compare_hint": "Când exersezi, clapele de pe ecran se ascund automat. Notele verzi arată ce cânți, inclusiv notele greșite. Notele corecte au fundal verde. O notă greșită apare pe fundal portocaliu și dispare când eliberezi clapa. Locul corectat rămâne marcat cu portocaliu.",
     "highway_label": "Note care urmează, căzând pe taste",
     "bar_numbers_toggle": "Numere de măsură",
     "bar_numbers_hint": "Numerotează prima măsură din fiecare rând, ca să găsești ușor un pasaj. Dezactiveaz-o pentru un portativ mai curat.",

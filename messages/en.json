@@ -427,6 +427,8 @@
     "accompaniment_hint": "Some pieces are written for piano and a singer or another instrument. Their part stays out of the way unless you'd like to see and hear it alongside yours.",
     "highway_toggle": "Notes highway",
     "highway_hint": "The notes to come stack above the keys and fall onto them as you play, so you can see which key is next.",
+    "score_compare_toggle": "Compare with the score",
+    "score_compare_hint": "The on-screen keys hide during practice. Green notes show what you play. Wrong notes disappear on release. At your own pace, the background is green for a clean note and amber for a mistake, even after correction.",
     "highway_label": "Upcoming notes falling onto the keys",
     "bar_numbers_toggle": "Bar numbers",
     "bar_numbers_hint": "Numbers the first bar of each row, so a passage is easy to find. Turn it off for a cleaner staff.",

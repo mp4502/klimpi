@@ -49,6 +49,7 @@ import { useLoopPractice } from "../../hooks/useLoopPractice";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useMetronome } from "../../hooks/useMetronome";
 import { useOsmdScore } from "../../hooks/useOsmdScore";
+import { useScoreComparison } from "../../hooks/useScoreComparison";
 import { usePref } from "../../hooks/usePref";
 import { useReadingMode } from "../../hooks/useReadingMode";
 import { useEndRun } from "../../hooks/useEndRun";
@@ -318,7 +319,22 @@ function usePlaySessionValue({
     const compact = narrowOrShort || fullscreen;
     // In full screen the keyboard can be folded away, handing all the height to the
     // score — what a player on a real MIDI piano wants.
-    const [hideKeyboard, setHideKeyboard] = useState(false);
+    const [folded, setFolded] = useState(false);
+    const [hiddenNotes, setHiddenNotes] = usePref("hiddenNotes");
+    // Comparison starts with the full height for the staff. Touch players can
+    // bring the keys back without changing their keyboard choice outside it.
+    const [comparison, setComparison] = useState<"off" | "staff" | "keys">("off");
+    const canCompare = !assessment && !sightRead.on && (!hiddenNotes || enforceTempo);
+    const comparing = canCompare && comparison !== "off";
+    const hideKeyboard = comparing ? comparison === "staff" : folded;
+    const setComparing = useCallback((on: boolean) => setComparison(on ? "staff" : "off"), []);
+    const toggleKeyboard = useCallback(() => {
+        if (comparing) {
+            setComparison((mode) => (mode === "staff" ? "keys" : "staff"));
+        } else {
+            setFolded((on) => !on);
+        }
+    }, [comparing]);
     // The fullscreen fingering editor: swaps the on-screen keyboard for the
     // fingering strip and washes the score with the difficulty heat-map.
     const [fingerStrip, setFingerStrip] = useState(false);
@@ -396,6 +412,7 @@ function usePlaySessionValue({
         showFingerings: aids.showFingerings,
         scrollFollow,
         onReload: () => {
+            played.clear();
             listenPlayback.stop();
             keepUp.stop();
             stopSelfPaced();
@@ -451,12 +468,15 @@ function usePlaySessionValue({
         markPainted,
         clearPaint,
     } = score;
-
     // The hand the run drills. A single-staff piece has no hand to choose — the selector
     // never shows for one — so it is always both. Derived once: the matcher, the ghost,
     // the duet and the reading aids all have to name the same hand, and six copies of
     // the same ternary is six chances for one to drift.
     const activeHand: Hand = staffCount < 2 ? "both" : hand;
+    const played = useScoreComparison(getOsmd, renderVersion, comparing, marks.keys);
+    // A different hand or clock starts a different exercise on the same SVG.
+    // biome-ignore lint/correctness/useExhaustiveDependencies: hand and pace identify the exercise.
+    useEffect(() => played.clear(), [activeHand, enforceTempo, played.clear]);
 
     // Frame the on-screen keyboard around the notes THIS piece uses, so a narrow
     // tune shows a short keyboard instead of a fixed two octaves. Recomputed only
@@ -528,6 +548,8 @@ function usePlaySessionValue({
 
     const keepUp = useKeepUp({
         getOsmd,
+        onStrike: played.strike,
+        onPartial: played.partial,
         synth,
         tempo: readTempo,
         beatsPerBar: beatsPerBar ?? 4,
@@ -561,7 +583,6 @@ function usePlaySessionValue({
 
     // Hidden-notes (ear) practice: noteheads start blank and reveal green as they are
     // found, red once the tries budget is spent. Persisted like the other play prefs.
-    const [hiddenNotes, setHiddenNotes] = usePref("hiddenNotes");
     const [revealTries, setRevealTries] = usePref("revealTries");
     // The read-ahead drill: bars vanish behind the run so the eyes cannot go back.
     // Armed only while sight-read mode asks for it.
@@ -615,6 +636,8 @@ function usePlaySessionValue({
     prefetchSamplesRef.current = prefetchSamples;
 
     const matcher = useScoreMatcher(getOsmd, {
+        onStrike: played.strike,
+        onPartial: played.partial,
         tempo,
         hand: activeHand,
         marks,
@@ -642,6 +665,7 @@ function usePlaySessionValue({
                 at: scheduler.now(),
             });
             clearPaint();
+            played.clear();
             vanishing.rewind(index);
         },
         // A written repeat sends the reader back over bars they have already played, and
@@ -755,7 +779,16 @@ function usePlaySessionValue({
     const holdingNote = funnel.holding;
     // The play surface: the computer keyboard is one of the three ways to play here,
     // so it takes the keys it needs while this is mounted.
-    useMidiInput({ ...funnel.listener, keys: true });
+    useMidiInput({
+        ...funnel.listener,
+        keys: true,
+        onNoteOff: (event) => {
+            // The provider emits the last release across all sources. Lift the
+            // wrong head immediately, even during a rest, after Stop or on mic.
+            played.release(event.note);
+            funnel.listener.onNoteOff(event);
+        },
+    });
     // The funnel moves the engine's pedals as they change; a pedal already held when the
     // surface opens has no change left to send.
     useHeldPedals();
@@ -791,6 +824,7 @@ function usePlaySessionValue({
                 return;
             }
             seekToBar(osmd.cursor, bar);
+            played.clear();
             osmd.cursor.show();
             centerCursor();
         },
@@ -1070,6 +1104,7 @@ function usePlaySessionValue({
             enterPlayFullscreen();
         }
         stopSelfPaced();
+        played.clear();
         // Before Listen touches the cursor: collecting the lookahead walks it, and a walk
         // afterwards would drag Listen's own position back to the top of the piece.
         matcher.preview(from);
@@ -1131,6 +1166,7 @@ function usePlaySessionValue({
         hidden.restore();
         vanishing.restore();
         clearSelfPacedResult();
+        played.clear();
         if (score.painted()) {
             score.wipePaint();
         }
@@ -1145,6 +1181,7 @@ function usePlaySessionValue({
     // self-paced matcher stops so the replay owns the cursor.
     const replayTake = (take: Take) => {
         stopSelfPaced();
+        played.clear();
         synth.commitVoice();
         listenPlayback.replay(take);
     };
@@ -1190,6 +1227,7 @@ function usePlaySessionValue({
         takes.reset();
         keepUp.clearResult();
         resyncLive();
+        played.clear();
         // The hand the matcher and the ghost step through: the whole grand staff
         // when there's a single staff, otherwise the hand being drilled. (Fingering
         // is printed on the staff at load time, not computed per run.)
@@ -1361,7 +1399,10 @@ function usePlaySessionValue({
             compact,
             leavePlaySurface,
             hideKeyboard,
-            setHideKeyboard,
+            toggleKeyboard,
+            comparing,
+            canCompare,
+            setComparing,
             fingerStrip,
             setFingerStrip,
             runsView,
@@ -1377,6 +1418,10 @@ function usePlaySessionValue({
             compact,
             leavePlaySurface,
             hideKeyboard,
+            toggleKeyboard,
+            comparing,
+            canCompare,
+            setComparing,
             fingerStrip,
             runsView,
             showScore,

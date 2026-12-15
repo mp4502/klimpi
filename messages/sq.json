@@ -294,6 +294,8 @@
     "accompaniment_hint": "Disa copa janë shkruar për piano dhe një këngëtar ose një instrument tjetër. Pjesa e tyre rri mënjanë, derisa të duash ta shohësh dhe ta dëgjosh krahas tëndes.",
     "highway_toggle": "Korsia e notave",
     "highway_hint": "Notat që vijnë grumbullohen mbi tastet dhe bien mbi to ndërsa luan, që të shohësh cila tastë vjen më pas.",
+    "score_compare_toggle": "Krahaso me partiturën",
+    "score_compare_hint": "Gjatë ushtrimit, tastet në ekran fshihen automatikisht. Notat e gjelbra tregojnë çfarë luan, përfshirë edhe notat e gabuara. Notat e sakta kanë sfond të gjelbër. Një notë e gabuar shfaqet me sfond portokalli dhe zhduket kur lëshon tastin. Vendi i korrigjuar mbetet i shënuar me ngjyrë portokalli.",
     "highway_label": "Nota që vijnë duke rënë mbi tastet",
     "bar_numbers_toggle": "Numrat e takteve",
     "bar_numbers_hint": "Numëron taktin e parë të çdo rreshti, që një pasazh të gjendet lehtë. Fike për një pentagram më të pastër.",

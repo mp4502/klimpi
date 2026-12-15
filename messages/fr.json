@@ -299,6 +299,8 @@
     "accompaniment_hint": "Certains morceaux sont écrits pour piano et voix ou un autre instrument. Leur partie reste à l'écart, jusqu'à ce que tu souhaites la voir et l'entendre à côté de la tienne.",
     "highway_toggle": "Cascade de notes",
     "highway_hint": "Les notes à venir s'empilent au-dessus des touches et tombent dessus pendant que vous jouez, pour que vous voyiez quelle touche vient ensuite.",
+    "score_compare_toggle": "Comparer avec la partition",
+    "score_compare_hint": "Les touches à l’écran se masquent automatiquement pendant l’exercice. Les notes vertes indiquent ce que vous jouez, y compris les fausses notes. Les notes justes ont un fond vert. Une fausse note apparaît sur fond ambré et disparaît quand vous relâchez la touche. Le passage corrigé reste sur fond ambré.",
     "highway_label": "Notes à venir tombant sur les touches",
     "bar_numbers_toggle": "Numéros de mesure",
     "bar_numbers_hint": "Numérote la première mesure de chaque ligne, pour retrouver un passage facilement. Désactivez pour une portée plus épurée.",

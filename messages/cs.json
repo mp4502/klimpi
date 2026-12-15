@@ -304,6 +304,8 @@
     "accompaniment_hint": "Některé skladby jsou psané pro klavír a zpěv nebo jiný nástroj. Jejich part zůstává stranou, dokud ho nebudeš chtít vidět a slyšet vedle svého.",
     "highway_toggle": "Padající noty",
     "highway_hint": "Nadcházející noty se skládají nad klávesami a padají na ně, jak hrajete, takže vidíte, která klávesa je na řadě.",
+    "score_compare_toggle": "Porovnání s notami",
+    "score_compare_hint": "Při cvičení se klávesy na obrazovce automaticky skryjí. Zelené noty ukazují, co hrajete, včetně chybných tónů. Správně zahrané tóny mají zelené pozadí, chybné jantarové. Po uvolnění klávesy chybný tón zmizí. Opravené místo zůstane označené jantarově.",
     "highway_label": "Nadcházející noty padající na klávesy",
     "bar_numbers_toggle": "Čísla taktů",
     "bar_numbers_hint": "Očísluje první takt každého řádku, aby se pasáž snadno našla. Vypněte to pro čistší osnovu.",

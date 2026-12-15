@@ -12,7 +12,7 @@ import {
 import { noteSymbol } from "../../lib/noteNames";
 import { m } from "../../paraglide/messages.js";
 import { getLocale } from "../../paraglide/runtime.js";
-import { KeysIcon, SpeakerOffIcon, SpeakerIcon } from "../ui/icons";
+import { KeysIcon, NotesIcon, SpeakerOffIcon, SpeakerIcon } from "../ui/icons";
 import { ToggleIconButton } from "../ui/toggleIconButton";
 
 // The keyboard's own quick controls, sitting right above the keys in full
@@ -43,6 +43,8 @@ function labelGlyph(labels: Exclude<NoteLabels, "auto">, locale: string): string
 export function KeyboardQuickControls({
     hidden,
     onToggleHidden,
+    comparing = false,
+    onCompare,
     noteLabels,
     onNoteLabels,
     noteHints,
@@ -54,6 +56,8 @@ export function KeyboardQuickControls({
     // Whether the keys are folded away; the cluster stays visible as the way back.
     hidden: boolean;
     onToggleHidden: () => void;
+    comparing?: boolean;
+    onCompare?: (value: boolean) => void;
     noteLabels: NoteLabels;
     onNoteLabels: (value: NoteLabels) => void;
     // When the keyboard lights the next note to play: always / after a miss / never.
@@ -127,6 +131,25 @@ export function KeyboardQuickControls({
                 >
                     {instrumentSounds ? <SpeakerOffIcon /> : <SpeakerIcon />}
                 </ToggleIconButton>
+            )}
+            {onCompare && (
+                <button
+                    type="button"
+                    aria-pressed={comparing}
+                    aria-label={m.score_compare_toggle()}
+                    title={m.score_compare_toggle()}
+                    className={`inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-md px-2 text-sm font-medium transition-colors ${
+                        comparing
+                            ? "bg-success-surface text-success ring-1 ring-inset ring-success-line hover:bg-success-fill"
+                            : "bg-accent-surface text-accent-strong hover:bg-accent-fill"
+                    }`}
+                    onClick={() => onCompare(!comparing)}
+                >
+                    <NotesIcon />
+                    {comparing && hidden && (
+                        <span className="max-w-[42vw] truncate">{m.score_compare_toggle()}</span>
+                    )}
+                </button>
             )}
             <ToggleIconButton
                 pressed={hidden}

@@ -97,11 +97,18 @@ function complete(expected: readonly number[], struck: readonly number[]): boole
 // A strike: for the beat still closing if it is owed there, else for the open beat, else
 // for the next beat if it is nearly here. `expected` says the strike was owed somewhere;
 // `caught` that it completed the open beat, so the step can turn green early.
+// `target` groups the strike with the beat that received it, or the open beat
+// for a wrong key.
 export function strikeKeepUp(
     state: KeepUpState,
     note: number,
     at = 0,
-): { state: KeepUpState; expected: boolean; caught: boolean } {
+): {
+    state: KeepUpState;
+    expected: boolean;
+    caught: boolean;
+    target: "closing" | "open" | "next";
+} {
     const { closing } = state;
     if (
         closing !== null &&
@@ -113,6 +120,7 @@ export function strikeKeepUp(
             state: { ...state, closing: { ...closing, struck: [...closing.struck, note] } },
             expected: true,
             caught: false,
+            target: "closing",
         };
     }
     const nearlyNext = state.next.includes(note) && state.closesAt - at <= KEEP_UP_EARLY_MS;
@@ -125,13 +133,14 @@ export function strikeKeepUp(
             state: { ...state, struck },
             expected: true,
             caught: complete(state.expected, struck),
+            target: "open",
         };
     }
     if (nearlyNext) {
         const early = state.early.includes(note) ? state.early : [...state.early, note];
-        return { state: { ...state, early }, expected: true, caught: false };
+        return { state: { ...state, early }, expected: true, caught: false, target: "next" };
     }
-    return { state, expected: false, caught: false };
+    return { state, expected: false, caught: false, target: "open" };
 }
 
 // The beat ends: whatever was still closing before it is settled, and this beat begins

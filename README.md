@@ -127,6 +127,13 @@ At your own pace, each pass through a loop adds the notes you played and your pl
 time to **Stats**. Stop halfway through a pass and that part counts too. A loop earns
 no grade for the piece.
 
+Under **How you play**, turn on **Compare with the score** to see your keys on the staff.
+Green noteheads show the pitches you play, including wrong keys. While a wrong key
+is held, the staff shows the keys still down at that position. On release, the extra
+note disappears and an unfinished chord again shows the pitches already found.
+At your own pace, the background is green for a clean note or chord and amber for
+a mistake, even after correction. **Show keys** brings the on-screen piano back.
+
 Turn on
 **Keep going** and a missed note no longer freezes you — playing the next one moves the
 score along, so one hand's slip never stops the other. And for ear training, turn on

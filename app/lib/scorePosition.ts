@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: The Klimpi Authors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { OpenSheetMusicDisplay } from "opensheetmusicdisplay";
+import type { Note, OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 import { volumeAt } from "../../core/dynamics";
 import { FERMATA_STRETCH, NOMINAL_BPM } from "../../core/elapsed";
 import { type Hand, type Hand2, handOfStaff, isPracticedHand } from "../../core/matcher";
@@ -22,9 +22,17 @@ import {
 // from the next, which is how keep-up came to demand a re-strike of every tied note the
 // other two had learned to hold.
 
+// The same notes array identifies all keys answering one written step, even
+// across an early/late window. Different passes can share a printed onset.
+export type ScoreStrike = (notes: readonly Note[], pitch: number, whole: number) => void;
+
+// Keys already credited to a chord that still needs at least one pitch.
+// A rolled chord can include keys the player has already lifted.
+export type PartialChord = { notes: readonly Note[]; pitches: readonly number[] };
+
 export type PositionNote = {
     // The engraver's own note, for what a walker reads off it beyond this.
-    note: unknown;
+    note: Note;
     // Whether anything sounds here: a pitched note rather than a rest.
     sounds: boolean;
     // The MIDI pitch, meaningful only where `sounds`.

@@ -9,6 +9,7 @@ import { NOMINAL_BPM } from "../../core/elapsed";
 import { listenStepMs } from "../../core/playback";
 import { PLAYED_COLOR } from "../../core/scoreCanvas";
 import { litHalos } from "../lib/scoreColor";
+import type { PartialChord, ScoreStrike } from "../lib/scorePosition";
 import { collectKeepUpSteps, useKeepUp } from "./useKeepUp";
 
 // The painting reaches into OSMD's rendered SVG, which only exists in a real
@@ -348,6 +349,110 @@ describe("useKeepUp", () => {
         expect(result.current.expected).toEqual([]);
     });
 
+    it("reports early, on-time, wrong and late keys immediately against the same chord", () => {
+        const osmd = fakeOsmd([[{ midi: 60 }], [{ midi: 62 }, { midi: 65 }, { midi: 69 }]]);
+        const before = vi.fn<ScoreStrike>();
+        const after = vi.fn<ScoreStrike>();
+        const onPartial = vi.fn<(chords: readonly PartialChord[]) => void>();
+        const { result, rerender } = renderHook(
+            (onStrike) =>
+                useKeepUp({
+                    getOsmd: () => osmd,
+                    synth: { playNote: () => {}, silenceStrikes: () => {} },
+                    tempo: () => 240,
+                    beatsPerBar: 1,
+                    centerCursor: () => {},
+                    markPainted: () => {},
+                    onFinish: () => {},
+                    onStrike,
+                    onPartial,
+                }),
+            { initialProps: before },
+        );
+        act(() => result.current.start({ hand: "both", guideNotes: false, accompany: false }));
+        // The second beat runs from 500 to 750 ms. Its early key may be
+        // released before the beat starts, so it must arrive now, only once.
+        act(() => vi.advanceTimersByTime(450));
+        act(() => result.current.registerNote(62, performance.now()));
+        expect(before).toHaveBeenCalledTimes(1);
+        const [chord, pitch, whole] = before.mock.calls[0]!;
+        expect(chord.map((note) => note.halfTone + 12)).toEqual([62, 65, 69]);
+        expect([pitch, whole]).toEqual([62, 0.25]);
+        expect(onPartial).toHaveBeenLastCalledWith([{ notes: chord, pitches: [62] }]);
+        rerender(after);
+        act(() => vi.advanceTimersByTime(100));
+        expect(after).not.toHaveBeenCalled();
+        act(() => result.current.registerNote(65, performance.now()));
+        act(() => result.current.registerNote(64, performance.now()));
+        act(() => vi.advanceTimersByTime(220));
+        expect(onPartial).toHaveBeenLastCalledWith([{ notes: chord, pitches: [62, 65] }]);
+        act(() => result.current.registerNote(69, performance.now()));
+        expect(onPartial).toHaveBeenLastCalledWith([]);
+        expect(after.mock.calls.map(([, key]) => key)).toEqual([65, 64, 69]);
+        for (const [notes, , at] of after.mock.calls) {
+            expect(notes).toBe(chord);
+            expect(at).toBe(whole);
+        }
+        act(() => vi.advanceTimersByTime(200));
+        expect(before).toHaveBeenCalledTimes(1);
+        expect(after).toHaveBeenCalledTimes(3);
+        expect(result.current.result).toMatchObject({ inTime: 1, total: 2 });
+    });
+
+    it("keeps overlapping partial chords distinct across a listener change, expiry and stop", () => {
+        const osmd = fakeOsmd([
+            [{ midi: 60 }, { midi: 64 }],
+            [{ midi: 62 }, { midi: 65 }, { midi: 65 }],
+        ]);
+        const before = vi.fn<(chords: readonly PartialChord[]) => void>();
+        const after = vi.fn<(chords: readonly PartialChord[]) => void>();
+        const { result, rerender } = renderHook(
+            (onPartial) =>
+                useKeepUp({
+                    getOsmd: () => osmd,
+                    synth: { playNote: () => {}, silenceStrikes: () => {} },
+                    tempo: () => 240,
+                    beatsPerBar: 1,
+                    centerCursor: () => {},
+                    markPainted: () => {},
+                    onFinish: () => {},
+                    onPartial,
+                }),
+            { initialProps: before },
+        );
+        const start = () =>
+            result.current.start({ hand: "both", guideNotes: false, accompany: false });
+        const strike = (pitch: number) => result.current.registerNote(pitch, performance.now());
+        act(start);
+        act(() => vi.advanceTimersByTime(450));
+        act(() => strike(60));
+        act(() => strike(62));
+        const pair = before.mock.lastCall![0];
+        expect(pair.map((chord) => chord.pitches)).toEqual([[60], [62]]);
+        rerender(after);
+        expect(after).toHaveBeenLastCalledWith(pair);
+        before.mockClear();
+        act(() => vi.advanceTimersByTime(50)); // Beat two opens, beat one still accepts keys.
+        expect(after).toHaveBeenLastCalledWith(pair);
+        act(() => vi.advanceTimersByTime(100)); // Only the first chord expires.
+        expect(after).toHaveBeenLastCalledWith([pair[1]]);
+        act(() => strike(65)); // Both voices ask for this same key.
+        expect(after).toHaveBeenLastCalledWith([]);
+        act(() => vi.advanceTimersByTime(300));
+        expect(before).not.toHaveBeenCalled();
+        expect(result.current.result).toMatchObject({ inTime: 1, total: 2 });
+
+        act(start);
+        act(() => vi.advanceTimersByTime(300));
+        act(() => strike(60));
+        expect(after.mock.lastCall![0]).toHaveLength(1);
+        act(() => result.current.stop());
+        expect(after).toHaveBeenLastCalledWith([]);
+        after.mockClear();
+        act(() => vi.advanceTimersByTime(1000));
+        expect(after).not.toHaveBeenCalled();
+    });
+
     it("counts a strike a hair before or after the beat, and a wrong one as a miss", () => {
         const osmd = fakeOsmd([
             [{ midi: 60, staff: 0 }],
@@ -355,6 +460,7 @@ describe("useKeepUp", () => {
             [{ midi: 64, staff: 0 }],
         ]);
         const onFinish = vi.fn();
+        const onStrike = vi.fn<ScoreStrike>();
         const { result } = renderHook(() =>
             useKeepUp({
                 getOsmd: () => osmd,
@@ -364,6 +470,7 @@ describe("useKeepUp", () => {
                 centerCursor: () => {},
                 markPainted: () => {},
                 onFinish,
+                onStrike,
             }),
         );
         const now = () => performance.now();
@@ -374,14 +481,75 @@ describe("useKeepUp", () => {
         // The first beat's note, struck late: 30 ms after the second beat opened.
         act(() => vi.advanceTimersByTime(280));
         act(() => result.current.registerNote(60, now()));
+        act(() => result.current.registerNote(63, now()));
         // The third beat's note, struck early: 40 ms before its beat.
         act(() => vi.advanceTimersByTime(180));
         act(() => result.current.registerNote(64, now()));
+        expect(onStrike.mock.calls.map(([, pitch, whole]) => [pitch, whole])).toEqual([
+            [60, 0],
+            [63, 0.25],
+            [64, 0.5],
+        ]);
         // The second beat's note never comes; let the run play out and settle.
         act(() => vi.advanceTimersByTime(1000));
 
         expect(onFinish).toHaveBeenCalled();
         expect(result.current.result).toMatchObject({ inTime: 2, total: 3 });
+        expect(onStrike).toHaveBeenCalledTimes(3);
+        expect(onStrike).toHaveBeenCalledWith(
+            [expect.objectContaining({ halfTone: 62 - 12 })],
+            63,
+            0.25,
+        );
+    });
+
+    it("reports the practised hand's chord and ignores keys outside a beat", () => {
+        const osmd = fakeOsmd([
+            [{ midi: 48, staff: 1 }],
+            [
+                { midi: 60, staff: 0 },
+                { midi: 64, staff: 0 },
+                { midi: 67, staff: 0, tie: "stop" },
+                { midi: 48, staff: 1 },
+            ],
+        ]);
+        const onStrike = vi.fn<ScoreStrike>();
+        const { result } = renderHook(() =>
+            useKeepUp({
+                getOsmd: () => osmd,
+                synth: { playNote: () => {}, silenceStrikes: () => {} },
+                tempo: () => 240,
+                beatsPerBar: 1,
+                centerCursor: () => {},
+                markPainted: () => {},
+                onFinish: () => {},
+                onStrike,
+            }),
+        );
+        const start = () =>
+            result.current.start({ hand: "right", guideNotes: true, accompany: true });
+        const strike = (pitch: number) => result.current.registerNote(pitch, performance.now());
+        act(start);
+        act(() => vi.advanceTimersByTime(550));
+        act(() => result.current.stop());
+        act(() => strike(65));
+        act(start);
+        act(() => strike(65)); // Count-in after a stop.
+        act(() => vi.advanceTimersByTime(300));
+        act(() => strike(65)); // Only the other hand plays here.
+        act(() => vi.advanceTimersByTime(250));
+        expect(onStrike).not.toHaveBeenCalled();
+        act(() => strike(60));
+        act(() => strike(63));
+        act(() => vi.advanceTimersByTime(220));
+        act(() => strike(65)); // No open beat left to mark.
+        act(() => strike(64)); // The closing beat still needs its second pitch.
+        act(() => vi.advanceTimersByTime(200));
+        act(() => strike(65));
+        expect(onStrike.mock.calls.map(([, pitch]) => pitch)).toEqual([60, 63, 64]);
+        const notes = onStrike.mock.calls[0]![0];
+        expect(notes.map((note) => note.halfTone + 12)).toEqual([60, 64]);
+        expect(result.current.result).toMatchObject({ inTime: 1, total: 1 });
     });
 
     it("keeps a short grace open for its whole late window, whatever the beat before queued", () => {

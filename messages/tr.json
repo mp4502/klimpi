@@ -294,6 +294,8 @@
     "accompaniment_hint": "Bazı parçalar piyano ve bir şarkıcı ya da başka bir çalgı için yazılmıştır. Onların partisi, sen kendininkinin yanında görmek ve duymak isteyene kadar geride durur.",
     "highway_toggle": "Nota şeridi",
     "highway_hint": "Gelecek notalar tuşların üzerinde birikir ve sen çaldıkça üzerlerine düşer, böylece sıradaki tuşu görürsün.",
+    "score_compare_toggle": "Notalarla karşılaştır",
+    "score_compare_hint": "Alıştırma sırasında ekrandaki tuşlar otomatik olarak gizlenir. Çaldığın notalar, yanlış olanlar da dahil, yeşil görünür. Doğru notaların arka planı yeşildir. Yanlış nota turuncu arka planla görünür ve tuşu bıraktığında kaybolur. Düzelttiğin yer turuncu kalır.",
     "highway_label": "Tuşların üzerine düşen yaklaşan notalar",
     "bar_numbers_toggle": "Ölçü numaraları",
     "bar_numbers_hint": "Bir geçişi bulmak kolay olsun diye her satırın ilk ölçüsünü numaralandırır. Daha temiz bir porte için kapat.",

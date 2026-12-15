@@ -17,8 +17,17 @@ import { usePlayPiece, usePlayShell, usePlaySetup, usePlayRun } from "./playSess
 // a row of their own, so folding the keys away hands their whole strip to the score.
 export function ScoreCanvas() {
     const { keyRange, loadError, measureCount, ready, title } = usePlayPiece();
-    const { compact, containerRef, fingerStrip, fullscreen, hideKeyboard, setHideKeyboard } =
-        usePlayShell();
+    const {
+        canCompare,
+        compact,
+        comparing,
+        containerRef,
+        fingerStrip,
+        fullscreen,
+        hideKeyboard,
+        setComparing,
+        toggleKeyboard,
+    } = usePlayShell();
     const { aids, setNoteHints, sightRead } = usePlaySetup();
     const { keepUp, listenPlayback, loop, matcher } = usePlayRun();
     const prefsStore = usePrefsStore();
@@ -41,7 +50,8 @@ export function ScoreCanvas() {
     // It also hands the staff back when there is nothing ahead to draw: the piece has run
     // out, and the result belongs on the score anyway.
     const somethingAhead = matcher.upcoming.length > 0;
-    const highwayActive = aids.highway && somethingAhead && fullscreen;
+    const highwayActive = aids.highway && !comparing && somethingAhead && fullscreen;
+    const compareStaff = comparing && !listenPlayback.playing;
     // The score slot's size: full screen hands it the spare height (flex-1); a phone gets
     // a fixed slice so the keys still fit; otherwise a tall band that scrolls if taller.
     // The highway takes this same slot so it stands exactly where the staff did.
@@ -114,7 +124,9 @@ export function ScoreCanvas() {
                 <KeyboardQuickControls
                     floating
                     hidden={hideKeyboard}
-                    onToggleHidden={() => setHideKeyboard((on) => !on)}
+                    onToggleHidden={toggleKeyboard}
+                    comparing={comparing}
+                    onCompare={canCompare ? setComparing : undefined}
                     noteLabels={aids.noteLabels}
                     onNoteLabels={(value) =>
                         prefsStore.save({ ...prefsStore.load(), noteLabels: value })
@@ -145,6 +157,7 @@ export function ScoreCanvas() {
             {/* biome-ignore lint/a11y/useKeyWithClickEvents: the loop from/to number inputs are the keyboard path */}
             <div
                 ref={containerRef}
+                data-score-compare={compareStaff || undefined}
                 // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region needs keyboard access
                 tabIndex={0}
                 role="img"

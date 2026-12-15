@@ -294,6 +294,8 @@
     "accompaniment_hint": "Osa kappaleista on kirjoitettu pianolle ja laulajalle tai toiselle soittimelle. Heidän stemmansa pysyy syrjässä, kunnes haluat nähdä ja kuulla sen omasi rinnalla.",
     "highway_toggle": "Nuottiväylä",
     "highway_hint": "Tulevat nuotit kasautuvat koskettimien yläpuolelle ja putoavat niille soittaessasi, joten näet mikä kosketin on seuraavana.",
+    "score_compare_toggle": "Vertaa nuotteihin",
+    "score_compare_hint": "Näytön koskettimet piiloutuvat automaattisesti harjoittelun ajaksi. Vihreät nuotit näyttävät soittamasi sävelet, myös väärät. Oikein soitetut sävelet saavat vihreän taustan. Väärä sävel näkyy oranssilla taustalla ja katoaa, kun vapautat koskettimen. Korjattu kohta jää oranssiksi.",
     "highway_label": "Tulevat nuotit putoamassa koskettimille",
     "bar_numbers_toggle": "Tahtinumerot",
     "bar_numbers_hint": "Numeroi kunkin rivin ensimmäisen tahdin, jotta kohta on helppo löytää. Sammuta se siistimpää viivastoa varten.",

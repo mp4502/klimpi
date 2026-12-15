@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { useLatest } from "./useLatest";
-import type { OpenSheetMusicDisplay } from "opensheetmusicdisplay";
+import type { Note, OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 import { useCallback, useRef, useState } from "react";
 import { NOMINAL_BPM, type Position, quartersMs, writtenOnsetsMs } from "../../core/elapsed";
 import { graceOnsetsMs } from "../../core/grace";
@@ -37,7 +37,7 @@ import {
     readStartTempo,
 } from "../lib/scoreExpression";
 import { seekToOrdinal } from "../lib/scoreCursor";
-import { readPosition } from "../lib/scorePosition";
+import { type PartialChord, readPosition, type ScoreStrike } from "../lib/scorePosition";
 import {
     currentBar,
     expectedPitches,
@@ -130,6 +130,7 @@ function stepsAtCursor(
     hand: Hand,
     parts: ScoreParts,
     marks: ScoreMarks,
+    notesByStep?: Note[][],
 ): PositionSteps {
     const position = readPosition(osmd, parts, marks, hand);
     const { whole, dynamicVolume } = position;
@@ -137,6 +138,7 @@ function stepsAtCursor(
     const groups: StepGroup[] = [];
     for (const group of position.groups) {
         const pitches: number[] = [];
+        const notes: Note[] | undefined = notesByStep && [];
         const pitchStaves: number[] = [];
         const pitchHands: Hand2[] = [];
         const expected: {
@@ -154,6 +156,7 @@ function stepsAtCursor(
             }
             const { expression, staff } = entry;
             pitches.push(entry.pitch);
+            notes?.push(entry.note);
             pitchStaves.push(entry.hand === "left" ? 1 : 0);
             pitchHands.push(entry.hand);
             expected.push({
@@ -171,6 +174,11 @@ function stepsAtCursor(
             if (entry.grace) {
                 graceQuarters = Math.max(graceQuarters, expression.notatedQuarters);
             }
+        }
+        // Only playable groups become steps. Keep OSMD references alongside
+        // the pure steps so a redraw can resolve each note to its new glyph.
+        if (notes?.length) {
+            notesByStep?.push(notes);
         }
         groups.push({
             pitches,
@@ -211,6 +219,7 @@ export function collectMatchSteps(
     // caller that only wants the notes — the duet's onsets, the sample prefetch's pitches —
     // need not carry a document it has no use for.
     marks: ScoreMarks = NO_SCORE_MARKS,
+    notesByStep?: Note[][],
 ): MatchStep[] {
     // Which staves are the practised instrument's, worked out from the sheet rather than
     // assumed: on an art song the piano is staves 1 and 2, and staff 0 is the singer.
@@ -230,7 +239,7 @@ export function collectMatchSteps(
     const walked: (PositionSteps & { bar: number })[] = [];
     while (!osmd.cursor.iterator.EndReached) {
         walked.push({
-            ...stepsAtCursor(osmd, hand, parts, marks),
+            ...stepsAtCursor(osmd, hand, parts, marks, notesByStep),
             bar: osmd.cursor.iterator.CurrentMeasureIndex,
         });
         osmd.cursor.next();
@@ -398,6 +407,8 @@ export type CorrectInfo = {
 export function useScoreMatcher(
     getOsmd: () => OpenSheetMusicDisplay | null,
     options: {
+        onStrike?: ScoreStrike;
+        onPartial?: (chords: readonly PartialChord[]) => void;
         onCorrect?: (info: CorrectInfo) => void;
         // A section loop has come round again. The run's own state rewinds here, but what
         // the run DREW on the score does not — so the second pass over the same bars starts
@@ -485,9 +496,14 @@ export function useScoreMatcher(
     // reducer indices translate to the engraved note they belong to.
     // Each run step's index among the whole piece's steps, by ordinal in the run.
     const runIndicesRef = useRef<number[]>([]);
+    const runNotesRef = useRef<Note[][]>([]);
 
     const stop = useCallback(() => {
+        if (practicingRef.current) {
+            optionsRef.current.onPartial?.([]);
+        }
         practicingRef.current = false;
+        runNotesRef.current = [];
         getOsmd()?.cursor?.hide();
         setPracticing(false);
     }, [getOsmd]);
@@ -573,8 +589,7 @@ export function useScoreMatcher(
     // cursor position rather than rewinding. The run is graded for what it covers:
     // total and progress count only the positions from here on. The default, 0, starts
     // at note one.
-    // The three views a matcher state has on screen: which bar the cursor is in, which
-    // pitches are expected now, and what the highway shows coming. They are read from the
+    // The bar, expected pitches, upcoming notes and chord progress are read from the
     // same state and were written out at each of the three places a state is adopted —
     // where one of them could quietly be left behind, showing a bar from before the last
     // note landed.
@@ -582,6 +597,14 @@ export function useScoreMatcher(
         setBar(currentBar(state));
         setExpected(expectedPitches(state));
         setUpcoming(upcomingSteps(state, HIGHWAY_LOOKAHEAD));
+        // The matcher keeps earlier strikes through key-up and clears them on
+        // completion, a skip or a lap. Publish exactly that same progress.
+        const notes = runNotesRef.current[state.index];
+        optionsRef.current.onPartial?.(
+            notes && state.hit.length
+                ? [{ notes, pitches: state.hit.map(({ note }) => note) }]
+                : [],
+        );
     }, []);
 
     const start = useCallback(
@@ -599,7 +622,13 @@ export function useScoreMatcher(
                 return;
             }
             const hand = optionsRef.current.hand ?? "both";
-            const all = collectMatchSteps(osmd, hand, optionsRef.current.marks);
+            const notes: Note[][] = [];
+            const all = collectMatchSteps(
+                osmd,
+                hand,
+                optionsRef.current.marks,
+                optionsRef.current.onStrike || optionsRef.current.onPartial ? notes : undefined,
+            );
             // The first position at or after the resume point; -1 when none remains
             // (the cursor sits past the last note), which leaves nothing to play. The
             // cursor position is asked first: a repeat that opens at bar one prints its
@@ -638,6 +667,7 @@ export function useScoreMatcher(
             runLoopRef.current = loop !== null;
             runStepsRef.current = steps;
             runIndicesRef.current = indices;
+            runNotesRef.current = notes.length ? indices.map((index) => notes[index]!) : [];
             runTempoRef.current = optionsRef.current.tempo ?? 100;
             runStartBpmRef.current =
                 tempoAt(optionsRef.current.marks?.tempi ?? [], 0) ??
@@ -676,6 +706,15 @@ export function useScoreMatcher(
             );
             stateRef.current = next;
             for (const event of events) {
+                // A forgiving skip can clear two steps with one key. Only the
+                // step the player actually struck owns the held key.
+                if (event.kind !== "cleared" || !event.skipped) {
+                    const ordinal = event.kind === "cleared" ? event.ordinal : next.index;
+                    const written = runNotesRef.current[ordinal];
+                    if (written) {
+                        optionsRef.current.onStrike?.(written, note, next.steps[ordinal]!.whole);
+                    }
+                }
                 if (event.kind === "wrong") {
                     setWrong(next.wrong);
                     setMissedHere(true);
@@ -768,6 +807,7 @@ export function useScoreMatcher(
             if (next.complete) {
                 osmd.cursor.hide();
                 practicingRef.current = false;
+                runNotesRef.current = [];
                 setComplete(true);
                 setPracticing(false);
             }

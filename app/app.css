@@ -1037,6 +1037,7 @@ html.dark {
    OSMD's SVG inherits the ink and paper, so switching them keeps the live score. */
 [data-score-paper] {
     --score-ink: #231f20;
+    --score-played: var(--color-green-700);
 }
 
 [data-score-paper="soft"] {
@@ -1048,6 +1049,19 @@ html.dark {
     --color-paper: #1a1c22;
     --color-paper-line: #565661;
     --score-ink: #f1eae0;
+    --score-played: var(--color-green-400);
+}
+
+/* In comparison mode green ink identifies played pitches, including slips.
+   The practice rectangles behind the notes carry the verdict separately. */
+[data-score-compare] .vf-stavenote path[fill]:not([fill="none"]) {
+    fill: var(--score-ink);
+}
+[data-score-compare] .vf-stavenote path[stroke]:not([stroke="none"]) {
+    stroke: var(--score-ink);
+}
+[data-score-compare] .vf-notehead[data-compared-key] {
+    --score-ink: var(--score-played);
 }
 
 /* Hide the scrollbar on the score scroll boxes while keeping them scrollable — the

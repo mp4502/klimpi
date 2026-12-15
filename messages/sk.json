@@ -304,6 +304,8 @@
     "accompaniment_hint": "Niektoré skladby sú písané pre klavír a spev alebo iný nástroj. Ich part zostáva bokom, kým ho nebudeš chcieť vidieť a počuť vedľa svojho.",
     "highway_toggle": "Dráha nôt",
     "highway_hint": "Nadchádzajúce noty sa ukladajú nad klávesy a padajú na ne, kým hráte, takže vidíte, ktorá klávesa je ďalšia.",
+    "score_compare_toggle": "Porovnanie s notami",
+    "score_compare_hint": "Pri cvičení sa klávesy na obrazovke automaticky skryjú. Zelené noty ukazujú, čo hráte, vrátane chybných tónov. Správne zahrané tóny majú zelené pozadie. Chybný tón sa zobrazí na jantárovom pozadí a zmizne, keď pustíte kláves. Opravené miesto si zachová jantárové pozadie.",
     "highway_label": "Nadchádzajúce noty padajúce na klávesy",
     "bar_numbers_toggle": "Čísla taktov",
     "bar_numbers_hint": "Očísluje prvý takt každého riadka, aby ste ľahko našli hocijakú pasáž. Vypnite to pre čistejšiu osnovu.",

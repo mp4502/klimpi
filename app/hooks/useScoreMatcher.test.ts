@@ -6,6 +6,7 @@ import type { OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { NO_SCORE_MARKS, type ScoreMarks } from "../../core/musicxmlMarks";
+import type { ScoreStrike } from "../lib/scorePosition";
 import {
     collectMatchSteps,
     collectSteps,
@@ -168,6 +169,87 @@ describe("collectSteps", () => {
 });
 
 describe("useScoreMatcher", () => {
+    it("publishes only the unfinished chord through retries, a forgiving skip and a stop", () => {
+        const progress: number[][] = [];
+        const { result } = render(
+            [
+                [60, 64, 67],
+                [72, 76],
+                [77, 81],
+            ],
+            {
+                forgiving: true,
+                onPartial: (chords) => progress.push(chords.flatMap(({ pitches }) => pitches)),
+            },
+        );
+        act(() => {
+            result.current.start();
+            for (const pitch of [60, 60, 65, 67, 72, 76, 81]) {
+                result.current.registerNote(pitch);
+            }
+            result.current.stop();
+            result.current.registerNote(77);
+        });
+        expect(progress).toEqual([[], [60], [60], [60], [60, 67], [72], [], [81], []]);
+    });
+
+    it("groups every actual key by step, including partial chords and accepted skips", () => {
+        const onStrike = vi.fn<ScoreStrike>();
+        const { result } = render(
+            [[], [55], [{ midi: 59, grace: true }, 60, 64], [65], [67, 71], [72], [74]],
+            { onStrike, forgiving: true },
+        );
+        act(() => {
+            result.current.registerNote(55);
+            result.current.start(0.5);
+            for (const key of [59, 62, 64, 60, 67, 69, 71, 74, 76]) {
+                result.current.registerNote(key);
+            }
+        });
+        expect(result.current.complete).toBe(true);
+        expect(
+            onStrike.mock.calls.map(([notes, pitch, whole]) => [
+                notes.map((note) => note.halfTone + 12),
+                pitch,
+                whole,
+            ]),
+        ).toEqual([
+            [[59], 59, 0.5],
+            [[60, 64], 62, 0.5],
+            [[60, 64], 64, 0.5],
+            [[60, 64], 60, 0.5],
+            [[67, 71], 67, 1],
+            [[67, 71], 69, 1],
+            [[67, 71], 71, 1],
+            [[74], 74, 1.5],
+        ]);
+        expect(onStrike.mock.calls[1]![0]).toBe(onStrike.mock.calls[3]![0]);
+        expect(onStrike.mock.calls[4]![0]).toBe(onStrike.mock.calls[5]![0]);
+    });
+
+    it("keeps the right staff through a loop, and stops taking strikes immediately", () => {
+        const onStrike = vi.fn<ScoreStrike>();
+        const { result } = render(
+            [[48], [], [], [], [64, { midi: 50, staff: 1 }], [{ midi: 52, staff: 1 }]],
+            { hand: "left", onStrike },
+        );
+        act(() => {
+            result.current.start(0, { from: 2, to: 2 });
+            result.current.registerNote(50);
+            result.current.registerNote(65);
+            result.current.registerNote(52);
+            result.current.registerNote(64);
+            result.current.stop();
+            result.current.registerNote(52);
+        });
+        expect(onStrike.mock.calls.map(([notes]) => notes.map((n) => n.halfTone + 12))).toEqual([
+            [50],
+            [52],
+            [52],
+            [50],
+        ]);
+    });
+
     it("matches a single-note line to completion", () => {
         const { result } = render([[60], [62]]);
         act(() => result.current.start());

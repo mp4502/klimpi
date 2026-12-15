@@ -299,6 +299,8 @@
     "accompaniment_hint": "Neki su komadi pisani za klavir i pjevača ili drugi instrument. Njihova dionica ostaje po strani, dok je ne poželiš vidjeti i čuti uz svoju.",
     "highway_toggle": "Traka nota",
     "highway_hint": "Note koje dolaze slažu se iznad tipki i padaju na njih dok sviraš, pa vidiš koja je tipka sljedeća.",
+    "score_compare_toggle": "Usporedi s notama",
+    "score_compare_hint": "Dok vježbaš, tipke na zaslonu automatski se skrivaju. Zelene note pokazuju koje tonove sviraš, uključujući pogrešne. Točni tonovi imaju zelenu pozadinu. Pogrešan ton ima narančastu pozadinu i nestaje kad otpustiš tipku. Ispravljeno mjesto ostaje označeno narančasto.",
     "highway_label": "Nadolazeće note padaju na tipke",
     "bar_numbers_toggle": "Brojevi taktova",
     "bar_numbers_hint": "Označava brojem prvi takt svakog reda, da lako pronađeš dio. Isključi za čišće crtovlje.",

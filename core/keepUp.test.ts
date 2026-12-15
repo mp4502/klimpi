@@ -57,9 +57,10 @@ describe("keep-up reducer", () => {
 
     it("ignores a strike the step does not expect", () => {
         const state = openKeepUpStep(startKeepUp(), [60]);
-        const { state: after, expected, caught } = strikeKeepUp(state, 61);
+        const { state: after, expected, caught, target } = strikeKeepUp(state, 61);
         expect(expected).toBe(false);
         expect(caught).toBe(false);
+        expect(target).toBe("open");
         expect(after).toBe(state);
     });
 
@@ -154,10 +155,14 @@ describe("the beat's window", () => {
         let state = openKeepUpStep(startKeepUp(), [60], { at: 1000, dwellMs: 500, next: [60] });
         state = closeKeepUpStep(state, 1500).state;
         state = openKeepUpStep(state, [60], { at: 1500, dwellMs: 500, next: [] });
-        state = strikeKeepUp(state, 60, 1520).state;
+        const late = strikeKeepUp(state, 60, 1520);
+        expect(late.target).toBe("closing");
+        state = late.state;
         expect(state.closing?.struck).toEqual([60]);
         expect(state.struck).toEqual([]);
-        state = strikeKeepUp(state, 60, 1540).state;
+        const current = strikeKeepUp(state, 60, 1540);
+        expect(current.target).toBe("open");
+        state = current.state;
         expect(state.struck).toEqual([60]);
     });
 
@@ -166,6 +171,7 @@ describe("the beat's window", () => {
         state = strikeKeepUp(state, 60, 1010).state;
         const early = strikeKeepUp(state, 60, 1500 - KEEP_UP_EARLY_MS + 60);
         expect(early.expected).toBe(true);
+        expect(early.target).toBe("next");
         expect(early.caught).toBe(false);
         state = closeKeepUpStep(early.state, 1500).state;
         state = openKeepUpStep(state, [60], { at: 1500, dwellMs: 500, next: [] });
@@ -178,6 +184,7 @@ describe("the beat's window", () => {
         let state = openKeepUpStep(startKeepUp(), [60], { at: 1000, dwellMs: 500, next: [60] });
         const owed = strikeKeepUp(state, 60, 1500 - KEEP_UP_EARLY_MS + 60);
         expect(owed.caught).toBe(true);
+        expect(owed.target).toBe("open");
         state = closeKeepUpStep(owed.state, 1500).state;
         state = openKeepUpStep(state, [60], { at: 1500, dwellMs: 500, next: [] });
         expect(state.struck).toEqual([]);
