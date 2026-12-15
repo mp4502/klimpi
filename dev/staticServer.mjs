@@ -9,7 +9,7 @@
 
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
-import { extname, join, normalize } from "node:path";
+import { extname, join, normalize, posix } from "node:path";
 
 export const MIME_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -30,7 +30,8 @@ export const MIME_TYPES = {
 // Both the file lookup and `onFallback` use this form, so a gate that names its pages by
 // path can compare them with what the server reports.
 export function requestPath(path) {
-    return normalize(decodeURIComponent(path.split("?")[0] ?? "/"));
+    // URL paths use forward slashes even when the served files live on Windows.
+    return posix.normalize(decodeURIComponent(path.split("?")[0] ?? "/"));
 }
 
 // The pages among `pages` that were answered with the shell, given the paths `onFallback`
