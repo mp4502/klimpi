@@ -183,6 +183,8 @@ export type Prefs = {
     // resolved — green when you find it, red once the tries budget is spent. Listen
     // first, then play back what you heard.
     hiddenNotes: boolean;
+    // Show the pulse and the player's timing above the staff.
+    beatDots: boolean;
     // How many wrong attempts a hidden note allows before it reveals itself red.
     revealTries: number;
     // The microphone tuned to this device's room, piano and mic by the calibration
@@ -317,6 +319,7 @@ function defaults(): Prefs {
         highway: true,
         raceGhost: true,
         hiddenNotes: false,
+        beatDots: false,
         revealTries: 1,
         micCalibration: null,
         instrumentRange: null,
@@ -443,6 +446,7 @@ export function parsePrefs(raw: string | null): Prefs {
             highway: bool(parsed.highway, base.highway),
             raceGhost: bool(parsed.raceGhost, base.raceGhost),
             hiddenNotes: bool(parsed.hiddenNotes, base.hiddenNotes),
+            beatDots: bool(parsed.beatDots, base.beatDots),
             revealTries: oneOf(parsed.revealTries, REVEAL_TRIES, base.revealTries),
             micCalibration: cleanCalibration(parsed.micCalibration),
             instrumentRange: cleanInstrumentRange(parsed.instrumentRange),
@@ -473,6 +477,7 @@ export function unaidedPrefs(base: Prefs): Prefs {
         highway: false,
         treadmill: false,
         hiddenNotes: false,
+        beatDots: false,
         keyLights: false,
         raceGhost: false,
         // Printed music beams its quavers; reading them one flag at a time is the aid.

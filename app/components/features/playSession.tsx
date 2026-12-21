@@ -50,6 +50,8 @@ import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useMetronome } from "../../hooks/useMetronome";
 import { useOsmdScore } from "../../hooks/useOsmdScore";
 import { useScoreComparison } from "../../hooks/useScoreComparison";
+import { useScoreTiming } from "../../hooks/useScoreTiming";
+import { BEAT_SPACE } from "../../lib/scoreTiming";
 import { usePref } from "../../hooks/usePref";
 import { useReadingMode } from "../../hooks/useReadingMode";
 import { useEndRun } from "../../hooks/useEndRun";
@@ -326,6 +328,9 @@ function usePlaySessionValue({
     const [comparison, setComparison] = useState<"off" | "staff" | "keys">("off");
     const canCompare = !assessment && !sightRead.on && (!hiddenNotes || enforceTempo);
     const comparing = canCompare && comparison !== "off";
+    const [showBeatDots] = usePref("beatDots");
+    const beatDots = canCompare && showBeatDots;
+    const needsStaff = comparing || beatDots;
     const hideKeyboard = comparing ? comparison === "staff" : folded;
     const setComparing = useCallback((on: boolean) => setComparison(on ? "staff" : "off"), []);
     const toggleKeyboard = useCallback(() => {
@@ -408,11 +413,12 @@ function usePlaySessionValue({
         // string, so there is one way of saying "no reduction" downstream.
         ...(reading.reduction ? { reduction: reading.reduction } : {}),
         colorNotes: aids.colorNotes,
+        timingSpace: beatDots ? BEAT_SPACE : 0,
         focus: focusRange,
         showFingerings: aids.showFingerings,
         scrollFollow,
         onReload: () => {
-            played.clear();
+            clearFeedback();
             listenPlayback.stop();
             keepUp.stop();
             stopSelfPaced();
@@ -474,9 +480,20 @@ function usePlaySessionValue({
     // the same ternary is six chances for one to drift.
     const activeHand: Hand = staffCount < 2 ? "both" : hand;
     const played = useScoreComparison(getOsmd, renderVersion, comparing, marks.keys);
+    const timing = useScoreTiming(
+        getOsmd,
+        renderVersion,
+        activeHand,
+        beatDots,
+        metronomeOn && !adaptive,
+    );
+    const clearFeedback = useCallback(() => {
+        played.clear();
+        timing.clear();
+    }, [played.clear, timing]);
     // A different hand or clock starts a different exercise on the same SVG.
     // biome-ignore lint/correctness/useExhaustiveDependencies: hand and pace identify the exercise.
-    useEffect(() => played.clear(), [activeHand, enforceTempo, played.clear]);
+    useEffect(clearFeedback, [activeHand, enforceTempo, clearFeedback]);
 
     // Frame the on-screen keyboard around the notes THIS piece uses, so a narrow
     // tune shows a short keyboard instead of a fixed two octaves. Recomputed only
@@ -548,6 +565,8 @@ function usePlaySessionValue({
 
     const keepUp = useKeepUp({
         getOsmd,
+        onAttack: timing.attack,
+        onPulse: timing.pulse,
         onStrike: played.strike,
         onPartial: played.partial,
         synth,
@@ -564,7 +583,10 @@ function usePlaySessionValue({
         // The same wipe the graded run and Listen do at a repeat barline: keep-up paints a
         // green and red trail as it goes, and a repeat sends it back over bars already
         // carrying one.
-        onRewind: clearPaint,
+        onRewind: (span) => {
+            clearPaint(span);
+            timing.clear(span);
+        },
         markPainted,
         onFinish: exitFullscreen,
     });
@@ -636,6 +658,7 @@ function usePlaySessionValue({
     prefetchSamplesRef.current = prefetchSamples;
 
     const matcher = useScoreMatcher(getOsmd, {
+        onAttack: timing.attack,
         onStrike: played.strike,
         onPartial: played.partial,
         tempo,
@@ -666,6 +689,7 @@ function usePlaySessionValue({
             });
             clearPaint();
             played.clear();
+            timing.rewind();
             vanishing.rewind(index);
         },
         // A written repeat sends the reader back over bars they have already played, and
@@ -675,6 +699,7 @@ function usePlaySessionValue({
         // page telling them to go round. And the same return of vanished bars.
         onRewind: (span) => {
             clearPaint(span);
+            timing.rewind(span);
             vanishing.rewind(span.index);
         },
         onCorrect: (info: CorrectInfo) => {
@@ -824,7 +849,7 @@ function usePlaySessionValue({
                 return;
             }
             seekToBar(osmd.cursor, bar);
-            played.clear();
+            clearFeedback();
             osmd.cursor.show();
             centerCursor();
         },
@@ -875,6 +900,7 @@ function usePlaySessionValue({
         // The notes highway follows Listen too, so choosing that reading mode does not
         // mean losing it the moment the computer takes over the music.
         onPosition: matcher.preview,
+        onPulse: timing.pulse,
         markPainted,
         isPracticing,
         // Light the notes on a connected instrument as Listen plays them, and let
@@ -1045,7 +1071,13 @@ function usePlaySessionValue({
     // Each run commits to an instrument as it starts; the commitment is let go of once
     // nothing is playing, so between runs a note is the recorded piano whenever its
     // recording is there.
-    useVoiceCommitment(listenPlayback.playing || keepUp.running || matcher.practicing);
+    const running = listenPlayback.playing || keepUp.running || matcher.practicing;
+    useVoiceCommitment(running);
+    useEffect(() => {
+        if (!running) {
+            timing.stop();
+        }
+    }, [running, timing]);
 
     // A keyboard that lights its own keys shows the position the run is on, from the
     // same look-ahead the notes highway draws. `aids.noteHints` is the policy already
@@ -1104,7 +1136,7 @@ function usePlaySessionValue({
             enterPlayFullscreen();
         }
         stopSelfPaced();
-        played.clear();
+        clearFeedback();
         // Before Listen touches the cursor: collecting the lookahead walks it, and a walk
         // afterwards would drag Listen's own position back to the top of the piece.
         matcher.preview(from);
@@ -1126,6 +1158,7 @@ function usePlaySessionValue({
             return;
         }
         listenPlayback.stop();
+        timing.clear();
         if (score.painted()) {
             score.wipePaint();
         }
@@ -1166,7 +1199,7 @@ function usePlaySessionValue({
         hidden.restore();
         vanishing.restore();
         clearSelfPacedResult();
-        played.clear();
+        clearFeedback();
         if (score.painted()) {
             score.wipePaint();
         }
@@ -1181,7 +1214,7 @@ function usePlaySessionValue({
     // self-paced matcher stops so the replay owns the cursor.
     const replayTake = (take: Take) => {
         stopSelfPaced();
-        played.clear();
+        clearFeedback();
         synth.commitVoice();
         listenPlayback.replay(take);
     };
@@ -1227,7 +1260,7 @@ function usePlaySessionValue({
         takes.reset();
         keepUp.clearResult();
         resyncLive();
-        played.clear();
+        clearFeedback();
         // The hand the matcher and the ghost step through: the whole grand staff
         // when there's a single staff, otherwise the hand being drilled. (Fingering
         // is printed on the staff at load time, not computed per run.)
@@ -1401,6 +1434,7 @@ function usePlaySessionValue({
             hideKeyboard,
             toggleKeyboard,
             comparing,
+            needsStaff,
             canCompare,
             setComparing,
             fingerStrip,
@@ -1420,6 +1454,7 @@ function usePlaySessionValue({
             hideKeyboard,
             toggleKeyboard,
             comparing,
+            needsStaff,
             canCompare,
             setComparing,
             fingerStrip,

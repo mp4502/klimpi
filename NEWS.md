@@ -10,6 +10,10 @@ it's ready. This is what's changed, newest first, in plain terms.
 
 ## 21 December 2026
 
+**Follow the beat.** Turn on Beat dots under How you play. The dots move
+above the staff as you listen or play. A green dot means you played in
+time, orange a little off and red further off. Your grade stays the same.
+
 **Practise at the speed you chose.** Listen, Practice and Keep up now
 agree with the tempo dial on scores with no opening tempo mark.
 

@@ -14,6 +14,7 @@ import { LISTENED_COLOR, WINDOW_COLOR } from "../../core/scoreCanvas";
 import type { Take } from "../../core/takes";
 import { collectListenSteps } from "../lib/listenSteps";
 import { readStartTempo } from "../lib/scoreExpression";
+import type { ScorePulse } from "../lib/scoreTiming";
 import {
     highlightCursorNotes,
     type PaintedNote,
@@ -45,6 +46,7 @@ export function useListenPlayback({
     onRewind,
     centerCursor,
     onPosition,
+    onPulse,
     marks = NO_SCORE_MARKS,
     markPainted,
     isPracticing,
@@ -77,6 +79,7 @@ export function useListenPlayback({
     // lookahead whether a run or Listen is walking the music, so choosing that reading
     // mode does not mean losing it the moment the computer plays.
     onPosition?: (whole: number) => void;
+    onPulse?: ScorePulse;
     // The score's markings, read from the file — the dynamics, the arches, the pedal, the
     // octave lines and the key an ornament reaches into.
     marks?: ScoreMarks;
@@ -270,12 +273,10 @@ export function useListenPlayback({
             // How each note sounds: its written length and touch at this position's tempo,
             // less what the texture, the line and the soft pedal take off it, and — with
             // the touch on — when it lands relative to the others struck with it.
-            const { played, advanceMs } = performListenStep(
-                steps,
-                step,
-                localTempo(current),
-                shaped(),
-            );
+            const bpm = localTempo(current);
+            const { played, advanceMs } = performListenStep(steps, step, bpm, shaped());
+            const gap = (steps[step + 1]?.whole ?? current.whole) - current.whole;
+            onPulse?.(current.whole, gap > 0 ? advanceMs / (4 * gap) : 60000 / bpm);
             for (const { note, delayMs, durationSeconds, velocity, voiced } of played) {
                 strikes.playNote(note.pitch, {
                     duration: durationSeconds,

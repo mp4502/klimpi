@@ -49,6 +49,7 @@ const BASE: Prefs = {
     treadmill: false,
     raceGhost: true,
     hiddenNotes: false,
+    beatDots: false,
     revealTries: 1,
     micCalibration: null,
     instrumentRange: null,
@@ -277,6 +278,7 @@ describe("unaidedPrefs", () => {
             highway: true,
             treadmill: true,
             hiddenNotes: true,
+            beatDots: true,
             keyLights: true,
             raceGhost: true,
             beams: "off",
@@ -289,6 +291,7 @@ describe("unaidedPrefs", () => {
         expect(strict.highway).toBe(false);
         expect(strict.treadmill).toBe(false);
         expect(strict.hiddenNotes).toBe(false);
+        expect(strict.beatDots).toBe(false);
         expect(strict.keyLights).toBe(false);
         expect(strict.raceGhost).toBe(false);
         expect(strict.beams).toBe("on");

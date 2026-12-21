@@ -296,6 +296,8 @@
     "highway_hint": "A közelgő hangjegyek a billentyűk fölé rendeződnek, és játék közben rájuk hullanak, így látod, melyik billentyű következik.",
     "score_compare_toggle": "Összehasonlítás a kottával",
     "score_compare_hint": "Gyakorláskor a képernyőn látható billentyűk automatikusan eltűnnek. A zöld hangjegyek mutatják, mit játszol, a téves hangokat is. A helyes hangok háttere zöld. A téves hang borostyánsárga háttérrel jelenik meg, majd a billentyű felengedésekor eltűnik. A javított hely háttere borostyánsárga marad.",
+    "beat_dots_toggle": "Ütéspontok",
+    "beat_dots_hint": "Kövesd a kottasor feletti pontokat. A legnagyobb az ütem első ütését jelöli. A zöld pontos ritmust, a narancssárga kis eltérést, a piros nagyobbat jelez.",
     "highway_label": "Közelgő hangjegyek a billentyűkre hullva",
     "bar_numbers_toggle": "Ütemszámok",
     "bar_numbers_hint": "Ez megszámozza minden sor első ütemét, hogy egy szakaszt könnyen megtalálj. Kapcsold ki a tisztább kottavonalakért.",

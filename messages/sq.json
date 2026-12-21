@@ -296,6 +296,8 @@
     "highway_hint": "Notat që vijnë grumbullohen mbi tastet dhe bien mbi to ndërsa luan, që të shohësh cila tastë vjen më pas.",
     "score_compare_toggle": "Krahaso me partiturën",
     "score_compare_hint": "Gjatë ushtrimit, tastet në ekran fshihen automatikisht. Notat e gjelbra tregojnë çfarë luan, përfshirë edhe notat e gabuara. Notat e sakta kanë sfond të gjelbër. Një notë e gabuar shfaqet me sfond portokalli dhe zhduket kur lëshon tastin. Vendi i korrigjuar mbetet i shënuar me ngjyrë portokalli.",
+    "beat_dots_toggle": "Pikat e ritmit",
+    "beat_dots_hint": "Ndiq pikat mbi pentagram. Më e madhja tregon kohën e parë të masës. E gjelbra tregon se je në ritëm, portokallia një devijim të vogël dhe e kuqja një devijim më të madh.",
     "highway_label": "Nota që vijnë duke rënë mbi tastet",
     "bar_numbers_toggle": "Numrat e takteve",
     "bar_numbers_hint": "Numëron taktin e parë të çdo rreshti, që një pasazh të gjendet lehtë. Fike për një pentagram më të pastër.",

@@ -52,7 +52,7 @@ const beamsLabel: Record<Beams, string> = {
 // The piece's own controls, on the piece's page.
 export function RunSetup() {
     const { instrumentFit, measureCount, ready, score, staffCount, xml } = usePlayPiece();
-    const { canCompare, comparing, setComparing } = usePlayShell();
+    const { canCompare, comparing, setComparing, needsStaff } = usePlayShell();
     const {
         aids,
         duet,
@@ -91,7 +91,7 @@ export function RunSetup() {
     const { loop, matcher } = usePlayRun();
     // Derived from the aid prefs, never stored — the same single source of truth the
     // skill-level control reads, so the panel can never disagree with the picker above it.
-    const { prefs } = usePrefs();
+    const { prefs, update } = usePrefs();
     const starter = levelOf(prefs) === "starter";
 
     return (
@@ -143,6 +143,13 @@ export function RunSetup() {
                             checked={comparing}
                             onChange={setComparing}
                             help={m.score_compare_hint()}
+                            disabled={!canCompare}
+                        />
+                        <SwitchField
+                            label={m.beat_dots_toggle()}
+                            checked={canCompare && prefs.beatDots}
+                            onChange={(beatDots) => update({ beatDots })}
+                            help={m.beat_dots_hint()}
                             disabled={!canCompare}
                         />
                         {enforceTempo && (
@@ -367,10 +374,10 @@ export function RunSetup() {
                         />
                         <SwitchField
                             label={m.highway_toggle()}
-                            checked={aids.highway && !comparing}
+                            checked={aids.highway && !needsStaff}
                             onChange={reading.setHighway}
                             help={m.highway_hint()}
-                            disabled={sightRead.on || comparing}
+                            disabled={sightRead.on || needsStaff}
                         />
                         {/* Thinning belongs beside the other reading aids AND on the piece
                         being read: the choice is "can I manage this one today", which is

@@ -42,6 +42,7 @@ function expectValid(prefs: Prefs): void {
     expect(typeof prefs.highway).toBe("boolean");
     expect(typeof prefs.raceGhost).toBe("boolean");
     expect(typeof prefs.hiddenNotes).toBe("boolean");
+    expect(typeof prefs.beatDots).toBe("boolean");
 
     expect(Number.isFinite(prefs.volume)).toBe(true);
     expect(prefs.volume).toBeGreaterThanOrEqual(0);
@@ -128,6 +129,7 @@ describe("parsePrefs properties", () => {
                         "highway",
                         "raceGhost",
                         "hiddenNotes",
+                        "beatDots",
                         "revealTries",
                         "micCalibration",
                     ] as const
@@ -164,6 +166,7 @@ describe("unaidedPrefs properties", () => {
             chordSymbols: fc.boolean(),
             highway: fc.boolean(),
             hiddenNotes: fc.boolean(),
+            beatDots: fc.boolean(),
             noteLabels: fc.constantFrom(...NOTE_LABELS),
             noteHints: fc.constantFrom(...NOTE_HINTS),
             volume: fc.integer({ min: 0, max: 100 }),

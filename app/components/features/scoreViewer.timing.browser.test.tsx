@@ -1,0 +1,169 @@
+// SPDX-FileCopyrightText: The Klimpi Authors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { buildScore } from "../../../core/musicxmlBuild";
+import { fakeMidi } from "../../adapters/fakeMidi";
+import { MidiProvider } from "../../contexts/midi";
+import { ServicesProvider } from "../../contexts/services";
+import { m } from "../../paraglide/messages.js";
+import { advanceScheduler } from "../../testing/advanceScheduler";
+import { choose, reveal, switchOn, toggle } from "../../testing/controls";
+import { fakeScheduler } from "../../testing/fakeScheduler";
+import { testPrefsStore } from "../../testing/stores";
+import { ScoreViewer } from "./scoreViewer";
+
+const pitch = (step: string, octave = 5) => ({ step, octave, alter: 0 });
+const c = { pitch: pitch("C"), value: "quarter" as const };
+const d = { ...c, pitch: pitch("D") };
+const quarters = buildScore({
+    title: "Four beats",
+    beatsPerBar: 4,
+    fifths: 0,
+    treble: [c, d, c, d],
+});
+
+async function mount(xml = quarters) {
+    const scheduler = fakeScheduler();
+    vi.spyOn(Element.prototype, "requestFullscreen").mockResolvedValue(undefined);
+    render(
+        <MemoryRouter>
+            <ServicesProvider services={{ midi: fakeMidi(), scheduler }}>
+                <MidiProvider>
+                    <ScoreViewer
+                        id="timing"
+                        xml={xml}
+                        title="Timing"
+                        beatsPerBar={4}
+                        initialTempo={120}
+                    />
+                </MidiProvider>
+            </ServicesProvider>
+        </MemoryRouter>,
+    );
+    const practice = await screen.findByRole<HTMLButtonElement>("button", {
+        name: m.action_practice(),
+    });
+    await expect.poll(() => practice.disabled, { timeout: 30000 }).toBe(false);
+    reveal(m.run_group_practice_title);
+
+    const advance = async (ms = 0) => {
+        await advanceScheduler(scheduler, ms);
+        act(() => scheduler.runFrames());
+    };
+    const key = (key: string, down = true) => {
+        const event = new KeyboardEvent(down ? "keydown" : "keyup", {
+            key,
+            code: `Key${key.toUpperCase()}`,
+        });
+        Object.defineProperty(event, "timeStamp", { value: scheduler.now() });
+        fireEvent(window, event);
+    };
+    const play = (letter: string) => {
+        key(letter);
+        key(letter, false);
+    };
+    return { advance, key, play };
+}
+
+afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    localStorage.clear();
+});
+
+function click(label: () => string) {
+    fireEvent.click(screen.getByRole("button", { name: label() }));
+}
+
+const majorDots = () => [
+    ...document.querySelectorAll<SVGCircleElement>('circle[data-beat]:not([data-beat="division"])'),
+];
+const ratings = () => majorDots().map((dot) => dot.getAttribute("data-timing"));
+const moving = () => document.querySelectorAll("[data-beat][transform]");
+
+describe("beat dots on the engraved page", () => {
+    it("keeps one row above the music, independent of comparison and the saved highway", async () => {
+        const { advance } = await mount();
+        expect(majorDots()).toHaveLength(0);
+        toggle(m.beat_dots_toggle);
+        await advance();
+        expect(switchOn(m.score_compare_toggle)).toBe(false);
+        expect(testPrefsStore.load().beatDots).toBe(true);
+        expect(testPrefsStore.load().highway).toBe(true);
+        const dots = majorDots();
+        expect(dots.map((d) => d.dataset.beat)).toEqual(["down", "beat", "beat", "beat"]);
+        expect(document.querySelectorAll('[data-beat="division"]').length).toBeGreaterThan(0);
+        const head = document.querySelector<SVGGraphicsElement>("svg .vf-notehead")!.getBBox();
+        expect(dots[0]!.cy.baseVal.value).toBeGreaterThan(7);
+        expect(dots[0]!.cy.baseVal.value).toBeLessThan(head.y);
+        expect(Math.abs(dots[0]!.cx.baseVal.value - head.x - head.width / 2)).toBeLessThan(4);
+        toggle(m.score_compare_toggle);
+        toggle(m.beat_dots_toggle);
+        await advance();
+        expect(majorDots()).toHaveLength(0);
+        expect(switchOn(m.score_compare_toggle)).toBe(true);
+    });
+
+    it("suspends the aid during sight-reading and restores the saved choice", async () => {
+        const { advance } = await mount();
+        toggle(m.beat_dots_toggle);
+        await advance();
+        toggle(m.sight_read);
+        await advance();
+        expect(majorDots()).toHaveLength(0);
+        expect(switchOn(m.beat_dots_toggle)).toBe(false);
+        expect(testPrefsStore.load().beatDots).toBe(true);
+        toggle(m.sight_read);
+        await advance();
+        expect(majorDots()).toHaveLength(4);
+    });
+
+    it("rates only played positions and clears a pass on restart", async () => {
+        const { advance, play } = await mount();
+        toggle(m.beat_dots_toggle);
+        await advance();
+        click(m.action_practice);
+        play("q");
+        await advance(500);
+        play("w");
+        await advance(700);
+        play("q");
+        expect(ratings()).toEqual([null, "steady", "near", null]);
+        click(m.action_restart);
+        expect(ratings()).toEqual([null, null, null, null]);
+        await advance();
+        expect(moving()).toHaveLength(0);
+    });
+
+    it("follows Listen without recording attacks", async () => {
+        const { advance } = await mount();
+        toggle(m.beat_dots_toggle);
+        await advance();
+        click(m.action_listen);
+        await advance(260);
+        expect(moving().length).toBeGreaterThan(0);
+        await advance(2200);
+        expect(moving()).toHaveLength(0);
+        expect(ratings()).toEqual([null, null, null, null]);
+    });
+
+    it("keeps the previous and upcoming targets during Keep up's overlapping windows", async () => {
+        const { advance, play } = await mount();
+        toggle(m.beat_dots_toggle);
+        await advance();
+        choose(m.run_pace_label, m.keep_up_toggle);
+        click(m.action_practice);
+        play("q");
+        await advance(2450);
+        play("w");
+        expect(ratings()).toEqual([null, "steady", null, null]);
+        await advance(100);
+        play("q");
+        // D is 50 ms early. C is 550 ms after the previous beat opened,
+        // still in its late window, but more than a whole beat out.
+        expect(ratings()).toEqual(["far", "steady", null, null]);
+    });
+});

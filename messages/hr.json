@@ -301,6 +301,8 @@
     "highway_hint": "Note koje dolaze slažu se iznad tipki i padaju na njih dok sviraš, pa vidiš koja je tipka sljedeća.",
     "score_compare_toggle": "Usporedi s notama",
     "score_compare_hint": "Dok vježbaš, tipke na zaslonu automatski se skrivaju. Zelene note pokazuju koje tonove sviraš, uključujući pogrešne. Točni tonovi imaju zelenu pozadinu. Pogrešan ton ima narančastu pozadinu i nestaje kad otpustiš tipku. Ispravljeno mjesto ostaje označeno narančasto.",
+    "beat_dots_toggle": "Točkice za ritam",
+    "beat_dots_hint": "Prati točkice iznad crtovlja. Najveća označava prvu dobu u taktu. Zelena znači da sviraš u ritmu, narančasta malo odstupanje, a crvena veće.",
     "highway_label": "Nadolazeće note padaju na tipke",
     "bar_numbers_toggle": "Brojevi taktova",
     "bar_numbers_hint": "Označava brojem prvi takt svakog reda, da lako pronađeš dio. Isključi za čišće crtovlje.",

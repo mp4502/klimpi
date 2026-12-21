@@ -137,6 +137,13 @@ a mistake, even after correction. **Show keys** brings the on-screen piano back.
 The tempo dial sets the opening speed in **Listen**, **Practice** and **Keep up**,
 even on a score with no tempo marking. At 120 BPM a quarter note lasts half a second.
 
+Turn on **Beat dots** under **How you play** to follow the pulse above the staff.
+The largest dot marks the downbeat, medium dots mark beats and note attacks, and
+small dots fill the gaps where space allows. In practice a green dot means your
+timing was within 20%, orange within 50% and red further out. At your own pace,
+the first note sets the starting point and the dots adapt to your recent tempo.
+With **Keep up** they follow the clock. The dots leave your grade unchanged.
+
 Turn on
 **Keep going** and a missed note no longer freezes you — playing the next one moves the
 score along, so one hand's slip never stops the other. And for ear training, turn on

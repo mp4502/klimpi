@@ -14,6 +14,11 @@ export const LATEST_RELEASES: Release[] = [
         label: null,
         entries: [
             {
+                body: "**Follow the beat.** Turn on Beat dots under How you play. The dots move\nabove the staff as you listen or play. A green dot means you played in\ntime, orange a little off and red further off. Your grade stays the same.",
+                zh: "**节拍点**　打开[音阶练习](/play/scale-c-major)，在「你的弹法」里开启「节拍点」。点「试听」，跟着谱表上方的小点数拍子，最大的一颗是小节的第一拍。\n\n选「按你自己的速度」，点「练习」。从中央 C 开始均匀弹奏，下一次落键试着晚半拍。绿色表示合拍，橙色表示稍有偏差，红色表示偏差较大。提示不影响成绩。",
+                twip: true,
+            },
+            {
                 body: "**Practise at the speed you chose.** Listen, Practice and Keep up now\nagree with the tempo dial on scores with no opening tempo mark.",
                 zh: "**练习速度**　没有标注起始速度的乐谱也会按设定的速度试听、练习和跟拍。打开[音阶练习](/play/scale-c-major)，设为 120 BPM，点「试听」，每个四分音符应占半秒。",
                 twip: true,

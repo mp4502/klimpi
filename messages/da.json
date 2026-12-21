@@ -296,6 +296,8 @@
     "highway_hint": "De kommende noder stabler sig over tangenterne og falder ned på dem, mens du spiller, så du kan se, hvilken tangent der er den næste.",
     "score_compare_toggle": "Sammenlign med noderne",
     "score_compare_hint": "Tangenterne på skærmen skjules automatisk, når du øver. Grønne noder viser de toner, du spiller, også de forkerte. Rigtige toner får grøn baggrund. En forkert tone får ravgul baggrund og forsvinder, når du slipper tangenten. Stedet forbliver ravgult efter rettelsen.",
+    "beat_dots_toggle": "Punkter for taktslag",
+    "beat_dots_hint": "Følg prikkerne over noderne. Den største viser første slag i takten. Grøn betyder i takt, orange lidt ved siden af og rød længere fra slaget.",
     "highway_label": "Kommende noder, der falder ned på tangenterne",
     "bar_numbers_toggle": "Taktnumre",
     "bar_numbers_hint": "Nummererer den første takt i hver række, så en passage er nem at finde. Slå den fra for et renere nodesystem.",

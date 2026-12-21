@@ -301,6 +301,8 @@
     "highway_hint": "Las notas que vienen se apilan sobre las teclas y caen sobre ellas mientras tocas, así ves cuál es la siguiente tecla.",
     "score_compare_toggle": "Comparar con la partitura",
     "score_compare_hint": "Al practicar, las teclas de la pantalla se ocultan automáticamente. Las notas verdes muestran lo que tocas, incluidos los errores. Las notas correctas tienen fondo verde. Las equivocadas aparecen sobre fondo ámbar y desaparecen al soltar la tecla. Tras corregirlas, el pasaje queda marcado en ámbar.",
+    "beat_dots_toggle": "Puntos de pulso",
+    "beat_dots_hint": "Sigue los puntos sobre el pentagrama. El más grande marca el primer tiempo del compás. El verde indica que vas a tiempo, el naranja un pequeño desajuste y el rojo uno mayor.",
     "highway_label": "Notas que caen sobre las teclas",
     "bar_numbers_toggle": "Números de compás",
     "bar_numbers_hint": "Numera el primer compás de cada línea, para encontrar un pasaje fácilmente. Desactívalo para un pentagrama más limpio.",

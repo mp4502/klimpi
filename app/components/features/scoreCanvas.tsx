@@ -21,6 +21,7 @@ export function ScoreCanvas() {
         canCompare,
         compact,
         comparing,
+        needsStaff,
         containerRef,
         fingerStrip,
         fullscreen,
@@ -50,7 +51,7 @@ export function ScoreCanvas() {
     // It also hands the staff back when there is nothing ahead to draw: the piece has run
     // out, and the result belongs on the score anyway.
     const somethingAhead = matcher.upcoming.length > 0;
-    const highwayActive = aids.highway && !comparing && somethingAhead && fullscreen;
+    const highwayActive = aids.highway && !needsStaff && somethingAhead && fullscreen;
     const compareStaff = comparing && !listenPlayback.playing;
     // The score slot's size: full screen hands it the spare height (flex-1); a phone gets
     // a fixed slice so the keys still fit; otherwise a tall band that scrolls if taller.

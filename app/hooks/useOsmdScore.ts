@@ -9,6 +9,7 @@ import { BOOMWHACKER_SET } from "../../core/pitchColor";
 import { type MeasureBox, SCORE_PAGE_MARGIN } from "../../core/scoreCanvas";
 import { useScheduler, useXmlCodec } from "../contexts/services";
 import { prepareScoreSource } from "../lib/scoreSource";
+import { reserveTimingSpace } from "../lib/scoreTiming";
 import {
     clearAllHalos,
     clearHalosWithin,
@@ -99,6 +100,7 @@ export function useOsmdScore(
         showAccompaniment,
         reduction,
         colorNotes,
+        timingSpace = 0,
         focus,
         showFingerings,
         scrollFollow,
@@ -147,6 +149,7 @@ export function useOsmdScore(
         reduction?: Reduction;
         // Colour the noteheads by note name (the Boomwhacker reading aid), off = black.
         colorNotes: boolean;
+        timingSpace?: number;
         // Whether the printed fingering is drawn — flipped in place without a reload.
         showFingerings: boolean;
         // Whether the staff scrolls to keep the played note in view.
@@ -179,6 +182,8 @@ export function useOsmdScore(
     // when the reload was scheduled could be a toggle or two out of date by the time the
     // engraver arrives.
     const colorNotesRef = useLatest(colorNotes);
+    const spaceRef = useLatest(timingSpace);
+    const appliedSpace = useRef(0);
     const [ready, setReady] = useState(false);
     // Whether an in-place redraw is under way. A reading toggle changes what is drawn, and
     // redrawing a long piece takes long enough to notice — so the switch reports its new
@@ -403,6 +408,8 @@ export function useOsmdScore(
                     // without a reload — see the fingering-toggle effect. Set from a ref so a
                     // reload driven by another input still honours the live toggle.
                     rules.RenderFingerings = showFingeringsRef.current;
+                    reserveTimingSpace(osmd, spaceRef.current);
+                    appliedSpace.current = spaceRef.current;
                     // Magnify the whole score for a player who needs bigger glyphs; applied
                     // before render and re-applied on every reload, and it scales the notation
                     // in treadmill mode too, where bars-per-row has no effect.
@@ -599,6 +606,19 @@ export function useOsmdScore(
             rules.RenderFingerings = showFingerings;
         });
     }, [showFingerings, redrawInPlace]);
+
+    useEffect(() => {
+        const osmd = osmdRef.current;
+        if (!osmd || timingSpace === appliedSpace.current) {
+            return;
+        }
+        redrawInPlace(() => {
+            // The player may have flipped the switch again before this frame.
+            const space = spaceRef.current;
+            reserveTimingSpace(osmd, space - appliedSpace.current);
+            appliedSpace.current = space;
+        });
+    }, [timingSpace, redrawInPlace]);
 
     // Colouring the noteheads by pitch. A drawing rule like the fingering above, and it used
     // to force a full re-parse — which on the piece's own page threw the reader's scroll

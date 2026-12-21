@@ -19,7 +19,7 @@ import { useScheduler } from "../contexts/services";
 import { type StrikeSink, useOwnedStrikes } from "./useOwnedStrikes";
 import type { Hand } from "../../core/matcher";
 import { NOMINAL_BPM, positionAdvances } from "../../core/elapsed";
-import { readParts, readStartTempo } from "../lib/scoreExpression";
+import { isGraceNote, readParts, readStartTempo } from "../lib/scoreExpression";
 import { effectiveTempo, subStepAdvanceMs } from "../../core/playback";
 import { fitGraces } from "../../core/listenPerformance";
 import { PLAYED_COLOR, SELECT_COLOR, WINDOW_COLOR } from "../../core/scoreCanvas";
@@ -33,6 +33,7 @@ import {
     type ScorePosition,
     type ScoreStrike,
 } from "../lib/scorePosition";
+import type { ScoreAttack, ScorePulse } from "../lib/scoreTiming";
 import { NO_SCORE_MARKS } from "../../core/musicxmlMarks";
 import { jumpsBack } from "../../core/matcher";
 
@@ -52,6 +53,7 @@ function withAdvance(lengths: number[], advance: number): number[] {
 // The cursor moves on as soon as a beat opens. Keep its engraved notes alongside
 // the timeline so every strike on a chord shares the same group of notes.
 type WrittenBeat = { notes: Note[]; whole: number };
+type TimedBeat = WrittenBeat & { dueMs: number; quarterMs: number; intervalMs: number };
 
 export function collectKeepUpSteps(
     osmd: OpenSheetMusicDisplay,
@@ -152,6 +154,8 @@ export function useKeepUp({
     // does not appear, which is what a tempo-locked run looked like until now.
     onPosition,
     onStrike,
+    onAttack,
+    onPulse,
     onPartial,
     onRewind,
     markPainted,
@@ -169,6 +173,8 @@ export function useKeepUp({
     // not appear at all, which is what a tempo-locked run looked like until now.
     onPosition?: (whole: number) => void;
     onStrike?: ScoreStrike;
+    onAttack?: ScoreAttack;
+    onPulse?: ScorePulse;
     onPartial?: (chords: readonly PartialChord[]) => void;
     // A written repeat has sent the run back over bars it has already painted. Announced
     // rather than acted on here: the trail belongs to the surface, the same way Listen's
@@ -210,7 +216,7 @@ export function useKeepUp({
     // The noteheads of the beat that has closed but is still open to a late strike, so
     // its verdict can colour them once the window has passed.
     const closingNotesRef = useRef<SVGElement[]>([]);
-    const beatsRef = useRef<{ closing?: WrittenBeat; open?: WrittenBeat; next?: WrittenBeat }>({});
+    const beatsRef = useRef<{ closing?: TimedBeat; open?: TimedBeat; next?: TimedBeat }>({});
 
     // More than one chord can be in progress across a beat boundary. Read each
     // from the scorer, including keys since released and unisons owed only once.
@@ -294,7 +300,6 @@ export function useKeepUp({
         // Every step carries the score's own tempo; the dial is read against the opening
         // one, so the written shape survives at whatever speed is being practised.
         const startBpm = readStartTempo(osmd) ?? NOMINAL_BPM;
-        const localTempo = (at: KeepUpStep) => effectiveTempo(tempo(), at.bpm, startBpm);
         let step = 0;
         cursor.reset();
         cursor.show();
@@ -354,15 +359,18 @@ export function useKeepUp({
         // hands-separate run would demand the other hand's notes too and every step
         // would score a miss — highlight them as "play now", and sound them if the
         // guide is on.
-        const openStep = (current: KeepUpStep, dwellMs: number, next: KeepUpStep | undefined) => {
+        const openStep = (current: KeepUpStep, dwellMs: number, dial: number) => {
+            const next = steps[step + 1];
+            const quarter = (beat: KeepUpStep) =>
+                (60000 * beat.stretch) / effectiveTempo(dial, beat.bpm, startBpm);
+            const quarterMs = quarter(current);
             const pitches = current.play.map((entry) => entry.pitch);
             // Light the on-screen keys for this beat too, so the keyboard follows the
             // clock the way the score does — the run drives the input, not the matcher,
             // which is stopped, so its `expected` would otherwise freeze the keys.
             setExpected(pitches);
             // The synth duration is in seconds — 60/BPM per quarter note.
-            const seconds = (quarters: number) =>
-                quarters * (60 / localTempo(current)) * current.stretch;
+            const seconds = (quarters: number) => (quarters * quarterMs) / 1000;
             if (guideNotes) {
                 for (const entry of current.play) {
                     strikes.playNote(entry.pitch, { duration: seconds(entry.quarters) });
@@ -374,11 +382,27 @@ export function useKeepUp({
                     strikes.playNote(entry.pitch, { duration: seconds(entry.quarters) });
                 }
             }
+            const at = scheduler.now();
+            // The scorer and its early / late targets share a single clock
+            // sample. Keep the opening time with the beat when it closes.
+            beatsRef.current = {
+                closing: beatsRef.current.open,
+                open: { ...written[step]!, dueMs: at, quarterMs, intervalMs: dwellMs },
+                next: next
+                    ? {
+                          ...written[step + 1]!,
+                          dueMs: at + dwellMs,
+                          quarterMs: quarter(next),
+                          intervalMs: dwellMs,
+                      }
+                    : undefined,
+            };
             stateRef.current = openKeepUpStep(stateRef.current, pitches, {
-                at: scheduler.now(),
+                at,
                 dwellMs,
                 next: next?.play.map((entry) => entry.pitch) ?? [],
             });
+            onPulse?.(current.whole, quarterMs);
             // Light "play now" only when this step has notes for the practised hand. A
             // hands-separate run leaves the other hand's positions unscored (closeStep
             // skips an empty step), so highlighting them would strand a mark the trail
@@ -411,11 +435,6 @@ export function useKeepUp({
         const tick = () => {
             closeStep();
             // The last tick still accepts late keys for the closing chord.
-            beatsRef.current = {
-                closing: written[step - 1],
-                open: written[step],
-                next: written[step + 1],
-            };
             const current = steps[step];
             if (current) {
                 // Printed EARLIER than the position before it means the barline has sent
@@ -433,6 +452,7 @@ export function useKeepUp({
                 onPosition?.(current.whole);
             }
             if (!current) {
+                beatsRef.current = { closing: beatsRef.current.open };
                 publishPartialRef.current();
                 // The last beat is still open to a late strike; its verdict, and the
                 // result built from every verdict, wait for that moment to pass.
@@ -444,13 +464,14 @@ export function useKeepUp({
             }
             // The same sub-step rule Listen keeps time by: the graces ahead of a beat and
             // the beat itself last, together, what the position is written to last.
+            const dial = tempo();
             const dwell = subStepAdvanceMs(
                 steps,
                 step,
-                localTempo(current),
+                effectiveTempo(dial, current.bpm, startBpm),
                 (at) => steps[at]?.stretch ?? 1,
             );
-            openStep(current, dwell, steps[step + 1]);
+            openStep(current, dwell, dial);
             publishPartialRef.current();
             // Mirror the reducer's position onto the visual cursor, in lock-step
             // with the collected steps, so the painter recolours the right notes — an
@@ -478,12 +499,27 @@ export function useKeepUp({
             return;
         }
         synth.playNote(note, { device });
-        const { state, caught, target } = strikeKeepUp(stateRef.current, note, at);
+        const before = stateRef.current;
+        const { state, caught, target, expected } = strikeKeepUp(before, note, at);
         stateRef.current = state;
         // Report early keys immediately: their release may precede the beat.
         const beat = beatsRef.current[target];
         if (beat?.notes.length) {
             onStrike?.(beat.notes, note, beat.whole);
+            const struck =
+                target === "closing"
+                    ? before.closing?.struck
+                    : target === "next"
+                      ? before.early
+                      : before.struck;
+            if (expected && !struck?.length && !isGraceNote(beat.notes[0])) {
+                onAttack?.({
+                    whole: beat.whole,
+                    at,
+                    time: { dueMs: beat.dueMs, intervalMs: beat.intervalMs },
+                    quarterMs: beat.quarterMs,
+                });
+            }
             publishPartial();
         }
         if (caught) {

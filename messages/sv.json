@@ -296,6 +296,8 @@
     "highway_hint": "Kommande noter staplas ovanför tangenterna och faller ner på dem medan du spelar, så att du ser vilken tangent som är näst.",
     "score_compare_toggle": "Jämför med noterna",
     "score_compare_hint": "Tangenterna på skärmen döljs automatiskt när du övar. Gröna noter visar vilka toner du spelar, även när du spelar fel. Rätt spelade toner får grön bakgrund. En felspelad ton får orange bakgrund och försvinner när du släpper tangenten. Stället du rättade behåller den orange bakgrunden.",
+    "beat_dots_toggle": "Taktpunkter",
+    "beat_dots_hint": "Följ prickarna ovanför noterna. Den största visar första slaget i takten. Grönt betyder i takt, orange en liten avvikelse och rött en större.",
     "highway_label": "Kommande noter faller ner på tangenterna",
     "bar_numbers_toggle": "Taktnummer",
     "bar_numbers_hint": "Numrerar första takten på varje rad, så att en passage är lätt att hitta. Stäng av för ett renare notsystem.",

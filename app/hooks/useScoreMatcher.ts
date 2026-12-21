@@ -38,6 +38,7 @@ import {
 } from "../lib/scoreExpression";
 import { seekToOrdinal } from "../lib/scoreCursor";
 import { type PartialChord, readPosition, type ScoreStrike } from "../lib/scorePosition";
+import type { ScoreAttack } from "../lib/scoreTiming";
 import {
     currentBar,
     expectedPitches,
@@ -408,6 +409,7 @@ export function useScoreMatcher(
     getOsmd: () => OpenSheetMusicDisplay | null,
     options: {
         onStrike?: ScoreStrike;
+        onAttack?: ScoreAttack;
         onPartial?: (chords: readonly PartialChord[]) => void;
         onCorrect?: (info: CorrectInfo) => void;
         // A section loop has come round again. The run's own state rewinds here, but what
@@ -627,7 +629,11 @@ export function useScoreMatcher(
                 osmd,
                 hand,
                 optionsRef.current.marks,
-                optionsRef.current.onStrike || optionsRef.current.onPartial ? notes : undefined,
+                optionsRef.current.onStrike ||
+                    optionsRef.current.onPartial ||
+                    optionsRef.current.onAttack
+                    ? notes
+                    : undefined,
             );
             // The first position at or after the resume point; -1 when none remains
             // (the cursor sits past the last note), which leaves nothing to play. The
@@ -705,6 +711,7 @@ export function useScoreMatcher(
                 velocity,
             );
             stateRef.current = next;
+            const ratio = dialRatio();
             for (const event of events) {
                 // A forgiving skip can clear two steps with one key. Only the
                 // step the player actually struck owns the held key.
@@ -712,7 +719,21 @@ export function useScoreMatcher(
                     const ordinal = event.kind === "cleared" ? event.ordinal : next.index;
                     const written = runNotesRef.current[ordinal];
                     if (written) {
-                        optionsRef.current.onStrike?.(written, note, next.steps[ordinal]!.whole);
+                        const step = next.steps[ordinal]!;
+                        optionsRef.current.onStrike?.(written, note, step.whole);
+                        if (
+                            event.kind !== "wrong" &&
+                            (ordinal !== state.index || !state.hit.length) &&
+                            step.holdQuarters > 0 &&
+                            !isGraceNote(written[0])
+                        ) {
+                            optionsRef.current.onAttack?.({
+                                whole: step.whole,
+                                at: timestamp,
+                                time: { elapsedMs: step.elapsedMs / ratio },
+                                quarterMs: step.holdMs / step.holdQuarters / ratio,
+                            });
+                        }
                     }
                 }
                 if (event.kind === "wrong") {
@@ -742,13 +763,13 @@ export function useScoreMatcher(
                     ordinal: event.ordinal,
                     index: runIndicesRef.current[event.ordinal] ?? 0,
                     timestamp,
-                    timeMs: event.step.elapsedMs / dialRatio(),
+                    timeMs: event.step.elapsedMs / ratio,
                     // The written length to hold, taken from the cleared step itself,
                     // so it stays right regardless of where the visual cursor sits.
-                    holdMs: event.step.holdMs / dialRatio(),
-                    slackMs: event.step.slackMs / dialRatio(),
+                    holdMs: event.step.holdMs / ratio,
+                    slackMs: event.step.slackMs / ratio,
                     pedalled: event.step.pedalled,
-                    ...askedFor(event, dialRatio()),
+                    ...askedFor(event, ratio),
                     velocity,
                     velocities: event.velocities,
                     wrongBefore: event.wrongBefore,
