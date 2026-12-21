@@ -7,6 +7,8 @@ import { NOMINAL_BPM } from "../../core/elapsed";
 import { NO_SCORE_MARKS } from "../../core/musicxmlMarks";
 import { GRAND_STAFF } from "../../core/parts";
 import { readPosition } from "./scorePosition";
+import { readStartTempo } from "./scoreExpression";
+import { effectiveTempo } from "../../core/playback";
 
 type Voice = {
     midi: number;
@@ -49,6 +51,28 @@ function at(voices: Voice[], whole = 0.5, bpm?: number): OpenSheetMusicDisplay {
 }
 
 describe("readPosition", () => {
+    it.each([
+        [0, 120, 120],
+        [114, 0, 114],
+        [0, 0, NOMINAL_BPM],
+    ])("keeps the dial at 120 when sheet tempo is %d and bar tempo is %d", (sheet, bar, base) => {
+        const score = Object.assign(at([{ midi: 60 }], 0, bar), {
+            sheet: { DefaultStartTempoInBpm: sheet, SourceMeasures: [{ TempoInBPM: bar }] },
+        });
+        const position = readPosition(score, GRAND_STAFF, NO_SCORE_MARKS);
+        const start = readStartTempo(score) ?? NOMINAL_BPM;
+        expect(start).toBe(base);
+        expect(effectiveTempo(120, position.bpm, start)).toBe(120);
+    });
+
+    it("preserves a change of tempo relative to the opening bar", () => {
+        const score = Object.assign(at([{ midi: 60 }], 1, 90), {
+            sheet: { DefaultStartTempoInBpm: 0, SourceMeasures: [{ TempoInBPM: 120 }] },
+        });
+        const position = readPosition(score, GRAND_STAFF, NO_SCORE_MARKS);
+        expect(effectiveTempo(80, position.bpm, readStartTempo(score)!)).toBe(60);
+    });
+
     it("reads where the position is, and the bar", () => {
         const position = readPosition(at([{ midi: 60 }]), GRAND_STAFF, NO_SCORE_MARKS);
         expect(position.whole).toBe(0.5);

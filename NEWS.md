@@ -8,6 +8,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 Klimpi has no version numbers and no release days — every change goes live the moment
 it's ready. This is what's changed, newest first, in plain terms.
 
+## 21 December 2026
+
+**Practise at the speed you chose.** Listen, Practice and Keep up now
+agree with the tempo dial on scores with no opening tempo mark.
+
 ## 16 December 2026
 
 **Loop practice counts.** Choose At your own pace and turn on Loop under How

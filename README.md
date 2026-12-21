@@ -134,6 +134,9 @@ note disappears and an unfinished chord again shows the pitches already found.
 At your own pace, the background is green for a clean note or chord and amber for
 a mistake, even after correction. **Show keys** brings the on-screen piano back.
 
+The tempo dial sets the opening speed in **Listen**, **Practice** and **Keep up**,
+even on a score with no tempo marking. At 120 BPM a quarter note lasts half a second.
+
 Turn on
 **Keep going** and a missed note no longer freezes you — playing the next one moves the
 score along, so one hand's slip never stops the other. And for ear training, turn on

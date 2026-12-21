@@ -10,6 +10,17 @@ import type { Release } from "./changelog";
 
 export const LATEST_RELEASES: Release[] = [
     {
+        date: "2026-12-21",
+        label: null,
+        entries: [
+            {
+                body: "**Practise at the speed you chose.** Listen, Practice and Keep up now\nagree with the tempo dial on scores with no opening tempo mark.",
+                zh: "**练习速度**　没有标注起始速度的乐谱也会按设定的速度试听、练习和跟拍。打开[音阶练习](/play/scale-c-major)，设为 120 BPM，点「试听」，每个四分音符应占半秒。",
+                twip: true,
+            },
+        ],
+    },
+    {
         date: "2026-12-16",
         label: null,
         entries: [
@@ -21,16 +32,6 @@ export const LATEST_RELEASES: Release[] = [
             {
                 body: "**See the keys you play on the staff.** Under How you play, turn on Compare\nwith the score. Green notes show what you play, including wrong keys.\nAt your own pace, the background is green for a clean note or chord\nand amber for a mistake. An extra note disappears when you release\nthe key. The amber background stays after you correct the mistake.",
                 zh: "**琴键对照与背景框**　打开[和弦练习](/play/chords-c-major)，在「你的弹法」里选「按你自己的速度」，开启「五线谱对照」，再点「练习」。屏幕琴键会收起，触屏弹奏可点「显示琴键」。\n\n**绿色音符**显示你弹的音，包括错音。**背景框**区分对错。按住中央 C 和右边的 B，两个音符都会变绿。C 带绿色背景框，B 带琥珀色框。继续按住这两个键，再弹 E、G，四个音符都会变绿。松开 B，错音就消失，谱上的和弦保留琥珀色框。重新开始，直接弹对 C、E、G 就会留下绿框。\n\n若开关变灰，请先关闭「视奏这首曲子」和「隐藏音符」。",
-                twip: true,
-            },
-        ],
-    },
-    {
-        date: "2026-11-17",
-        label: null,
-        entries: [
-            {
-                body: "**A rhythm round always has something to clap.** At the levels where rests sit beside\nthe beats, a round could come up as nothing but rests — a line to read with no tap in\nit, where any tap you gave counted as a spare one. Every round now asks for at least\none.",
                 twip: true,
             },
         ],

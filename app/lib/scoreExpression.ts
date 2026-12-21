@@ -262,9 +262,18 @@ export function readTempo(iterator: unknown): number | null {
 // The tempo the score opens at, which the practice dial is read against: setting the
 // dial to 80 asks for the opening at 80, and every later mark keeps its ratio to it.
 export function readStartTempo(osmd: unknown): number | null {
-    const sheet = (osmd as { sheet?: { DefaultStartTempoInBpm?: number } } | null)?.sheet;
+    const sheet = (
+        osmd as {
+            sheet?: { DefaultStartTempoInBpm?: number; SourceMeasures?: { TempoInBPM?: number }[] };
+        } | null
+    )?.sheet;
     const bpm = sheet?.DefaultStartTempoInBpm;
-    return typeof bpm === "number" && bpm > 0 ? bpm : null;
+    // With no tempo mark OSMD can leave the sheet at 0 while supplying
+    // 120 on every measure. Scale the dial against the same opening value
+    // the cursor reads, or an unmarked piece plays at twice the chosen pace.
+    return typeof bpm === "number" && bpm > 0
+        ? bpm
+        : readTempo({ CurrentMeasure: sheet?.SourceMeasures?.[0] });
 }
 
 // Where OSMD keeps the dynamics it parsed: on the measure, not on the cursor.

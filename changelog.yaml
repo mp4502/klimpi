@@ -1,6 +1,14 @@
 # SPDX-FileCopyrightText: The Klimpi Authors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
+- date: 2026-12-21
+  entries:
+    - body: |-
+        **Practise at the speed you chose.** Listen, Practice and Keep up now
+        agree with the tempo dial on scores with no opening tempo mark.
+      zh: |-
+        **练习速度**　没有标注起始速度的乐谱也会按设定的速度试听、练习和跟拍。打开[音阶练习](/play/scale-c-major)，设为 120 BPM，点「试听」，每个四分音符应占半秒。
+
 - date: 2026-12-16
   entries:
     - body: |-

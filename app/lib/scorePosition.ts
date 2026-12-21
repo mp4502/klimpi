@@ -11,6 +11,7 @@ import {
     isGraceNote,
     playOrder,
     readScoreExpression,
+    readStartTempo,
     readTempo,
     type ScoreExpression,
 } from "./scoreExpression";
@@ -98,7 +99,11 @@ export function readPosition(
         dynamicVolume: volumeAt(marks.dynamics, whole),
         fermata,
         stretch: fermata ? FERMATA_STRETCH : 1,
-        bpm: tempoAt(marks.tempi, whole) ?? readTempo(cursor.iterator) ?? NOMINAL_BPM,
+        bpm:
+            tempoAt(marks.tempi, whole) ??
+            readTempo(cursor.iterator) ??
+            readStartTempo(osmd) ??
+            NOMINAL_BPM,
         groups,
     };
 }
