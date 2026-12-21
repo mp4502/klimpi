@@ -5,8 +5,8 @@ import type { Note, OpenSheetMusicDisplay, VexFlowGraphicalNote } from "openshee
 import { alterFor, LETTERS, spellInKey, spellMidi } from "../../core/notes";
 import { PLAYED_COLOR } from "../../core/scoreCanvas";
 import type { PartialChord } from "./scorePosition";
+import { glyph } from "./scoreGlyph";
 
-const SVG_NS = "http://www.w3.org/2000/svg";
 const INK = `var(--score-played, ${PLAYED_COLOR})`;
 
 export type HeldKey = { notes: readonly Note[]; fifths: number };
@@ -32,17 +32,6 @@ function wrongNoteAnchor(notes: readonly Note[], pitch: number): Note | undefine
 
 function degree({ step, octave }: ReturnType<typeof spellMidi>) {
     return octave * 7 + LETTERS.indexOf(step);
-}
-
-function glyph<K extends keyof SVGElementTagNameMap>(
-    tag: K,
-    attributes: Record<string, number | string>,
-) {
-    const element = document.createElementNS(SVG_NS, tag);
-    for (const [name, value] of Object.entries(attributes)) {
-        element.setAttribute(name, String(value));
-    }
-    return element;
 }
 
 // OSMD exposes the whole chord, stem and modifiers as one SVG group. Only

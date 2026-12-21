@@ -303,6 +303,8 @@
     "score_compare_hint": "Ao praticares, as teclas no ecrã ocultam-se automaticamente. As notas verdes mostram o que tocas, incluindo as notas erradas. As notas certas têm fundo verde. Uma nota errada aparece sobre fundo âmbar e desaparece quando soltas a tecla. O trecho corrigido mantém o fundo âmbar.",
     "beat_dots_toggle": "Pontos de pulsação",
     "beat_dots_hint": "Segue os pontos acima da pauta. O maior marca o primeiro tempo do compasso. Verde significa a tempo, laranja indica um pequeno desvio e vermelho um desvio maior.",
+    "hold_bars_toggle": "Barras de duração",
+    "hold_bars_hint": "Mantém cada tecla premida até a barra chegar à zona verde. Laranja indica que largaste cedo, verde a tempo e azul tarde. O microfone não deteta quando largas a tecla.",
     "highway_label": "Notas que aí vêm a cair sobre as teclas",
     "bar_numbers_toggle": "Números de compasso",
     "bar_numbers_hint": "Numera o primeiro compasso de cada linha, para uma passagem ser fácil de encontrar. Desligue para uma pauta mais limpa.",

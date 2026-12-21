@@ -695,7 +695,7 @@ export function useScoreMatcher(
     );
 
     const registerNote = useCallback(
-        (note: number, timestamp = performance.now(), velocity = 0) => {
+        (note: number, timestamp = performance.now(), velocity = 0, device?: string) => {
             const osmd = getOsmd();
             const state = stateRef.current;
             if (!practicingRef.current || !osmd || !state || state.complete) {
@@ -721,13 +721,18 @@ export function useScoreMatcher(
                     if (written) {
                         const step = next.steps[ordinal]!;
                         optionsRef.current.onStrike?.(written, note, step.whole);
+                        const prior = ordinal === state.index ? state.hit : [];
                         if (
                             event.kind !== "wrong" &&
-                            (ordinal !== state.index || !state.hit.length) &&
+                            !prior.some((hit) => hit.note === note) &&
                             step.holdQuarters > 0 &&
                             !isGraceNote(written[0])
                         ) {
                             optionsRef.current.onAttack?.({
+                                notes: written,
+                                pitch: note,
+                                device,
+                                first: !prior.length,
                                 whole: step.whole,
                                 at: timestamp,
                                 time: { elapsedMs: step.elapsedMs / ratio },

@@ -10,6 +10,12 @@ it's ready. This is what's changed, newest first, in plain terms.
 
 ## 21 December 2026
 
+**See when to lift each finger.** Turn on Hold bars under How you play.
+Release a key when the bar above the note reaches the green band. Orange
+means you lifted early, green on time and blue late. Each note in a
+chord has its own bar. This works with MIDI and the computer or on-screen
+keyboard.
+
 **Follow the beat.** Turn on Beat dots under How you play. The dots move
 above the staff as you listen or play. A green dot means you played in
 time, orange a little off and red further off. Your grade stays the same.

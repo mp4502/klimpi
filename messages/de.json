@@ -298,6 +298,8 @@
     "score_compare_hint": "Beim Üben werden die Tasten auf dem Bildschirm automatisch ausgeblendet. Grüne Noten zeigen, welche Töne du spielst, auch wenn du dich verspielst. Richtige Töne sind grün hinterlegt. Falsche Töne sind bernsteinfarben hinterlegt und verschwinden beim Loslassen. Die korrigierte Stelle bleibt bernsteinfarben markiert.",
     "beat_dots_toggle": "Taktpunkte",
     "beat_dots_hint": "Folge den Punkten über den Noten. Der größte markiert den ersten Schlag im Takt. Grün bedeutet im Takt, Orange eine kleine Abweichung und Rot eine größere.",
+    "hold_bars_toggle": "Haltedauer",
+    "hold_bars_hint": "Halte jede Taste, bis der Balken den grünen Bereich erreicht. Orange bedeutet zu früh losgelassen, Grün rechtzeitig und Blau zu spät. Mit dem Mikrofon wird das Loslassen nicht erfasst.",
     "highway_label": "Kommende Noten, die auf die Tasten herabfallen",
     "bar_numbers_toggle": "Taktnummern",
     "bar_numbers_hint": "Nummeriert den ersten Takt jeder Zeile, damit eine Passage leicht zu finden ist. Schalte es aus für eine aufgeräumtere Notenzeile.",

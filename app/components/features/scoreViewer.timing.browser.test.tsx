@@ -167,3 +167,118 @@ describe("beat dots on the engraved page", () => {
         expect(ratings()).toEqual(["far", "steady", null, null]);
     });
 });
+
+const bar = (pitch: number, index = 0) =>
+    document.querySelectorAll<SVGGElement>(`[data-hold-pitch="${pitch}"]`)[index]!;
+const hold = (pitch: number, index = 0) => bar(pitch, index).getAttribute("data-hold");
+const width = (pitch: number) =>
+    bar(pitch).querySelector<SVGRectElement>("rect[fill=currentColor]")!.width.baseVal.value;
+const bass = { pitch: pitch("C", 4), value: "half" as const };
+
+describe("key duration on the score", () => {
+    it("keeps an early left-hand release separate from an on-time right-hand beat", async () => {
+        const xml = buildScore({
+            title: "Hands together",
+            fifths: 0,
+            beatsPerBar: 4,
+            treble: [c, d, c, d],
+            bass: [bass, bass],
+        });
+        const { advance, key } = await mount(xml);
+        toggle(m.hold_bars_toggle);
+        toggle(m.beat_dots_toggle);
+        toggle(m.score_compare_toggle);
+        await advance();
+        expect(document.querySelectorAll("[data-hold-pitch]")).toHaveLength(6);
+        expect(majorDots()).toHaveLength(4);
+        expect(bar(60).getBoundingClientRect().top).toBeGreaterThan(
+            bar(72).getBoundingClientRect().bottom,
+        );
+        expect(bar(72).getBoundingClientRect().top).toBeGreaterThan(
+            majorDots()[0]!.getBoundingClientRect().bottom,
+        );
+        click(m.action_practice);
+        key("z");
+        key("q");
+        await advance(240);
+        expect(hold(60)).toBe("holding");
+        const initial = width(60);
+        await advance(260);
+        expect(width(60)).toBeGreaterThan(initial);
+        key("z", false);
+        key("q", false);
+        key("w");
+        expect(hold(60)).toBe("short");
+        expect(hold(72)).toBe("ready");
+        expect(hold(74)).toBe("holding");
+        expect(ratings()).toEqual([null, "steady", null, null]);
+        await advance(700);
+        key("w", false);
+        expect(hold(74)).toBe("long");
+        expect(hold(60)).toBe("short");
+        expect(ratings()[1]).toBe("steady");
+    });
+
+    it("starts each pitch of a rolled chord at its own attack and finishes after the last key-up", async () => {
+        const xml = buildScore({
+            title: "One chord",
+            beatsPerBar: 2,
+            fifths: 0,
+            treble: [{ ...c, value: "half", with: [pitch("E"), pitch("G")] }],
+        });
+        const { advance, key } = await mount(xml);
+        toggle(m.hold_bars_toggle);
+        await advance();
+        expect(majorDots()).toHaveLength(0);
+        expect(bar(79).getBoundingClientRect().top).toBeLessThan(
+            bar(72).getBoundingClientRect().top,
+        );
+        click(m.action_practice);
+        key("q");
+        await advance(350);
+        key("q", false);
+        expect(hold(72)).toBe("short");
+        key("e");
+        await advance(300);
+        key("t");
+        await advance(1000);
+        key("e", false);
+        key("t", false);
+        expect([hold(72), hold(76), hold(79)]).toEqual(["short", "long", "ready"]);
+    });
+
+    it("drops unfinished keys on stop, restart and blur", async () => {
+        const { advance, key } = await mount();
+        toggle(m.hold_bars_toggle);
+        await advance();
+        click(m.action_practice);
+        key("q");
+        await advance(100);
+        act(() => window.dispatchEvent(new Event("blur")));
+        expect(hold(72)).toBeNull();
+        key("w");
+        expect(hold(74)).toBe("holding");
+        click(m.action_restart);
+        key("w", false);
+        expect(hold(74)).toBeNull();
+        key("q");
+        click(m.action_practice);
+        key("q", false);
+        expect(hold(72)).toBeNull();
+    });
+
+    it("preserves the fill and waits for the real release after a Keep up run ends", async () => {
+        const xml = buildScore({ title: "Tail", beatsPerBar: 4, fifths: 0, treble: [c, d, c, d] });
+        const { advance, key } = await mount(xml);
+        toggle(m.hold_bars_toggle);
+        await advance();
+        choose(m.run_pace_label, m.keep_up_toggle);
+        click(m.action_practice);
+        await advance(3500);
+        key("w");
+        await advance(800);
+        key("w", false);
+        expect(hold(74, 1)).toBe("long");
+        expect(hold(74)).toBeNull();
+    });
+});

@@ -14,6 +14,11 @@ export const LATEST_RELEASES: Release[] = [
         label: null,
         entries: [
             {
+                body: "**See when to lift each finger.** Turn on Hold bars under How you play.\nRelease a key when the bar above the note reaches the green band. Orange\nmeans you lifted early, green on time and blue late. Each note in a\nchord has its own bar. This works with MIDI and the computer or on-screen\nkeyboard.",
+                zh: "**持键时长条**　打开[和弦练习](/play/chords-c-major)，在「你的弹法」里开启「持键时长条」。按住和弦的三个音，一个提前松开，一个等横条进入绿色区域时松开，另一个多按一会儿。三条横条按音高由上到下排列，橙色表示松早了，绿色表示合适，蓝色表示松晚了。\n\n「节拍点」「持键时长条」「五线谱对照」可以分别开关。使用 MIDI 琴、电脑键盘或屏幕琴键都能看到持键反馈，麦克风输入不判松键。",
+                twip: true,
+            },
+            {
                 body: "**Follow the beat.** Turn on Beat dots under How you play. The dots move\nabove the staff as you listen or play. A green dot means you played in\ntime, orange a little off and red further off. Your grade stays the same.",
                 zh: "**节拍点**　打开[音阶练习](/play/scale-c-major)，在「你的弹法」里开启「节拍点」。点「试听」，跟着谱表上方的小点数拍子，最大的一颗是小节的第一拍。\n\n选「按你自己的速度」，点「练习」。从中央 C 开始均匀弹奏，下一次落键试着晚半拍。绿色表示合拍，橙色表示稍有偏差，红色表示偏差较大。提示不影响成绩。",
                 twip: true,

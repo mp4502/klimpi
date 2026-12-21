@@ -10,6 +10,7 @@ import { PLAYED_COLOR } from "../../../core/scoreCanvas";
 import { fakeMidi } from "../../adapters/fakeMidi";
 import { MidiProvider } from "../../contexts/midi";
 import { ServicesProvider } from "../../contexts/services";
+import { testPrefsStore } from "../../testing/stores";
 import { ScoreViewer } from "./scoreViewer";
 
 // These are the desktop `browser` project's own passing assertions — the Runs drawer, loop
@@ -74,6 +75,33 @@ afterEach(() => {
 });
 
 describe("ScoreViewer on a phone", () => {
+    it("keeps the staff and touch keys usable with both timing guides on", async () => {
+        testPrefsStore.save({
+            ...testPrefsStore.load(),
+            beatDots: true,
+            holdBars: true,
+            highway: true,
+        });
+        const phrase = generateDrill(
+            { ...DEFAULT_DRILL, bars: 1, beatsPerBar: 4, low: 72, high: 79 },
+            () => 0,
+        );
+        const { container } = mount(phrase, { beatsPerBar: 4 });
+        fireEvent.click(await awaitReady());
+        const key = await screen.findByLabelText("C 5");
+        const layer = container.querySelector<SVGGElement>("[data-score-timing]")!;
+        expect(layer.getAttribute("pointer-events")).toBe("none");
+        expect(layer.getAttribute("aria-hidden")).toBe("true");
+        const top = layer.getBoundingClientRect().top;
+        expect(top).toBeGreaterThanOrEqual(layer.ownerSVGElement!.getBoundingClientRect().top);
+        expect(layer.querySelectorAll("[data-hold-pitch]")).toHaveLength(4);
+        expect(layer.querySelectorAll('[data-beat="down"]')).toHaveLength(1);
+        fireEvent.pointerDown(key, { pointerType: "touch", pointerId: 1 });
+        expect(container.querySelector('[data-hold="holding"]')).toBeTruthy();
+        fireEvent.pointerUp(key, { pointerType: "touch", pointerId: 1 });
+        expect(container.querySelector('[data-hold="short"]')).toBeTruthy();
+    });
+
     it("opens the Runs view from the resting action row", async () => {
         const phrase = generateDrill(
             { ...DEFAULT_DRILL, bars: 1, beatsPerBar: 4, low: 72, high: 79 },

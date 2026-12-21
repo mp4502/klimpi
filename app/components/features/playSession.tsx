@@ -51,7 +51,6 @@ import { useMetronome } from "../../hooks/useMetronome";
 import { useOsmdScore } from "../../hooks/useOsmdScore";
 import { useScoreComparison } from "../../hooks/useScoreComparison";
 import { useScoreTiming } from "../../hooks/useScoreTiming";
-import { BEAT_SPACE } from "../../lib/scoreTiming";
 import { usePref } from "../../hooks/usePref";
 import { useReadingMode } from "../../hooks/useReadingMode";
 import { useEndRun } from "../../hooks/useEndRun";
@@ -330,7 +329,9 @@ function usePlaySessionValue({
     const comparing = canCompare && comparison !== "off";
     const [showBeatDots] = usePref("beatDots");
     const beatDots = canCompare && showBeatDots;
-    const needsStaff = comparing || beatDots;
+    const [showHoldBars] = usePref("holdBars");
+    const holdBars = canCompare && showHoldBars;
+    const needsStaff = comparing || beatDots || holdBars;
     const hideKeyboard = comparing ? comparison === "staff" : folded;
     const setComparing = useCallback((on: boolean) => setComparison(on ? "staff" : "off"), []);
     const toggleKeyboard = useCallback(() => {
@@ -413,7 +414,8 @@ function usePlaySessionValue({
         // string, so there is one way of saying "no reduction" downstream.
         ...(reading.reduction ? { reduction: reading.reduction } : {}),
         colorNotes: aids.colorNotes,
-        timingSpace: beatDots ? BEAT_SPACE : 0,
+        beatDots,
+        holdBars,
         focus: focusRange,
         showFingerings: aids.showFingerings,
         scrollFollow,
@@ -480,13 +482,12 @@ function usePlaySessionValue({
     // the same ternary is six chances for one to drift.
     const activeHand: Hand = staffCount < 2 ? "both" : hand;
     const played = useScoreComparison(getOsmd, renderVersion, comparing, marks.keys);
-    const timing = useScoreTiming(
-        getOsmd,
-        renderVersion,
-        activeHand,
+    const timing = useScoreTiming(getOsmd, renderVersion, activeHand, {
         beatDots,
-        metronomeOn && !adaptive,
-    );
+        holdBars,
+        fixedTempo: metronomeOn && !adaptive,
+        slurs: marks.slurs,
+    });
     const clearFeedback = useCallback(() => {
         played.clear();
         timing.clear();
@@ -811,6 +812,7 @@ function usePlaySessionValue({
             // The provider emits the last release across all sources. Lift the
             // wrong head immediately, even during a rest, after Stop or on mic.
             played.release(event.note);
+            timing.release(event);
             funnel.listener.onNoteOff(event);
         },
     });
@@ -1075,9 +1077,11 @@ function usePlaySessionValue({
     useVoiceCommitment(running);
     useEffect(() => {
         if (!running) {
-            timing.stop();
+            // A run can finish while the last chord is still ringing. Its
+            // actual key-ups still belong to this pass until the next start.
+            timing.stop((matcher.complete && holdingNote) || keepUp.result !== null);
         }
-    }, [running, timing]);
+    }, [running, timing, matcher.complete, holdingNote, keepUp.result]);
 
     // A keyboard that lights its own keys shows the position the run is on, from the
     // same look-ahead the notes highway draws. `aids.noteHints` is the policy already

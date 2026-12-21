@@ -303,6 +303,8 @@
     "score_compare_hint": "Durante l’esercizio i tasti sullo schermo si nascondono automaticamente. Le note verdi mostrano ciò che suoni, comprese le note sbagliate. Le note giuste hanno uno sfondo verde. Una nota sbagliata appare su sfondo ambra e scompare quando rilasci il tasto. Il punto corretto resta evidenziato in ambra.",
     "beat_dots_toggle": "Punti del ritmo",
     "beat_dots_hint": "Segui i punti sopra il pentagramma. Il più grande segna il primo movimento della battuta. Il verde indica che sei a tempo, l’arancione un piccolo scarto e il rosso uno maggiore.",
+    "hold_bars_toggle": "Barre di durata",
+    "hold_bars_hint": "Tieni premuto ogni tasto finché la barra raggiunge la zona verde. L’arancione indica che hai rilasciato il tasto presto, il verde al momento giusto e il blu tardi. Il microfono non rileva il rilascio.",
     "highway_label": "Note in arrivo che cadono sui tasti",
     "bar_numbers_toggle": "Numeri di battuta",
     "bar_numbers_hint": "Numera la prima battuta di ogni riga così un passaggio è facile da trovare. Disattiva per un pentagramma più pulito.",

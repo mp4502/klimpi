@@ -152,6 +152,13 @@ export function RunSetup() {
                             help={m.beat_dots_hint()}
                             disabled={!canCompare}
                         />
+                        <SwitchField
+                            label={m.hold_bars_toggle()}
+                            checked={canCompare && prefs.holdBars}
+                            onChange={(holdBars) => update({ holdBars })}
+                            help={m.hold_bars_hint()}
+                            disabled={!canCompare}
+                        />
                         {enforceTempo && (
                             <SwitchField
                                 label={m.guide_notes_toggle()}

@@ -179,7 +179,7 @@ export function useKeepUp({
     // A written repeat has sent the run back over bars it has already painted. Announced
     // rather than acted on here: the trail belongs to the surface, the same way Listen's
     // does. Separate from finishing, which a repeat is not.
-    onRewind?: (span: { from: number; to: number }) => void;
+    onRewind?: (span: { from: number; to: number; early?: Note[] }) => void;
     // A run paints the score — the "play now" window, then a green/red hit/miss
     // trail it leaves in place. The surface tracks that something is painted so the
     // next run re-renders to wipe it; without this signal last run's marks persist.
@@ -447,7 +447,20 @@ export function useKeepUp({
                     // leave that one note coloured every pass. Its verdict is settled from
                     // what has arrived, so the rewind clears a finished trail.
                     settle();
-                    onRewind?.({ from: current.whole, to: previous.whole });
+                    // An accepted pickup into the returning bar already
+                    // belongs to the new pass, even if it was released.
+                    const early = stateRef.current.early;
+                    onRewind?.({
+                        from: current.whole,
+                        to: previous.whole,
+                        ...(early.length
+                            ? {
+                                  early: written[step]!.notes.filter((n) =>
+                                      early.includes(n.halfTone + 12),
+                                  ),
+                              }
+                            : {}),
+                    });
                 }
                 onPosition?.(current.whole);
             }
@@ -512,8 +525,12 @@ export function useKeepUp({
                     : target === "next"
                       ? before.early
                       : before.struck;
-            if (expected && !struck?.length && !isGraceNote(beat.notes[0])) {
+            if (expected && !struck?.includes(note) && !isGraceNote(beat.notes[0])) {
                 onAttack?.({
+                    notes: beat.notes,
+                    pitch: note,
+                    device,
+                    first: !struck?.length,
                     whole: beat.whole,
                     at,
                     time: { dueMs: beat.dueMs, intervalMs: beat.intervalMs },

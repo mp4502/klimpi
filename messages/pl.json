@@ -308,6 +308,8 @@
     "score_compare_hint": "Podczas ćwiczeń klawisze na ekranie automatycznie się chowają. Zielone nuty pokazują, co grasz, także wtedy, gdy się pomylisz. Poprawne nuty mają zielone tło. Błędna nuta pojawia się na bursztynowym tle i znika po puszczeniu klawisza. Poprawione miejsce zachowuje bursztynowe tło.",
     "beat_dots_toggle": "Punkty rytmu",
     "beat_dots_hint": "Śledź kropki nad pięciolinią. Największa oznacza pierwszą miarę taktu. Zielony oznacza grę w rytmie, pomarańczowy małe odchylenie, a czerwony większe.",
+    "hold_bars_toggle": "Paski długości dźwięku",
+    "hold_bars_hint": "Trzymaj klawisz, aż pasek dotrze do zielonego pola. Pomarańczowy oznacza za wczesne puszczenie klawisza, zielony w porę, a niebieski za późne. Mikrofon nie wykrywa puszczenia klawisza.",
     "highway_label": "Nadchodzące nuty spadające na klawisze",
     "bar_numbers_toggle": "Numery taktów",
     "bar_numbers_hint": "Numeruje pierwszy takt każdego wiersza, żeby łatwo znaleźć fragment. Wyłącz dla czystszej pięciolinii.",

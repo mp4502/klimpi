@@ -37,7 +37,7 @@ export type NoteFunnelOptions = {
     keepUpActive: () => boolean;
     registerKeepUp: (note: number, at: number, device: string) => void;
     // The self-paced matcher, for every note a play-along did not claim.
-    registerNote: (note: number, at: number, velocity: number) => void;
+    registerNote: (note: number, at: number, velocity: number, device: string) => void;
     // The recording.
     markImprecise: () => void;
     recordRelease: (note: number, at: number) => void;
@@ -90,7 +90,7 @@ export function useNoteFunnel(options: NoteFunnelOptions): NoteFunnel {
                     held.current.set(event.note, event.device);
                     sync();
                 }
-                o.registerNote(event.note, event.timestamp, event.velocity);
+                o.registerNote(event.note, event.timestamp, event.velocity, event.device);
             },
             onNoteOff: (event: MidiNoteEvent) => {
                 if (event.device === MIC_DEVICE) {

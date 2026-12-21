@@ -308,6 +308,8 @@
     "score_compare_hint": "Pri cvičení sa klávesy na obrazovke automaticky skryjú. Zelené noty ukazujú, čo hráte, vrátane chybných tónov. Správne zahrané tóny majú zelené pozadie. Chybný tón sa zobrazí na jantárovom pozadí a zmizne, keď pustíte kláves. Opravené miesto si zachová jantárové pozadie.",
     "beat_dots_toggle": "Body rytmu",
     "beat_dots_hint": "Sleduj bodky nad notovou osnovou. Najväčšia označuje prvú dobu v takte. Zelená znamená presný rytmus, oranžová malú odchýlku a červená väčšiu.",
+    "hold_bars_toggle": "Dĺžka držania klávesov",
+    "hold_bars_hint": "Drž kláves, kým prúžok nedosiahne zelené pásmo. Oranžová znamená príliš skoré, zelená správne a modrá príliš neskoré uvoľnenie. Mikrofón uvoľnenie klávesu nemeria.",
     "highway_label": "Nadchádzajúce noty padajúce na klávesy",
     "bar_numbers_toggle": "Čísla taktov",
     "bar_numbers_hint": "Očísluje prvý takt každého riadka, aby ste ľahko našli hocijakú pasáž. Vypnite to pre čistejšiu osnovu.",

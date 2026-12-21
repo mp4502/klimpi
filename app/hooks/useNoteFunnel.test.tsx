@@ -74,7 +74,7 @@ describe("useNoteFunnel", () => {
             expect(funnel().holding).toBe(false);
             expect(funnel().isHeld(60)).toBe(false);
             // It still counts as a note played.
-            expect(calls.registerNote).toHaveBeenCalledWith(60, 1_000, 90);
+            expect(calls.registerNote).toHaveBeenCalledWith(60, 1_000, 90, MIC_DEVICE);
         });
 
         it("is ignored on release: it opened no voice and its timing is noise", () => {

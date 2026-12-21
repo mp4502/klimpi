@@ -185,6 +185,8 @@ export type Prefs = {
     hiddenNotes: boolean;
     // Show the pulse and the player's timing above the staff.
     beatDots: boolean;
+    // Measure key-down to key-up for each note on the staff.
+    holdBars: boolean;
     // How many wrong attempts a hidden note allows before it reveals itself red.
     revealTries: number;
     // The microphone tuned to this device's room, piano and mic by the calibration
@@ -320,6 +322,7 @@ function defaults(): Prefs {
         raceGhost: true,
         hiddenNotes: false,
         beatDots: false,
+        holdBars: false,
         revealTries: 1,
         micCalibration: null,
         instrumentRange: null,
@@ -447,6 +450,7 @@ export function parsePrefs(raw: string | null): Prefs {
             raceGhost: bool(parsed.raceGhost, base.raceGhost),
             hiddenNotes: bool(parsed.hiddenNotes, base.hiddenNotes),
             beatDots: bool(parsed.beatDots, base.beatDots),
+            holdBars: bool(parsed.holdBars, base.holdBars),
             revealTries: oneOf(parsed.revealTries, REVEAL_TRIES, base.revealTries),
             micCalibration: cleanCalibration(parsed.micCalibration),
             instrumentRange: cleanInstrumentRange(parsed.instrumentRange),
@@ -478,6 +482,7 @@ export function unaidedPrefs(base: Prefs): Prefs {
         treadmill: false,
         hiddenNotes: false,
         beatDots: false,
+        holdBars: false,
         keyLights: false,
         raceGhost: false,
         // Printed music beams its quavers; reading them one flag at a time is the aid.

@@ -303,6 +303,8 @@
     "score_compare_hint": "Les touches à l’écran se masquent automatiquement pendant l’exercice. Les notes vertes indiquent ce que vous jouez, y compris les fausses notes. Les notes justes ont un fond vert. Une fausse note apparaît sur fond ambré et disparaît quand vous relâchez la touche. Le passage corrigé reste sur fond ambré.",
     "beat_dots_toggle": "Points de pulsation",
     "beat_dots_hint": "Suis les points au-dessus de la portée. Le plus gros marque le premier temps de la mesure. Le vert indique une attaque en rythme, l’orange un léger décalage et le rouge un décalage plus important.",
+    "hold_bars_toggle": "Barres de durée",
+    "hold_bars_hint": "Maintiens chaque touche jusqu’à ce que la barre atteigne la zone verte. L’orange indique que tu as relâché trop tôt, le vert au bon moment et le bleu trop tard. Le micro ne mesure pas le relâchement.",
     "highway_label": "Notes à venir tombant sur les touches",
     "bar_numbers_toggle": "Numéros de mesure",
     "bar_numbers_hint": "Numérote la première mesure de chaque ligne, pour retrouver un passage facilement. Désactivez pour une portée plus épurée.",

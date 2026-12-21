@@ -1040,6 +1040,7 @@ html.dark {
     --score-played: var(--color-green-700);
     --score-near: var(--color-orange-700);
     --score-far: var(--color-red-700);
+    --score-long: var(--color-blue-700);
 }
 
 [data-score-paper="soft"] {
@@ -1054,17 +1055,27 @@ html.dark {
     --score-played: var(--color-green-400);
     --score-near: var(--color-orange-400);
     --score-far: var(--color-red-400);
+    --score-long: var(--color-blue-400);
 }
 
-[data-beat-dots] [data-timing] {
+[data-score-timing] [data-timing] {
     opacity: 1;
     fill: var(--score-played);
 }
-[data-beat-dots] [data-timing="near"] {
+[data-score-timing] [data-timing="near"] {
     fill: var(--score-near);
 }
-[data-beat-dots] [data-timing="far"] {
+[data-score-timing] [data-timing="far"] {
     fill: var(--score-far);
+}
+[data-score-timing] [data-hold="short"] {
+    color: var(--score-near);
+}
+[data-score-timing] [data-hold="ready"] {
+    color: var(--score-played);
+}
+[data-score-timing] [data-hold="long"] {
+    color: var(--score-long);
 }
 
 /* In comparison mode green ink identifies played pitches, including slips.

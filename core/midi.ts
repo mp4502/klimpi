@@ -28,6 +28,8 @@ export type MidiNoteEvent = {
     channel: number;
     device: string;
     timestamp: number;
+    // A lost device, focus change or all-notes-off ended this key.
+    cancelled?: boolean;
 };
 
 // The MIDI control-change number each pedal speaks on: sustain 64, sostenuto 66, soft 67.

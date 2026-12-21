@@ -50,6 +50,7 @@ const BASE: Prefs = {
     raceGhost: true,
     hiddenNotes: false,
     beatDots: false,
+    holdBars: false,
     revealTries: 1,
     micCalibration: null,
     instrumentRange: null,
@@ -279,6 +280,7 @@ describe("unaidedPrefs", () => {
             treadmill: true,
             hiddenNotes: true,
             beatDots: true,
+            holdBars: true,
             keyLights: true,
             raceGhost: true,
             beams: "off",
@@ -292,6 +294,7 @@ describe("unaidedPrefs", () => {
         expect(strict.treadmill).toBe(false);
         expect(strict.hiddenNotes).toBe(false);
         expect(strict.beatDots).toBe(false);
+        expect(strict.holdBars).toBe(false);
         expect(strict.keyLights).toBe(false);
         expect(strict.raceGhost).toBe(false);
         expect(strict.beams).toBe("on");

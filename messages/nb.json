@@ -298,6 +298,8 @@
     "score_compare_hint": "Tangentene på skjermen skjules automatisk når du øver. Grønne noter viser tonene du spiller, også de du spiller feil. Riktige toner får grønn bakgrunn. En feil tone får oransje bakgrunn og forsvinner når du slipper tangenten. Stedet du rettet, beholder den oransje bakgrunnen.",
     "beat_dots_toggle": "Slagpunkter",
     "beat_dots_hint": "Følg prikkene over notene. Den største viser det første slaget i takten. Grønt betyr i takt, oransje litt utenfor og rødt et større avvik.",
+    "hold_bars_toggle": "Hvor lenge du holder tonen",
+    "hold_bars_hint": "Hold tangenten nede til søylen når det grønne feltet. Oransje betyr at du slapp for tidlig, grønt til rett tid og blått for sent. Mikrofonen måler ikke når du slipper.",
     "highway_label": "Kommende toner som faller ned på tangentene",
     "bar_numbers_toggle": "Taktnumre",
     "bar_numbers_hint": "Nummerer den første takten i hver rad så en passasje er lett å finne. Slå av for et renere notesystem.",

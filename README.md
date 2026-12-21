@@ -144,6 +144,16 @@ timing was within 20%, orange within 50% and red further out. At your own pace,
 the first note sets the starting point and the dots adapt to your recent tempo.
 With **Keep up** they follow the clock. The dots leave your grade unchanged.
 
+**Hold bars** show when to lift each finger. Hold a key until its bar reaches
+the green band. An early release leaves an orange bar, a release within 20% of
+the target leaves a green one, and a late release leaves a blue one. Chords
+stack from high to low. Tied notes share a bar, and the target follows the
+written articulation. The bars measure key presses, including with the sustain
+pedal down. Microphone input gives no release feedback.
+
+Turn on either guide independently of **Compare with the score**. The guides
+use the staff and remember your notes highway setting for when you turn them off.
+
 Turn on
 **Keep going** and a missed note no longer freezes you — playing the next one moves the
 score along, so one hand's slip never stops the other. And for ear training, turn on

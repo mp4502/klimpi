@@ -208,6 +208,7 @@ export function MidiProvider({ children }: { children: ReactNode }) {
             channel: number,
             device: string,
             timestamp: number,
+            cancelled = false,
         ) => {
             // Reference-count by source, so the app hears only the transitions that
             // matter: a note's FIRST strike (it starts sounding) and its LAST release (it
@@ -247,6 +248,7 @@ export function MidiProvider({ children }: { children: ReactNode }) {
                 channel,
                 device,
                 timestamp,
+                ...(cancelled ? { cancelled } : {}),
             };
 
             setHeldNotes((prev) => {
@@ -305,7 +307,7 @@ export function MidiProvider({ children }: { children: ReactNode }) {
                 // Snapshot the source set — emitNote mutates it as each source releases.
                 for (const device of [...(heldSourcesRef.current.get(note) ?? [])]) {
                     if (matches(device)) {
-                        emitNote("noteoff", note, 0, 1, device, timestamp);
+                        emitNote("noteoff", note, 0, 1, device, timestamp, true);
                     }
                 }
             }

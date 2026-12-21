@@ -298,6 +298,8 @@
     "score_compare_hint": "Alıştırma sırasında ekrandaki tuşlar otomatik olarak gizlenir. Çaldığın notalar, yanlış olanlar da dahil, yeşil görünür. Doğru notaların arka planı yeşildir. Yanlış nota turuncu arka planla görünür ve tuşu bıraktığında kaybolur. Düzelttiğin yer turuncu kalır.",
     "beat_dots_toggle": "Vuruş noktaları",
     "beat_dots_hint": "Porte üzerindeki noktaları takip et. En büyük nokta ölçünün ilk vuruşunu gösterir. Yeşil tam zamanında, turuncu biraz sapma, kırmızı ise daha fazla sapma anlamına gelir.",
+    "hold_bars_toggle": "Tuş süresi çubukları",
+    "hold_bars_hint": "Çubuk yeşil alana ulaşana kadar tuşu basılı tut. Turuncu erken, yeşil zamanında, mavi ise geç bıraktığını gösterir. Mikrofon tuşu ne zaman bıraktığını ölçmez.",
     "highway_label": "Tuşların üzerine düşen yaklaşan notalar",
     "bar_numbers_toggle": "Ölçü numaraları",
     "bar_numbers_hint": "Bir geçişi bulmak kolay olsun diye her satırın ilk ölçüsünü numaralandırır. Daha temiz bir porte için kapat.",

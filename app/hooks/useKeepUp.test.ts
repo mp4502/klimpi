@@ -276,9 +276,11 @@ describe("useKeepUp", () => {
         // Count-in, the first beat, the second; the third tick is the rewind.
         act(() => vi.advanceTimersByTime(300));
         act(() => vi.advanceTimersByTime(250));
+        act(() => result.current.registerNote(60, 710));
         vi.mocked(litHalos).mockClear();
         act(() => vi.advanceTimersByTime(250));
         expect(onRewind).toHaveBeenCalledTimes(1);
+        expect(onRewind.mock.calls[0]![0].early).toHaveLength(1);
         const rewoundAt = onRewind.mock.invocationCallOrder[0]!;
         const verdicts = vi.mocked(litHalos).mock.invocationCallOrder;
         expect(verdicts.length).toBeGreaterThan(0);
