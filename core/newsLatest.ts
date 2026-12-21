@@ -19,8 +19,8 @@ export const LATEST_RELEASES: Release[] = [
                 twip: true,
             },
             {
-                body: "**See when to lift each finger.** Turn on Hold bars under How you play.\nRelease a key when the bar above the note reaches the green band. Orange\nmeans you lifted early, green on time and blue late. Each note in a\nchord has its own bar. This works with MIDI and the computer or on-screen\nkeyboard.",
-                zh: "**持键时长条**　打开[和弦练习](/play/chords-c-major)，在「你的弹法」里开启「持键时长条」。按住和弦的三个音，一个提前松开，一个等横条进入绿色区域时松开，另一个多按一会儿。三条横条按音高由上到下排列，橙色表示松早了，绿色表示合适，蓝色表示松晚了。\n\n「节拍点」「持键时长条」「五线谱对照」可以分别开关。使用 MIDI 琴、电脑键盘或屏幕琴键都能看到持键反馈，麦克风输入不判松键。",
+                body: "**See when to lift each finger.** Turn on Hold bars under How you play.\nRelease a key when the bar above the note reaches the green band. Orange\nmeans you lifted early, green on time and blue late. Each note in a\nchord has its own bar. This works with MIDI and the computer or on-screen\nkeyboard. With reduced motion, the bar turns green without sliding.",
+                zh: "**持键时长条**　打开[和弦练习](/play/chords-c-major)，在「你的弹法」里开启「持键时长条」。按住和弦的三个音，一个提前松开，一个等横条进入绿色区域时松开，另一个多按一会儿。三条横条按音高由上到下排列，橙色表示松早了，绿色表示合适，蓝色表示松晚了。\n\n「节拍点」「持键时长条」「五线谱对照」可以分别开关。开启系统的「减少动态效果」后，小点保持静止，该松手时横条直接变绿。使用 MIDI 琴、电脑键盘或屏幕琴键都能看到持键反馈，麦克风输入不判松键。",
                 twip: true,
             },
             {

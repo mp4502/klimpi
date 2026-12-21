@@ -3,7 +3,7 @@
 
 import type { Note } from "opensheetmusicdisplay";
 import { lengthScaleOf } from "../../core/expression";
-import { type HoldFill, holdFill } from "../../core/holdBars";
+import { HOLD_TRACK, type HoldFill, holdFill } from "../../core/holdBars";
 import { MIC_DEVICE, type MidiNoteEvent } from "../../core/midi";
 import { type SlurSpan, slurredOnwardAt } from "../../core/slur";
 import type { RepeatSpan } from "./scoreColor";
@@ -58,10 +58,16 @@ export function playedHolds(paint: (note: Note, fill: HoldFill | null) => void) 
         }
     }
 
-    function advance(now: number) {
+    function advance(now: number, reduced = false) {
         let moving = false;
         for (const [note, key] of active) {
             const fill = holdFill(Math.max(0, now - key.at), key.targetMs, false);
+            // Reduced motion still needs the signal to lift. Step straight
+            // to the target, then the end. Key-up always shows the actual time.
+            if (reduced && fill) {
+                fill.fraction =
+                    fill.state === "holding" ? 0 : fill.state === "ready" ? 1 / HOLD_TRACK : 1;
+            }
             paint(note, fill);
             moving ||= !!fill && fill.fraction < 1;
         }
@@ -91,11 +97,11 @@ export function playedHolds(paint: (note: Note, fill: HoldFill | null) => void) 
         }
     }
 
-    function redraw(now: number) {
+    function redraw(now: number, reduced = false) {
         for (const [note, result] of results) {
             paint(note, result.fill);
         }
-        advance(now);
+        advance(now, reduced);
     }
 
     return { start, release, advance, redraw, cancel, clear };

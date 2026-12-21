@@ -176,6 +176,38 @@ const width = (pitch: number) =>
 const bass = { pitch: pitch("C", 4), value: "half" as const };
 
 describe("key duration on the score", () => {
+    it("shows the release cue without an animated fill or wave under reduced motion", async () => {
+        const matchMedia = window.matchMedia.bind(window);
+        vi.spyOn(window, "matchMedia").mockImplementation((query) =>
+            matchMedia(query === "(prefers-reduced-motion: reduce)" ? "all" : query),
+        );
+        const { advance, key } = await mount();
+        toggle(m.beat_dots_toggle);
+        toggle(m.hold_bars_toggle);
+        await advance();
+        click(m.action_practice);
+        key("q");
+        const initial = width(72);
+        await advance(320);
+        expect(hold(72)).toBe("holding");
+        expect(width(72)).toBe(initial);
+        expect(moving()).toHaveLength(0);
+        await advance(100);
+        expect(hold(72)).toBe("ready");
+        const ready = width(72);
+        expect(ready).toBeGreaterThan(initial);
+        await advance(150);
+        expect(width(72)).toBe(ready);
+        await advance(50);
+        expect(hold(72)).toBe("long");
+        const full = width(72);
+        key("q", false);
+        expect(hold(72)).toBe("long");
+        // The final mark still gives the measured length.
+        expect(width(72)).toBeGreaterThan(ready);
+        expect(width(72)).toBeLessThan(full);
+    });
+
     it("keeps an early left-hand release separate from an on-time right-hand beat", async () => {
         const xml = buildScore({
             title: "Hands together",

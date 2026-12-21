@@ -18,7 +18,7 @@ the suggested bars under your grade to practise them on repeat.
 Release a key when the bar above the note reaches the green band. Orange
 means you lifted early, green on time and blue late. Each note in a
 chord has its own bar. This works with MIDI and the computer or on-screen
-keyboard.
+keyboard. With reduced motion, the bar turns green without sliding.
 
 **Follow the beat.** Turn on Beat dots under How you play. The dots move
 above the staff as you listen or play. A green dot means you played in

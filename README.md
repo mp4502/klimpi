@@ -153,7 +153,8 @@ the green band. An early release leaves an orange bar, a release within 20% of
 the target leaves a green one, and a late release leaves a blue one. Chords
 stack from high to low. Tied notes share a bar, and the target follows the
 written articulation. The bars measure key presses, including with the sustain
-pedal down. Microphone input gives no release feedback.
+pedal down. Microphone input gives no release feedback. With reduced motion,
+the dots stay still and the bar turns green when it's time to lift.
 
 Turn on either guide independently of **Compare with the score**. The guides
 use the staff and remember your notes highway setting for when you turn them off.

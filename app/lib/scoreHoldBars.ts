@@ -27,7 +27,7 @@ export function holdSpace(osmd: OpenSheetMusicDisplay) {
     }
     return 0.8 + 0.7 * depth;
 }
-type Bar = { group: SVGGElement; fill: SVGRectElement; width: number };
+type Bar = { group: SVGGElement; fill: SVGRectElement; width: number; last?: HoldFill | null };
 type Column = { x: number; notes: Note[] };
 
 // Each staff has its own track. A left-hand minim keeps its full column
@@ -88,7 +88,7 @@ export function holdMarks() {
     }
     function paint(note: Note, mark: HoldFill | null) {
         const bar = bars.get(note);
-        if (!bar) {
+        if (!bar || (bar.last?.state === mark?.state && bar.last?.fraction === mark?.fraction)) {
             return;
         }
         bar.fill.setAttribute("width", String(mark ? Math.max(1, mark.fraction * bar.width) : 0));
@@ -97,6 +97,7 @@ export function holdMarks() {
         } else {
             bar.group.removeAttribute("data-hold");
         }
+        bar.last = mark;
     }
     return { add, paint };
 }

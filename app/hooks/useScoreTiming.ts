@@ -46,7 +46,7 @@ export function useScoreTiming(
             frame = null;
             const now = scheduler.now();
             const config = options.current;
-            const filling = config.holdBars && !config.reduced && holds.advance(now);
+            const filling = config.holdBars && holds.advance(now, config.reduced);
             if (wave) {
                 const elapsed = (now - wave.at) / wave.quarterMs;
                 if (elapsed >= 4 || !config.beatDots || config.reduced) {
@@ -120,7 +120,7 @@ export function useScoreTiming(
             }
             if (config.holdBars) {
                 holds.start(hit, scale, config.slurs);
-                if (frame === null && !config.reduced) {
+                if (frame === null) {
                     tick();
                 }
             }
@@ -149,7 +149,7 @@ export function useScoreTiming(
                     clear();
                 } else if (osmd) {
                     view = drawScoreTiming(osmd, activeHand, config);
-                    holds.redraw(scheduler.now());
+                    holds.redraw(scheduler.now(), config.reduced);
                     for (const [key, rating] of ratings) {
                         view.paint(key, rating);
                     }

@@ -3,6 +3,7 @@
 
 import type { Note } from "opensheetmusicdisplay";
 import { describe, expect, it, vi } from "vitest";
+import { HOLD_TRACK } from "../../core/holdBars";
 import { MIC_DEVICE, type MidiNoteEvent } from "../../core/midi";
 import { playedHolds } from "./playedHolds";
 
@@ -36,6 +37,22 @@ const off = (timestamp: number): MidiNoteEvent => ({
 });
 
 describe("played holds", () => {
+    it("keeps a stationary cue across a redraw and restores the measured length on release", () => {
+        const paint = vi.fn();
+        const holds = playedHolds(paint);
+        const key = note();
+        holds.start(attack(key), 1, []);
+        expect(holds.advance(300, true)).toBe(true);
+        expect(paint).toHaveBeenLastCalledWith(key, { state: "holding", fraction: 0 });
+        holds.redraw(525, true);
+        expect(paint).toHaveBeenLastCalledWith(key, { state: "ready", fraction: 1 / HOLD_TRACK });
+        expect(holds.advance(720, true)).toBe(false);
+        expect(paint).toHaveBeenLastCalledWith(key, { state: "long", fraction: 1 });
+        holds.release(off(725));
+        holds.redraw(1000, true);
+        expect(paint).toHaveBeenLastCalledWith(key, { state: "long", fraction: 1.25 / HOLD_TRACK });
+    });
+
     it("keeps early keys across a repeat even when their release preceded the rewind", () => {
         const paint = vi.fn();
         const holds = playedHolds(paint);
