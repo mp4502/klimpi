@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CalibrationSample } from "../../../core/micCalibration";
 import { fakePitch } from "../../adapters/fakePitch";
+import { memoryStore } from "../../adapters/memoryStore";
 import { MidiProvider, useMidiConnection } from "../../contexts/midi";
 import { m } from "../../paraglide/messages.js";
 import { renderWithServices } from "../../testing/renderWithServices";
@@ -126,6 +127,26 @@ describe("MicCalibrationWizard", () => {
         // covered in MicConnect's integration; here we assert the wizard measured
         // the octave and stored it (visible as the redo entry existing).
         expect(pitch.listening()).toBe(true);
+    });
+
+    it("says the tuning was not kept when the device refuses the write", async () => {
+        const pitch = fakePitch();
+        renderWithServices(
+            <MidiProvider>
+                <MicCalibrationWizard />
+            </MidiProvider>,
+            { pitch, store: { ...memoryStore(), set: () => false } },
+        );
+        fireEvent.click(screen.getByRole("button", { name: m.mic_calibrate_start() }));
+        await flush();
+        feed(pitch, 30, { rms: 0.002, notes: [] });
+        feed(pitch, 12, { rms: 0.2, notes: [60] });
+        feed(pitch, 15, { rms: 0.02, notes: [60] });
+        feed(pitch, 15, { rms: 0.2, notes: [60] });
+
+        expect(screen.getByText(m.mic_calibrate_done())).toBeTruthy();
+        expect(screen.queryByText(m.mic_calibrate_saved())).toBeNull();
+        expect(screen.getByText(m.mic_calibrate_not_saved())).toBeTruthy();
     });
 
     it("shows the declined message and backs out cleanly", async () => {

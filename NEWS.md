@@ -27,6 +27,47 @@ time, orange a little off and red further off. Your grade stays the same.
 **Practise at the speed you chose.** Listen, Practice and Keep up now
 agree with the tempo dial on scores with no opening tempo mark.
 
+## 18 December 2026
+
+**When your device is too full to save, Klimpi says so.** Shelving a piece in a
+review, finishing an ear drill and tuning the microphone used to report success even
+when the browser kept nothing. They now tell you it wasn't saved, and a shelved piece
+stays in your review until it really is. A backup file that can no longer be read
+when you restore it now says so too, instead of nothing happening.
+
+**The privacy policy names the language cookie.** It said Klimpi sets no cookies, but
+the language you pick is kept in one, and your browser sends it along so the start
+page opens in that language. The policy now says what the cookie holds, how long it
+lasts and where it goes.
+
+**The fermata example finishes before you can play it again.** In the glossary, the
+play buttons came back while the held note was still ringing, so pressing "Hear it
+plain" straight away laid the plain version over the pause you were meant to compare
+it with. The buttons now wait until the held note has stopped.
+
+## 17 December 2026
+
+**A take too long for a link says so instead of sending an empty one.** A very long
+improvisation on Compose made a share link the page could not open again, so a friend
+who followed it saw an empty staff. Compose now tells you the take is too long for a
+link, and the MIDI and MusicXML downloads still carry all of it.
+
+**An assignment's name and step notes stop where saving would cut them.** Past 200
+characters the extra text used to vanish quietly on save. The fields now stop taking
+text at that length, so what you see is what your students get.
+
+**Restart during a sight-read starts a clean cold read.** Pressing Restart partway
+through a sight-read kept the old run listening while you studied the piece again,
+so notes you tried out then could finish it, record a short run in its place and
+leave the real read that followed unscored. The old run now stops the moment you
+press Restart, and the read after the countdown is the one that counts.
+
+**A piece we fix reaches you too.** When a score had a note below the keyboard, we
+corrected it, but a device that had opened the piece before kept the broken copy for
+good. A piece now checks for a newer copy each time you open it, and one you have
+opened still opens with no connection. Klimpi's offline copy also stops growing with
+every update: it keeps what the current version uses and lets the rest go.
+
 ## 16 December 2026
 
 **Loop practice counts.** Choose At your own pace and turn on Loop under How

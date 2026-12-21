@@ -8,6 +8,8 @@ type ComposeExportBarProps = {
     empty: boolean;
     noteCount: number;
     copied: boolean;
+    // The last share was refused: the take is too long for a link to carry.
+    tooLong: boolean;
     onShare: () => void;
     onDownloadMidi: () => void;
     onDownloadMusicXml: () => void;
@@ -26,6 +28,7 @@ export function ComposeExportBar({
     empty,
     noteCount,
     copied,
+    tooLong,
     onShare,
     onDownloadMidi,
     onDownloadMusicXml,
@@ -59,6 +62,7 @@ export function ComposeExportBar({
                 />
             </label>
             <span className="text-sm text-muted">{m.compose_note_count({ count: noteCount })}</span>
+            {tooLong && <p className="w-full text-sm text-danger">{m.compose_share_too_long()}</p>}
             {uploadError && <p className="w-full text-sm text-danger">{uploadError}</p>}
             {pendingReplace && (
                 <div className="flex w-full flex-wrap items-center gap-2">

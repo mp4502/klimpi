@@ -59,6 +59,47 @@ describe("useCompositionExport", () => {
         expect(decodeComposition(url.searchParams.get("c") ?? "")).toEqual(COMPOSITION);
     });
 
+    it("copies no link for a take too long for one, and says so", async () => {
+        const written: string[] = [];
+        vi.stubGlobal("navigator", {
+            clipboard: {
+                writeText: (text: string) => {
+                    written.push(text);
+                    return Promise.resolve();
+                },
+            },
+        });
+        // Ten thousand notes at irregular timings pack past MAX_CODE_LENGTH, which the
+        // compose page's decoder refuses: such a link would open an empty page.
+        let seed = 7;
+        const next = (span: number) => {
+            // mulberry32: a short-period generator repeats, and deflate would find it.
+            seed = (seed + 0x6d2b79f5) | 0;
+            let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * span);
+        };
+        let at = 0;
+        const long: Composition = {
+            notes: Array.from({ length: 10_000 }, () => {
+                at += next(1024);
+                return {
+                    pitch: 21 + next(88),
+                    startMs: at,
+                    durationMs: 1 + next(1024),
+                    velocity: next(128),
+                };
+            }),
+            tempo: 120,
+            beatsPerBar: 4,
+        };
+        const { result } = renderHook(() => useCompositionExport(long, "My Tune"));
+        act(() => result.current.share());
+        await waitFor(() => expect(result.current.tooLong).toBe(true));
+        expect(result.current.copied).toBe(false);
+        expect(written).toEqual([]);
+    });
+
     it("downloads a MIDI file that parses back to the recorded notes", () => {
         const { result } = renderHook(() => useCompositionExport(COMPOSITION, "My Tune"));
         act(() => result.current.downloadMidi());

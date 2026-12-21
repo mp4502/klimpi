@@ -35,6 +35,49 @@
       zh: |-
         **练习速度**　没有标注起始速度的乐谱也会按设定的速度试听、练习和跟拍。打开[音阶练习](/play/scale-c-major)，设为 120 BPM，点「试听」，每个四分音符应占半秒。
 
+- date: 2026-12-18
+  entries:
+    - |-
+      **When your device is too full to save, Klimpi says so.** Shelving a piece in a
+      review, finishing an ear drill and tuning the microphone used to report success even
+      when the browser kept nothing. They now tell you it wasn't saved, and a shelved piece
+      stays in your review until it really is. A backup file that can no longer be read
+      when you restore it now says so too, instead of nothing happening.
+    - |-
+      **The privacy policy names the language cookie.** It said Klimpi sets no cookies, but
+      the language you pick is kept in one, and your browser sends it along so the start
+      page opens in that language. The policy now says what the cookie holds, how long it
+      lasts and where it goes.
+    - |-
+      **The fermata example finishes before you can play it again.** In the glossary, the
+      play buttons came back while the held note was still ringing, so pressing "Hear it
+      plain" straight away laid the plain version over the pause you were meant to compare
+      it with. The buttons now wait until the held note has stopped.
+
+- date: 2026-12-17
+  entries:
+    - |-
+      **A take too long for a link says so instead of sending an empty one.** A very long
+      improvisation on Compose made a share link the page could not open again, so a friend
+      who followed it saw an empty staff. Compose now tells you the take is too long for a
+      link, and the MIDI and MusicXML downloads still carry all of it.
+    - |-
+      **An assignment's name and step notes stop where saving would cut them.** Past 200
+      characters the extra text used to vanish quietly on save. The fields now stop taking
+      text at that length, so what you see is what your students get.
+    - |-
+      **Restart during a sight-read starts a clean cold read.** Pressing Restart partway
+      through a sight-read kept the old run listening while you studied the piece again,
+      so notes you tried out then could finish it, record a short run in its place and
+      leave the real read that followed unscored. The old run now stops the moment you
+      press Restart, and the read after the countdown is the one that counts.
+    - |-
+      **A piece we fix reaches you too.** When a score had a note below the keyboard, we
+      corrected it, but a device that had opened the piece before kept the broken copy for
+      good. A piece now checks for a newer copy each time you open it, and one you have
+      opened still opens with no connection. Klimpi's offline copy also stops growing with
+      every update: it keeps what the current version uses and lets the rest go.
+
 - date: 2026-12-16
   entries:
     - body: |-

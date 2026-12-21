@@ -202,8 +202,20 @@ beforeEach(async () => {
     world.network.served.set("/offline.html", "offline page");
     world.network.served.set("/assets/entry-abc.js", "entry");
     world.network.served.set("/en/music/", "music page");
+    world.network.served.set("/offline/shipped.json", JSON.stringify(SHIPPED));
     await world.install();
 });
+
+// What the build under test ships, as dev/stamp-sw.mjs lists it for the worker.
+const SHIPPED = [
+    "/assets/entry-abc.js",
+    "/assets/shared-111.js",
+    "/assets/kept-222.js",
+    "/songs/cc0-1.0/rnw1oGpAm7rm.mxl",
+];
+
+// The background half of stale-while-revalidate settles after the response it raced.
+const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("the service worker with no network", () => {
     it("serves a page it holds", async () => {
@@ -318,6 +330,28 @@ describe("the service worker with a network", () => {
         world.network.online = false;
         expect(await (await world.fetchEvent("/assets/play-123.js", "cors")).text()).toBe("play");
     });
+
+    // A score is named by a fingerprint of its notes, not of its bytes, and a repair
+    // rewrites the file under the same name.
+    it("refreshes a score that was rewritten under the same name", async () => {
+        const score = "/songs/cc0-1.0/rnw1oGpAm7rm.mxl";
+        world.network.served.set(score, "before repair");
+        await (await world.fetchEvent(score, "cors")).text();
+        await settled();
+        world.network.served.set(score, "after repair");
+        await (await world.fetchEvent(score, "cors")).text();
+        await settled();
+        expect(await (await world.fetchEvent(score, "cors")).text()).toBe("after repair");
+    });
+
+    it("still serves a score it holds with no network", async () => {
+        const score = "/songs/cc0-1.0/rnw1oGpAm7rm.mxl";
+        world.network.served.set(score, "score");
+        await (await world.fetchEvent(score, "cors")).text();
+        await settled();
+        world.network.online = false;
+        expect(await (await world.fetchEvent(score, "cors")).text()).toBe("score");
+    });
 });
 
 describe("keeping a language on the device", () => {
@@ -370,6 +404,45 @@ describe("a new build taking over", () => {
         expect(held("/assets/shared-111.js")).toBe(true);
         // Un-hashed pages are not carried: they may have changed under the same URL.
         expect(held("/de/")).toBe(false);
+    });
+
+    it("carries a score the new build still ships, which keeps it offline", async () => {
+        world.caches.set(
+            "klimpi-build-old",
+            new Map([[`${ORIGIN}/songs/cc0-1.0/rnw1oGpAm7rm.mxl`, new Response("score")]]),
+        );
+        await world.activate();
+        expect(held("/songs/cc0-1.0/rnw1oGpAm7rm.mxl")).toBe(true);
+    });
+
+    it("drops what the new build no longer ships, so the cache does not grow every deploy", async () => {
+        world.caches.set(
+            "klimpi-build-old",
+            new Map([
+                [`${ORIGIN}/assets/gone-111.js`, new Response("gone")],
+                [`${ORIGIN}/songs/cc0-1.0/goneGoneGone.mxl`, new Response("gone")],
+            ]),
+        );
+        await world.activate();
+        // The next deploy finds this build's cache the previous one.
+        world.caches.set("klimpi-build-older", world.caches.get(CACHE)!);
+        world.caches.delete(CACHE);
+        await world.install();
+        await world.activate();
+        expect(held("/assets/gone-111.js")).toBe(false);
+        expect(held("/songs/cc0-1.0/goneGoneGone.mxl")).toBe(false);
+        expect(held("/assets/entry-abc.js")).toBe(true);
+    });
+
+    it("carries nothing when it could not learn what the new build ships", async () => {
+        world.caches.set(
+            "klimpi-build-old",
+            new Map([[`${ORIGIN}/assets/shared-111.js`, new Response("shared")]]),
+        );
+        world.caches.get(CACHE)?.delete(`${ORIGIN}/offline/shipped.json`);
+        await world.activate();
+        expect(held("/assets/shared-111.js")).toBe(false);
+        expect(world.caches.has("klimpi-build-old")).toBe(false);
     });
 
     it.each(["plinky-v1", "plinky-0123456789ab", "plinky-build-old"])(

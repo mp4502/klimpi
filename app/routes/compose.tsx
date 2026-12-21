@@ -285,6 +285,7 @@ export default function Compose() {
                 empty={empty}
                 noteCount={notes.length}
                 copied={exporter.copied}
+                tooLong={exporter.tooLong}
                 onShare={exporter.share}
                 onDownloadMidi={exporter.downloadMidi}
                 onDownloadMusicXml={exporter.downloadMusicXml}

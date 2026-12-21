@@ -132,7 +132,8 @@ export default function Glossary() {
             scheduler.cancel(until.current);
         }
         setSounding(true);
-        // The written length of the phrase is exactly how long it occupies the speakers.
+        // The phrase occupies the speakers until its last note stops ringing, which a
+        // held fermata carries past the written length.
         until.current = scheduler.after(snippetSeconds(snippet) * 1000, () => {
             until.current = null;
             setSounding(false);

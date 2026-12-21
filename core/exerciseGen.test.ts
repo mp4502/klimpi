@@ -65,6 +65,20 @@ describe("exercise ids", () => {
         expect(parseExerciseId("QmAbc123")).toBeNull();
     });
 
+    // The key tables are plain objects, so indexing them answers for every name on
+    // Object's prototype; an id naming one is no exercise and must not parse as one.
+    it("rejects a key named after an Object.prototype member", () => {
+        for (const id of [
+            "scale-constructor-major",
+            "arpeggio-toString-minor",
+            "chords-__proto__-major",
+            "scale-valueOf-harmonic-minor",
+            "scale-hasOwnProperty-major.2b",
+        ]) {
+            expect(parseExerciseId(id), id).toBeNull();
+        }
+    });
+
     it("has 121 tiles that all round-trip", () => {
         expect(EXERCISE_TILES).toHaveLength(121);
         for (const tile of EXERCISE_TILES) {
@@ -273,6 +287,20 @@ describe("arpeggio inversions", () => {
 });
 
 describe("generateExercise", () => {
+    // A config built by hand rather than parsed can still carry a key the tables do not
+    // hold; it falls back to C rather than reading a function off Object's prototype.
+    it("falls back to C for a key named after an Object.prototype member", () => {
+        const xml = generateExercise({
+            type: "major-scale",
+            key: "constructor",
+            octaves: 1,
+            hands: "right",
+            inversion: 0,
+            interval: "single",
+        });
+        expect(xml).toContain("<step>C</step>");
+    });
+
     it("generates valid MusicXML for the canonical form", () => {
         const xml = generateExercise(parseExerciseId("scale-c-major")!);
         expect(xml).toContain("score-partwise");

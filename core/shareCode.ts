@@ -37,9 +37,10 @@ export function packToCode(value: unknown): string {
 // megabytes on the main thread before a single field is validated, which reads to the
 // player as the tab hanging and then dying.
 //
-// Both limits sit far above anything the app itself produces: the longest real token
-// (a ghost for a long piece, a whole improvisation) is a few kilobytes packed and well
-// under a hundred kilobytes expanded.
+// Both limits sit far above an ordinary token: a ghost for a long piece or a few minutes
+// of improvisation is a few kilobytes packed and well under a hundred kilobytes
+// expanded. A take of thousands of notes can pack past MAX_CODE_LENGTH, so the compose
+// page hands out a link only through shareCodeFor, which checks the token decodes.
 
 // The longest token that is decoded at all. Decoding costs time in proportion to the
 // COMPRESSED length however small the output is held, so the input is what bounds the

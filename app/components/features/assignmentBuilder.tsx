@@ -2,7 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { useMemo, useState } from "react";
-import { MAX_DESCRIPTION_LENGTH, MAX_TEMPO, MIN_TEMPO } from "../../../core/assignment";
+import {
+    MAX_DESCRIPTION_LENGTH,
+    MAX_NAME_LENGTH,
+    MAX_NOTE_LENGTH,
+    MAX_TEMPO,
+    MIN_TEMPO,
+} from "../../../core/assignment";
 import type { AssignmentDraft } from "../../hooks/useAssignmentDraft";
 import { useDragReorder } from "../../hooks/useDragReorder";
 import { m } from "../../paraglide/messages.js";
@@ -166,6 +172,7 @@ export function AssignmentBuilder({
                                 />
                                 <input
                                     className={`${FIELD} w-40`}
+                                    maxLength={MAX_NOTE_LENGTH}
                                     placeholder={m.assignments_note_placeholder()}
                                     value={item.note ?? ""}
                                     onChange={(event) =>
@@ -217,6 +224,7 @@ export function AssignmentBuilder({
             <div className="flex flex-col gap-2">
                 <input
                     className={`${FIELD} w-full`}
+                    maxLength={MAX_NAME_LENGTH}
                     placeholder={m.assignments_name_placeholder()}
                     value={draft.name}
                     onChange={(event) => draft.setName(event.target.value)}

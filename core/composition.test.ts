@@ -16,6 +16,7 @@ import {
     midiFileFor,
     quantize,
     type RecordedNote,
+    shareCodeFor,
     snapTempo,
     toMidiNotes,
     toMusicXml,
@@ -24,7 +25,7 @@ import {
 } from "./composition";
 import { quartersMs } from "./elapsed";
 import { parseMidiFile } from "./midiParse";
-import { packToCode } from "./shareCode";
+import { MAX_CODE_LENGTH, packToCode } from "./shareCode";
 
 describe("snapTempo", () => {
     it("settles a rounding residue on the whole number it came from", () => {
@@ -297,6 +298,58 @@ describe("encode/decode round-trip", () => {
         // Shape is valid JSON for the codec but the pitch column is short.
         const code = packToCode([120, 4, [0, 100], [100, 100], [60], [90, 90]]);
         expect(decodeComposition(code)).toBeNull();
+    });
+});
+
+// A take with ten thousand notes at irregular timings: about an hour and a half of
+// playing, well inside what decodeComposition admits, and long enough that its packed
+// token passes MAX_CODE_LENGTH. A fixed-seed generator keeps the run reproducible.
+function longTake(count: number): Composition {
+    let seed = 1;
+    const next = (span: number) => {
+        // mulberry32: a short-period generator repeats, and deflate would find it.
+        seed = (seed + 0x6d2b79f5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * span);
+    };
+    const notes: RecordedNote[] = [];
+    let at = 0;
+    for (let i = 0; i < count; i++) {
+        at += next(1024);
+        notes.push({
+            pitch: 21 + next(88),
+            startMs: at,
+            durationMs: 1 + next(1024),
+            velocity: next(128),
+        });
+    }
+    return { notes, tempo: 120, beatsPerBar: 4 };
+}
+
+describe("shareCodeFor", () => {
+    it("hands out a link for an ordinary take that decodes back to it", () => {
+        const comp = composition([note({ startMs: 0 }), note({ pitch: 64, startMs: 500 })]);
+        const code = shareCodeFor(comp);
+        expect(code).not.toBeNull();
+        expect(decodeComposition(code!)).toEqual(comp);
+    });
+
+    it("refuses a take whose link the decoder would refuse", () => {
+        // The packed token is past MAX_CODE_LENGTH, so decodeComposition answers null
+        // for it; a link that opens an empty page is no link at all.
+        const take = longTake(10_000);
+        expect(encodeComposition(take).length).toBeGreaterThan(MAX_CODE_LENGTH);
+        expect(shareCodeFor(take)).toBeNull();
+    });
+
+    it("never hands out a code that does not decode", () => {
+        for (const count of [0, 1, 1_000, 5_000, 8_000, 10_000]) {
+            const code = shareCodeFor(longTake(count));
+            if (code !== null) {
+                expect(decodeComposition(code)).not.toBeNull();
+            }
+        }
     });
 });
 

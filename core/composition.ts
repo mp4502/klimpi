@@ -6,7 +6,7 @@ import { escapeXmlText } from "./xmlText";
 import { buildMidiFile, type MidiNote } from "./midiFile";
 import { spellMidi } from "./notes";
 import { cleanBeatsPerBar } from "./meter";
-import { packToCode, unpackFromCode } from "./shareCode";
+import { MAX_CODE_LENGTH, packToCode, unpackFromCode } from "./shareCode";
 
 // A free improvisation captured at the keyboard: the raw notes a player struck,
 // timed in milliseconds from the first one. The audio plays back from these exact
@@ -201,6 +201,19 @@ export function encodeComposition(composition: Composition): string {
         velocities,
     ];
     return packToCode(packed);
+}
+
+// The code a share link carries, or null when the link would not open. The decoder
+// refuses a token past MAX_CODE_LENGTH before reading it, and a long take packs past
+// that well inside the note count it admits, so a link is handed out only when this
+// app's own decoder reads it back. The take itself is untouched: the MIDI and MusicXML
+// downloads carry any length.
+export function shareCodeFor(composition: Composition): string | null {
+    const code = encodeComposition(composition);
+    if (code.length > MAX_CODE_LENGTH || decodeComposition(code) === null) {
+        return null;
+    }
+    return code;
 }
 
 function isNumberArray(value: unknown): value is number[] {

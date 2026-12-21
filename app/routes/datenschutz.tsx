@@ -12,7 +12,10 @@ import type { Route } from "./+types/datenschutz";
 // locale renders a machine translation carrying LegalTranslationNotice. It
 // describes what Klimpi ACTUALLY does today: a client-only app that keeps its data
 // in the browser, hosted static files, and a cookie-free reach measurement — no
-// accounts, no cookies, no ads, and nothing to consent to. NOTE: the German text is a
+// accounts, no ads, and nothing to consent to. The one cookie is paraglide's locale
+// cookie: the language switcher writes it and the edge reads it to answer the bare "/"
+// (functions/_middleware.js), so the notice names it, its lifetime and where it is sent,
+// and the tests read both off the compiled runtime. NOTE: the German text is a
 // grounded DRAFT, not vetted legal wording — verify it against a current generator
 // (e.g. eRecht24) or a lawyer, and UPDATE it (and re-translate) before relying on the
 // analytics/ads sections.
@@ -74,6 +77,10 @@ export default function Datenschutz() {
 
             <Section title={m.datenschutz_localstorage_heading()}>
                 <p>{m.datenschutz_localstorage_body()}</p>
+            </Section>
+
+            <Section title={m.datenschutz_cookie_heading()}>
+                <p>{m.datenschutz_cookie_body()}</p>
             </Section>
 
             <Section title={m.datenschutz_fonts_heading()}>

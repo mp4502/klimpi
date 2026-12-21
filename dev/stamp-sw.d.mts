@@ -14,7 +14,12 @@ export function offlineCopy(
     locales: string[],
     messagesDir?: string,
 ): Record<string, OfflineStrings>;
-export function stampServiceWorker(out?: string): { hash: string; precache: string[] };
+export function shippedFiles(out?: string): string[];
+export function stampServiceWorker(out?: string): {
+    hash: string;
+    precache: string[];
+    shipped: number;
+};
 export function stampOfflinePage(
     locales: string[],
     out?: string,

@@ -96,6 +96,23 @@ describe("ProgressBackup", () => {
         );
     });
 
+    it("reports a file the browser could no longer read", async () => {
+        const store = memoryStore(device);
+        const { container } = renderWithServices(<ProgressBackup />, { store });
+        // A cloud-drive file that changed or vanished after it was picked rejects its read.
+        const gone = {
+            name: "backup.json",
+            text: () => Promise.reject(new DOMException("", "NotReadableError")),
+        };
+
+        fireEvent.change(fileInput(container), { target: { files: [gone] } });
+
+        expect((await screen.findByRole("alert")).textContent).toBe(
+            m.progress_backup_error_unreadable(),
+        );
+        expect(store.get("klimpi:mastery:scale-c-major")).toBe('{"bestScore":91}');
+    });
+
     it("ignores a slower earlier pick once a newer file has landed", async () => {
         const { container } = renderWithServices(<ProgressBackup />, {
             store: memoryStore(device),

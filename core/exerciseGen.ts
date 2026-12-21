@@ -7,6 +7,7 @@
 // links, and mastery keep working; the canonical form (1 octave, right hand, root
 // position) keeps its plain id (scale-c-major) for backward compatibility.
 
+import { known, lookup } from "./lookup";
 import { midiOf as noteMidiOf } from "./notes";
 import { LETTERS, alterFor, spellMidi } from "./notes";
 
@@ -443,7 +444,7 @@ function isMinorType(type: ExerciseType): boolean {
 }
 
 function context(type: ExerciseType, key: string): { tonic: string; fifths: number } {
-    const [tonic, fifths] = (isMinorType(type) ? MINOR_KEYS : MAJOR_KEYS)[key] ?? ["C", 0];
+    const [tonic, fifths] = lookup(isMinorType(type) ? MINOR_KEYS : MAJOR_KEYS, key, ["C", 0]);
     return { tonic, fifths };
 }
 
@@ -661,7 +662,7 @@ export function parseExerciseId(id: string): ExerciseConfig | null {
         return k === kind && m === mode;
     });
     if (!type) return null;
-    if (!(isMinorType(type) ? MINOR_KEYS : MAJOR_KEYS)[key]) {
+    if (!known(isMinorType(type) ? MINOR_KEYS : MAJOR_KEYS, key)) {
         return null;
     }
     let octaves: 1 | 2 = 1;

@@ -11,6 +11,7 @@ const meta: Meta<typeof ComposeExportBar> = {
         empty: true,
         noteCount: 0,
         copied: false,
+        tooLong: false,
         onShare: () => {},
         onDownloadMidi: () => {},
         onDownloadMusicXml: () => {},

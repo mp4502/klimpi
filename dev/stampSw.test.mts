@@ -10,6 +10,7 @@ import {
     offlineCopy,
     offlineList,
     shellAssets,
+    shippedFiles,
     stampOfflinePage,
     stampServiceWorker,
     writeOfflineLists,
@@ -32,6 +33,32 @@ function fakeBuild(): string {
     writeFileSync(`${out}/offline.html`, readFileSync("public/offline.html", "utf8"));
     return out;
 }
+
+describe("what the worker carries over", () => {
+    it("lists every hashed asset and every score the build ships, and nothing else", () => {
+        const out = fakeBuild();
+        mkdirSync(`${out}/songs/cc0-1.0`, { recursive: true });
+        writeFileSync(`${out}/songs/cc0-1.0/rnw1oGpAm7rm.mxl`, "");
+        writeFileSync(`${out}/songs/manifest.json`, "{}");
+        mkdirSync(`${out}/exercises/studies`, { recursive: true });
+        writeFileSync(`${out}/exercises/studies/abc.mxl`, "");
+        expect(shippedFiles(out)).toEqual([
+            "/assets/entry.client-abc123.js",
+            "/assets/root-def456.css",
+            "/exercises/studies/abc.mxl",
+            "/songs/cc0-1.0/rnw1oGpAm7rm.mxl",
+        ]);
+    });
+
+    it("is written where the worker fetches it at install", () => {
+        const out = fakeBuild();
+        const { shipped } = stampServiceWorker(out);
+        expect(readFileSync(`${out}/sw.js`, "utf8")).toContain(`"/offline/shipped.json"`);
+        const written = JSON.parse(readFileSync(`${out}/offline/shipped.json`, "utf8"));
+        expect(written).toEqual(shippedFiles(out));
+        expect(shipped).toBe(written.length);
+    });
+});
 
 describe("the offline page's copy", () => {
     it("is read for every language the app ships", () => {

@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EAR_SESSION_ROUNDS } from "../../../core/earCatalog";
 import type { Mastery } from "../../../core/mastery";
 import { fakeAudioEngine } from "../../adapters/fakeAudioEngine";
+import { memoryStore } from "../../adapters/memoryStore";
 import type { GradedMastery } from "../../lib/gradeProgress";
 
 import { m } from "../../paraglide/messages.js";
@@ -112,6 +113,29 @@ describe("ReviewSession", () => {
 
         expect(services.mastery.load("a")?.backlog).toBe(true);
         expect(await screen.findByText("Piece 2 of 2")).toBeTruthy();
+    });
+
+    it("keeps a piece in the review when the device refuses to shelve it", async () => {
+        masteryMock.mockResolvedValue(queueOf("a"));
+        const { services } = renderWithServices(
+            <MemoryRouter>
+                <ReviewSession />
+            </MemoryRouter>,
+            { audio: fakeAudioEngine(), store: { ...memoryStore(), set: () => false } },
+        );
+
+        await screen.findByText("Piece 1 of 1");
+        fireEvent.click(screen.getByText(m.review_shelve()));
+
+        // Nothing was shelved, so the piece stays on screen and says why, rather than
+        // being counted into a summary that claims otherwise.
+        expect(screen.getByText(m.review_shelve_failed())).toBeTruthy();
+        expect(screen.getByText("Piece 1 of 1")).toBeTruthy();
+        expect(services.mastery.load("a")?.backlog ?? false).toBe(false);
+        fireEvent.click(screen.getByText("Skip"));
+        expect(
+            await screen.findByText(m.review_complete_summary({ refreshed: 0, shelved: 0 })),
+        ).toBeTruthy();
     });
 
     it("drives an ear drill for a due ear item, not a score", async () => {

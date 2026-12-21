@@ -36,17 +36,19 @@ export const LATEST_RELEASES: Release[] = [
         ],
     },
     {
-        date: "2026-12-16",
+        date: "2026-12-18",
         label: null,
         entries: [
             {
-                body: "**Loop practice counts.** Choose At your own pace and turn on Loop under How\nyou play. Each pass adds your notes and playing time to Stats. Stop partway\nthrough a pass and the part you played counts too. A loop earns no grade.",
-                zh: "**练习计数**　在「你的弹法」里选「按你自己的速度」，打开「循环」。每轮都会记录音符数和弹奏时长，中途停下也会计入已弹的部分。时长按分钟显示。\n\n打开[音阶练习](/play/scale-c-major?loop=1-1)，点「练习」，从中央 C 开始弹 do、re、mi，再点「练习」停止。[统计](/stats)里的「已弹奏音符」应增加 3 个。",
+                body: "**When your device is too full to save, Klimpi says so.** Shelving a piece in a\nreview, finishing an ear drill and tuning the microphone used to report success even\nwhen the browser kept nothing. They now tell you it wasn't saved, and a shelved piece\nstays in your review until it really is. A backup file that can no longer be read\nwhen you restore it now says so too, instead of nothing happening.",
                 twip: true,
             },
             {
-                body: "**See the keys you play on the staff.** Under How you play, turn on Compare\nwith the score. Green notes show what you play, including wrong keys.\nAt your own pace, the background is green for a clean note or chord\nand amber for a mistake. An extra note disappears when you release\nthe key. The amber background stays after you correct the mistake.",
-                zh: "**琴键对照与背景框**　打开[和弦练习](/play/chords-c-major)，在「你的弹法」里选「按你自己的速度」，开启「五线谱对照」，再点「练习」。屏幕琴键会收起，触屏弹奏可点「显示琴键」。\n\n**绿色音符**显示你弹的音，包括错音。**背景框**区分对错。按住中央 C 和右边的 B，两个音符都会变绿。C 带绿色背景框，B 带琥珀色框。继续按住这两个键，再弹 E、G，四个音符都会变绿。松开 B，错音就消失，谱上的和弦保留琥珀色框。重新开始，直接弹对 C、E、G 就会留下绿框。\n\n若开关变灰，请先关闭「视奏这首曲子」和「隐藏音符」。",
+                body: "**The privacy policy names the language cookie.** It said Klimpi sets no cookies, but\nthe language you pick is kept in one, and your browser sends it along so the start\npage opens in that language. The policy now says what the cookie holds, how long it\nlasts and where it goes.",
+                twip: true,
+            },
+            {
+                body: '**The fermata example finishes before you can play it again.** In the glossary, the\nplay buttons came back while the held note was still ringing, so pressing "Hear it\nplain" straight away laid the plain version over the pause you were meant to compare\nit with. The buttons now wait until the held note has stopped.',
                 twip: true,
             },
         ],

@@ -66,12 +66,16 @@ function cleanTempo(value: unknown): number | undefined {
         : undefined;
 }
 
+// The longest per-step note a save keeps. Exported for the same reason as the tempo
+// band: the builder's note field stops here rather than accepting text the save cuts.
+export const MAX_NOTE_LENGTH = 200;
+
 function cleanNote(value: unknown): string | undefined {
     if (typeof value !== "string") {
         return undefined;
     }
     const trimmed = value.trim();
-    return trimmed.length > 0 ? trimmed.slice(0, 200) : undefined;
+    return trimmed.length > 0 ? trimmed.slice(0, MAX_NOTE_LENGTH) : undefined;
 }
 
 // A description carries real instructions — several sentences, line breaks — so

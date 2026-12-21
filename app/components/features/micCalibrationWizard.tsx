@@ -55,6 +55,8 @@ export function MicCalibrationWizard() {
     const [open, setOpen] = useState(false);
     const [state, setState] = useState(() => beginCalibration(TARGET_NOTE));
     const [saved, setSaved] = useState(false);
+    // The calibration write's verdict, so the done panel says "saved" only when it is.
+    const [kept, setKept] = useState(false);
 
     // Every heard frame folds into the current step; a functional update keeps it
     // correct however fast the frames arrive.
@@ -107,7 +109,7 @@ export function MicCalibrationWizard() {
     // At the end, derive and persist the calibration once, then release the mic.
     useEffect(() => {
         if (open && state.step === "done" && !saved) {
-            update({ micCalibration: deriveCalibration(state) });
+            setKept(update({ micCalibration: deriveCalibration(state) }));
             stopMic();
             setSaved(true);
         }
@@ -145,7 +147,9 @@ export function MicCalibrationWizard() {
             ) : done ? (
                 <div className="space-y-3 text-center">
                     <p className="text-lg font-semibold text-ink">{m.mic_calibrate_done()}</p>
-                    <p className="text-sm text-muted">{m.mic_calibrate_saved()}</p>
+                    <p className="text-sm text-muted">
+                        {kept ? m.mic_calibrate_saved() : m.mic_calibrate_not_saved()}
+                    </p>
                     <Button variant="primary" onClick={close}>
                         {m.mic_calibrate_finish()}
                     </Button>

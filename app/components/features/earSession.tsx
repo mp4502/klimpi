@@ -95,6 +95,9 @@ export function EarSession({
     // double-invoked effect) where a piece of state would let it fire twice and
     // double-advance the review schedule.
     const recorded = useRef(false);
+    // The finished run's write verdict: the closing line promises the round counts
+    // toward the grades only when the device kept it.
+    const [kept, setKept] = useState(true);
 
     const score = useMemo(() => scoreRounds(rounds), [rounds]);
     const done = rounds.length >= EAR_SESSION_ROUNDS;
@@ -166,7 +169,7 @@ export function EarSession({
         const runScore = Math.round(scoreRounds(rounds).accuracy * 100);
         const threshold = letterMin(prefs.load().masteryThreshold);
         const now = Date.now();
-        mastery.save(item.id, applyRun(mastery.load(item.id), runScore, threshold, now));
+        setKept(mastery.save(item.id, applyRun(mastery.load(item.id), runScore, threshold, now)));
         // The run that learns the last ear item earns the ear badge, and keeps it.
         keepBadgeMarks(services, now);
         onComplete?.(item.id);
@@ -225,7 +228,9 @@ export function EarSession({
 
             <p aria-live="polite" className="text-center text-sm font-medium text-ink">
                 {done
-                    ? m.ear_session_recorded()
+                    ? kept
+                        ? m.ear_session_recorded()
+                        : m.ear_session_not_recorded()
                     : settled
                       ? wasCorrect
                           ? m.ear_verdict_right()

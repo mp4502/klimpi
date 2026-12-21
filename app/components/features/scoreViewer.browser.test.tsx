@@ -1633,6 +1633,51 @@ describe("ScoreViewer", () => {
             expect(ghosts.load("t")).toEqual(ghost);
         });
 
+        it("stops the run a Restart abandons before studying the piece again", async () => {
+            // Restart mid-run starts a fresh cold read, and its study countdown stands
+            // between the press and the new run. The run it replaced must be gone by then:
+            // keys pressed while the piece is studied are not part of any run, and the
+            // run that follows the countdown is the one graded.
+            vi.spyOn(Element.prototype, "requestFullscreen").mockResolvedValue(undefined);
+            const onRunComplete = vi.fn();
+            mount(fourCs(), { beatsPerBar: 4, onRunComplete });
+            await awaitReady();
+            reveal(m.run_group_practice_title);
+            fireEvent.click(screen.getByRole("switch", { name: m.sight_read() }));
+            choose(m.sight_read_study, m.sight_read_study_seconds({ seconds: 5 }));
+            fireEvent.click(await awaitReady());
+            await screen.findByText(/Reading it through/);
+            await waitFor(() => expect(screen.queryByText(/Reading it through/)).toBeNull(), {
+                timeout: 15000,
+            });
+            const key = screen.getByLabelText("C 5");
+            const press = () => {
+                fireEvent.pointerDown(key);
+                fireEvent.pointerUp(key);
+            };
+            press();
+
+            fireEvent.click(screen.getByRole("button", { name: "Restart" }));
+            await screen.findByText(/Reading it through/);
+            // The three notes the abandoned run still lacked, played during the study.
+            press();
+            press();
+            press();
+            await settle();
+            expect(onRunComplete).not.toHaveBeenCalled();
+
+            await waitFor(() => expect(screen.queryByText(/Reading it through/)).toBeNull(), {
+                timeout: 15000,
+            });
+            for (let i = 0; i < 4; i++) {
+                press();
+            }
+            await screen.findAllByText("Accuracy", undefined, { timeout: 30000 });
+            await settle();
+            expect(onRunComplete).toHaveBeenCalledTimes(1);
+            expect(createGhostStore(browserStore).load("t")?.length).toBe(4);
+        });
+
         it("gives the piece back when the countdown is abandoned", async () => {
             await armSightRead();
             vi.spyOn(Element.prototype, "requestFullscreen").mockResolvedValue(undefined);

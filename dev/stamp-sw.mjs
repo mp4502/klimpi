@@ -17,6 +17,7 @@
 
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { sep } from "node:path";
 
 const OUT = "build/client";
 const HASH_PLACEHOLDER = "__BUILD_HASH__";
@@ -55,6 +56,30 @@ export function shellAssets(out = OUT) {
         }
     }
     return [...urls].sort();
+}
+
+// Every hashed asset and every score the build ships, which is what the worker carries
+// over from the previous build's cache on activate: an entry missing here is left behind
+// with the old cache, so a device holds one build's files rather than every build's it
+// has seen. Read off the tree rather than the route manifests because a merged deploy
+// holds every language's chunks, and a chunk the player's language loads is one this
+// build ships whichever manifest names it.
+export function shippedFiles(out = OUT) {
+    const urls = [];
+    for (const name of readdirSync(`${out}/assets`, { recursive: true })) {
+        urls.push(`/assets/${name.split(sep).join("/")}`);
+    }
+    for (const dir of ["songs", "exercises"]) {
+        if (!existsSync(`${out}/${dir}`)) {
+            continue;
+        }
+        for (const name of readdirSync(`${out}/${dir}`, { recursive: true })) {
+            if (name.endsWith(".mxl")) {
+                urls.push(`/${dir}/${name.split(sep).join("/")}`);
+            }
+        }
+    }
+    return urls.sort();
 }
 
 // The offline page's copy for every language: { en: { title, body, retry, home }, … }.
@@ -182,13 +207,16 @@ function stampInto(path, replacements) {
 export function stampServiceWorker(out = OUT) {
     const hash = buildHash(out);
     const precache = shellAssets(out);
+    const shipped = shippedFiles(out);
+    mkdirSync(`${out}/offline`, { recursive: true });
+    writeFileSync(`${out}/offline/shipped.json`, `${JSON.stringify(shipped)}\n`);
     // Joined by an escaped newline so the value stays a single valid JS string literal; the
     // SW splits it back on "\n" at runtime.
     stampInto(`${out}/sw.js`, {
         [HASH_PLACEHOLDER]: hash,
         [PRECACHE_PLACEHOLDER]: precache.join("\\n"),
     });
-    return { hash, precache };
+    return { hash, precache, shipped: shipped.length };
 }
 
 export function stampOfflinePage(locales, out = OUT, messagesDir = "messages") {
@@ -203,7 +231,7 @@ export function stampOfflinePage(locales, out = OUT, messagesDir = "messages") {
 // Guarded so the module can be imported by its test without writing anything.
 if (process.argv[1]?.endsWith("stamp-sw.mjs")) {
     const { locales } = JSON.parse(readFileSync("project.inlang/settings.json", "utf8"));
-    const { hash, precache } = stampServiceWorker();
+    const { hash, precache, shipped } = stampServiceWorker();
     const copy = stampOfflinePage(locales);
     const lists = writeOfflineLists(locales);
     const sizes = Object.values(lists);
@@ -212,7 +240,7 @@ if (process.argv[1]?.endsWith("stamp-sw.mjs")) {
             ? "no language's pages to keep"
             : `keep-offline lists for ${sizes.length} languages of ${Math.min(...sizes)}–${Math.max(...sizes)} URLs`;
     console.log(
-        `Stamped service worker cache: klimpi-build-${hash} (${precache.length} shell assets); ` +
+        `Stamped service worker cache: klimpi-build-${hash} (${precache.length} shell assets, ${shipped} files to carry over); ` +
             `offline page in ${Object.keys(copy).length} languages; ${kept}`,
     );
 }

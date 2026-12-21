@@ -11,6 +11,7 @@ import { spokenNoteIn } from "../../../core/noteNaming";
 import { localNaming } from "../../lib/noteNames";
 import { noteWords } from "../ui/noteWords";
 import { fakeAudioEngine } from "../../adapters/fakeAudioEngine";
+import { memoryStore } from "../../adapters/memoryStore";
 import type { AppServices } from "../../contexts/services";
 import { m } from "../../paraglide/messages.js";
 import { renderWithServices } from "../../testing/renderWithServices";
@@ -155,6 +156,14 @@ describe("EarSession", () => {
         playSession(m.theory_interval_unison());
         const earSaves = save.mock.calls.filter(([id]) => id === "ear-intervals-0");
         expect(earSaves).toHaveLength(1);
+    });
+
+    it("says the run was not kept when the device refuses the write", () => {
+        mount({}, { store: { ...memoryStore(), set: () => false } });
+        playSession("Unison");
+        // A round counts toward the grades only if it landed.
+        expect(screen.queryByText(m.ear_session_recorded())).toBeNull();
+        expect(screen.getByText(m.ear_session_not_recorded())).toBeTruthy();
     });
 
     it("calls onComplete with the item id when a run finishes", () => {

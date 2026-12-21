@@ -37,6 +37,8 @@ export function ReviewSession() {
     // does moving on count it as refreshed, so the summary tells the truth and a
     // skipped item stays due rather than being silently marked done.
     const [playedCurrent, setPlayedCurrent] = useState(false);
+    // Whether the device refused to shelve the item on screen.
+    const [shelveRefused, setShelveRefused] = useState(false);
 
     useAsyncEffect(
         (alive) => {
@@ -106,6 +108,7 @@ export function ReviewSession() {
 
     const advance = () => {
         setPlayedCurrent(false);
+        setShelveRefused(false);
         setIndex((i) => i + 1);
     };
     const next = () => {
@@ -117,11 +120,18 @@ export function ReviewSession() {
         advance();
     };
     const shelve = () => {
-        if (current) {
-            services.mastery.save(
-                current.id,
-                setBacklog(services.mastery.load(current.id), true, Date.now()),
-            );
+        if (!current) {
+            return;
+        }
+        const landed = services.mastery.save(
+            current.id,
+            setBacklog(services.mastery.load(current.id), true, Date.now()),
+        );
+        // A refused write leaves the item due, so it stays on screen with the reason
+        // rather than being counted into a summary that claims it was shelved.
+        if (!landed) {
+            setShelveRefused(true);
+            return;
         }
         setShelved((n) => n + 1);
         advance();
@@ -191,6 +201,11 @@ export function ReviewSession() {
                     {m.review_end()}
                 </Link>
             </div>
+            {shelveRefused && (
+                <p role="status" className="text-sm text-muted">
+                    {m.review_shelve_failed()}
+                </p>
+            )}
         </main>
     );
 }

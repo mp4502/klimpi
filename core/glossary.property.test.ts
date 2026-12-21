@@ -130,10 +130,10 @@ describe("hearing a mark", () => {
                 const seconds = snippetSeconds(entry.shown, tempo);
 
                 expect(seconds).toBeGreaterThan(0);
-                // The surface waits this long before letting go of the keys, so a
-                // phrase that ran past it would be cut off mid-note.
+                // The play buttons rest this long, so a note still ringing past it
+                // would have the next reading laid over it.
                 for (const strike of strikes) {
-                    expect(strike.delay).toBeLessThan(seconds + 1e-9);
+                    expect(strike.delay + strike.duration).toBeLessThan(seconds + 1e-9);
                 }
             }),
         );

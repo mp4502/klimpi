@@ -49,7 +49,17 @@ export function ProgressBackup() {
         // Read first, then check the pick is still the latest, then import: the guard
         // has to stand between the slow read and the write, or a slower earlier pick
         // still replaces the whole device store after a later one was chosen.
-        const text = await file.text();
+        let text: string;
+        try {
+            text = await file.text();
+        } catch {
+            // A file changed or removed after it was picked (common with cloud drives)
+            // rejects its read; nothing was written, so it is simply unreadable.
+            if (mine === readSeq.current) {
+                setError(m.progress_backup_error_unreadable());
+            }
+            return;
+        }
         if (mine !== readSeq.current) {
             return;
         }

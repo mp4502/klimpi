@@ -544,10 +544,15 @@ function performOnce(snippet: Snippet, tempo: number): GlossaryStrike[] {
 }
 
 // How long the whole phrase takes, so a player can be shown as busy for exactly as
-// long as it sounds.
+// long as it sounds: the written length, or longer where a note rings past it — a
+// fermata's held note outlasts the bar it is written in.
 export function snippetSeconds(snippet: Snippet, tempo = GLOSSARY_TEMPO): number {
     const quarters = phraseQuarters(snippet) * (snippet.repeat ? 2 : 1);
-    return quarters * (60 / tempo);
+    const written = quarters * (60 / tempo);
+    return performSnippet(snippet, tempo).reduce(
+        (latest, strike) => Math.max(latest, strike.delay + strike.duration),
+        written,
+    );
 }
 
 export function entriesIn(category: GlossaryCategory): GlossaryEntry[] {

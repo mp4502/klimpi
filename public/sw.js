@@ -7,11 +7,13 @@
 //   - hashed build assets under /assets/: cache-first. Their filenames carry a
 //     content hash, so a cached copy can never be stale — a changed file is a
 //     changed URL.
-//   - every other same-origin GET (manifest, icons, og image):
+//   - every other same-origin GET (manifest, icons, og image, scores):
 //     stale-while-revalidate. The cached copy is served immediately, while a
 //     background fetch refreshes it for the next visit. Cache-first here would
 //     freeze these un-hashed files at their first-seen version forever, so a
-//     new icon or manifest would never reach returning visitors.
+//     new icon or manifest would never reach returning visitors. Scores (.mxl) are
+//     among them: a score is named by a fingerprint of its notes, not of its bytes,
+//     and a repair rewrites the file under the same name.
 //
 // The cache name carries a build hash stamped in at build time (dev/stamp-sw.mjs),
 // so every deploy yields a new cache that the activate handler swaps to, evicting
@@ -48,6 +50,11 @@ const OFFLINE_PAGE = "/offline.html";
 // shell HTML would white-screen on the next offline open. Unstamped this is the empty list.
 const PRECACHE = "__PRECACHE__".split("\n").filter((url) => url.startsWith("/"));
 
+// Every hashed asset and every score this build ships, written at deploy (dev/stamp-sw.mjs)
+// and fetched at install into the build's own cache, where activate reads it to decide
+// what to carry over from the previous build.
+const SHIPPED = "/offline/shipped.json";
+
 self.addEventListener("install", (event) => {
     // Add each entry rather than addAll: addAll is atomic and one stray 404 would abort the
     // whole install, so a single missing asset can't block the SW updating.
@@ -56,7 +63,7 @@ self.addEventListener("install", (event) => {
             .open(CACHE)
             .then((cache) =>
                 Promise.allSettled(
-                    ["/", SPA_FALLBACK, OFFLINE_PAGE, ...PRECACHE].map((url) => cache.add(url)),
+                    ["/", SPA_FALLBACK, OFFLINE_PAGE, SHIPPED, ...PRECACHE].map((url) => cache.add(url)),
                 ),
             ),
     );
@@ -109,9 +116,10 @@ self.addEventListener("activate", (event) => {
     event.waitUntil(
         (async () => {
             const current = await caches.open(CACHE);
+            const shipped = await shippedBy(current);
             for (const key of await caches.keys()) {
                 if (key !== CACHE && isBuildCache(key)) {
-                    await carryOver(await caches.open(key), current);
+                    await carryOver(await caches.open(key), current, shipped);
                     await caches.delete(key);
                 }
             }
@@ -120,14 +128,27 @@ self.addEventListener("activate", (event) => {
     );
 });
 
-// Hashed assets the previous build also shipped move into the new cache instead of being
-// fetched again. Their names carry a content hash, so a URL both builds know is the same
-// bytes; a chunk the new build dropped is never requested and costs nothing but space
-// until the next activate. Without this, every deploy emptied the cache and a device
-// keeping the whole app offline downloaded all of it again, unchanged chunks included.
-async function carryOver(previous, current) {
+// The paths this build ships, from the list install stored; empty when install could not
+// fetch it, so nothing is carried and what a page needs is fetched again on demand.
+async function shippedBy(cache) {
+    try {
+        const list = await cache.match(SHIPPED);
+        return new Set(list ? await list.json() : []);
+    } catch {
+        return new Set();
+    }
+}
+
+// What the previous build held and this one still ships moves into the new cache instead
+// of being fetched again. Without this, every deploy emptied the cache and a device keeping
+// the whole app offline downloaded all of it again, unchanged chunks included, and lost
+// every piece it had kept. A hashed asset at a URL both builds ship is the same bytes; a
+// score may have been rewritten, but stale-while-revalidate refreshes it on its next open.
+// Anything the new build dropped stays behind and goes with the old cache, so the cache
+// holds no more than one build's files however many deploys a device has seen.
+async function carryOver(previous, current, shipped) {
     for (const request of await previous.keys()) {
-        if (!isImmutable(new URL(request.url))) {
+        if (!shipped.has(new URL(request.url).pathname)) {
             continue;
         }
         const held = await previous.match(request);
@@ -174,9 +195,9 @@ function navigable(response) {
 }
 
 function isImmutable(url) {
-    // Hashed build chunks carry a content hash; song files (.mxl) are named by their
-    // content CID. Neither can change at a given URL, so a cached copy never stales.
-    return url.pathname.startsWith("/assets/") || url.pathname.endsWith(".mxl");
+    // Hashed build chunks carry a content hash, so a changed file is a changed URL and a
+    // cached copy never stales.
+    return url.pathname.startsWith("/assets/");
 }
 
 self.addEventListener("fetch", (event) => {

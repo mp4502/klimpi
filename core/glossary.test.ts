@@ -177,6 +177,17 @@ describe("the glossary catalogue", () => {
         expect(entryById("nope")).toBeNull();
     });
 
+    it("lasts until a fermata's held note has stopped ringing", () => {
+        // The fermata is held past the bar's written length; freeing the buttons at the
+        // written length would let "hear plain" sound over the note still being held.
+        const fermata = entryById("fermata");
+        expect(fermata).not.toBeNull();
+        const shown = (fermata as NonNullable<typeof fermata>).shown;
+        const ends = performSnippet(shown).map((strike) => strike.delay + strike.duration);
+
+        expect(snippetSeconds(shown)).toBeGreaterThanOrEqual(Math.max(...ends));
+    });
+
     it("measures a phrase by its written length, rests included", () => {
         expect(
             snippetSeconds(

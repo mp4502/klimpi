@@ -81,6 +81,10 @@ export function useSightRead(saved: AidPrefs): SightRead {
         if (!on || studySeconds <= 0) {
             return Promise.resolve();
         }
+        // A countdown already running is replaced, not joined: only the newest handle is
+        // ever cancelled, so the one it replaces has to go here or it ticks on for good.
+        // Its promise is left unresolved, as a cancelled countdown's always is.
+        stopTicking();
         const mine = ++runRef.current;
         const startedAt = scheduler.now();
         setCountdown(studySeconds);

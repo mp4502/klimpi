@@ -2041,7 +2041,9 @@ It names the hosting and storage providers now rather than Cloudflare, Inc.
 `.github/workflows/api.yml` runs on `workflow_dispatch` and carries its
 push-on-`main` trigger commented out directly above, ready to be uncommented. A
 push-triggered job that cannot authenticate turns `main` red on every unrelated commit,
-which is how a repository learns to ignore a red `main`.
+which is how a repository learns to ignore a red `main`. A manual run deploys the
+production Worker only from `main`; started from any other branch the job is skipped, so a
+branch nobody reviewed cannot reach production. Preview may come from any branch.
 
 ## Rollout
 

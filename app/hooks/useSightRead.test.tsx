@@ -150,6 +150,23 @@ describe("useSightRead", () => {
 
         expect(scheduler.pending().timers).toBe(0);
     });
+
+    it("keeps one timer when a countdown is started over a running one", async () => {
+        // Restart pressed twice while the score is being studied calls study() again
+        // before the first count ends. Only the newest handle is ever cancelled, so the
+        // first must go when the second replaces it.
+        const { read, scheduler, view } = mount();
+        act(() => read().setOn(true));
+        await act(async () => {
+            read().study();
+            read().study();
+        });
+        expect(scheduler.pending().timers).toBe(1);
+
+        view.unmount();
+
+        expect(scheduler.pending().timers).toBe(0);
+    });
 });
 
 describe("what a sight-read takes away", () => {

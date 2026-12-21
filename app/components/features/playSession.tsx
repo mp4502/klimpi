@@ -1277,6 +1277,12 @@ function usePlaySessionValue({
         enterPlayFullscreen();
         listenPlayback.stop();
         clearSelfPacedResult();
+        // A Restart mid-run replaces a run that is still matching. Off sight-read the new
+        // run takes over at once below, but a sight-read starts it only after the study
+        // countdown, and a run left matching through that gap would take the keys pressed
+        // while studying, finish on them, and spend the grade and the take on itself. The
+        // cursor has been read for the resume point already, so stopping here loses nothing.
+        stopSelfPaced();
         recorder.begin({
             tempo,
             partial,

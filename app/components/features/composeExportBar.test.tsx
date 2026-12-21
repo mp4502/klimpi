@@ -4,6 +4,7 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { m } from "../../paraglide/messages.js";
 import { ComposeExportBar } from "./composeExportBar";
 
 const noop = () => {};
@@ -14,6 +15,7 @@ const mount = (overrides: Partial<Parameters<typeof ComposeExportBar>[0]> = {}) 
             empty={false}
             noteCount={2}
             copied={false}
+            tooLong={false}
             onShare={noop}
             onDownloadMidi={noop}
             onDownloadMusicXml={noop}
@@ -67,6 +69,14 @@ describe("ComposeExportBar", () => {
         fireEvent.change(input, { target: { files: [file] } });
         expect(onOpenFile).toHaveBeenCalledWith(file);
         expect(input.value).toBe("");
+    });
+
+    it("says when the take is too long for a share link", () => {
+        mount();
+        expect(screen.queryByText(m.compose_share_too_long())).toBeNull();
+        cleanup();
+        mount({ tooLong: true });
+        expect(screen.getByText(m.compose_share_too_long())).toBeTruthy();
     });
 
     it("surfaces an upload error", () => {
