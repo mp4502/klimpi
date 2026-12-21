@@ -14,6 +14,7 @@ import {
 } from "react";
 import { beamsVisible } from "../../../core/beams";
 import type { PlayOptions } from "../../../core/playOptions";
+import { type PracticeSuggestion, suggestPractice } from "../../../core/practiceSuggestion";
 import { gradedTally } from "../../../core/matcher";
 import { runSettled, settleFinishedRun } from "../../../core/runEnd";
 import { tempoScale } from "../../../core/runOutcome";
@@ -386,6 +387,7 @@ function usePlaySessionValue({
     // it (per-note strip, share grid, tempo curve) plus the save verdict — owned as one
     // unit that records, marks and clears together. Seeded when a saved daily re-opens.
     const runResult = useRunResult(seededResult);
+    const [suggestion, setSuggestion] = useState<PracticeSuggestion | null>(null);
     const loopPractice = useLoopPractice(services, runResult.markProgress);
     // An earned moment (first S, grade-up, flawless run) is published to the app-wide
     // channel once the run's mastery is folded in, for the shell banner to celebrate. At
@@ -421,6 +423,7 @@ function usePlaySessionValue({
         scrollFollow,
         onReload: () => {
             clearFeedback();
+            setSuggestion(null);
             listenPlayback.stop();
             keepUp.stop();
             stopSelfPaced();
@@ -494,7 +497,10 @@ function usePlaySessionValue({
     }, [played.clear, timing]);
     // A different hand or clock starts a different exercise on the same SVG.
     // biome-ignore lint/correctness/useExhaustiveDependencies: hand and pace identify the exercise.
-    useEffect(clearFeedback, [activeHand, enforceTempo, clearFeedback]);
+    useEffect(() => {
+        clearFeedback();
+        setSuggestion(null);
+    }, [activeHand, enforceTempo, clearFeedback]);
 
     // Frame the on-screen keyboard around the notes THIS piece uses, so a narrow
     // tune shows a short keyboard instead of a fixed two octaves. Recomputed only
@@ -978,7 +984,20 @@ function usePlaySessionValue({
         services,
         playNote: synth.playNote,
         publishMilestone,
-        recordResult: runResult.record,
+        recordResult: (outcome) => {
+            runResult.record(outcome);
+            // Only the just-finished exercise supplies a reliable bar map.
+            // A daily, assessment or sight-read has its own completion flow.
+            setSuggestion(
+                assessment || daily !== undefined || sightRead.on || loop.on || enforceTempo
+                    ? null
+                    : suggestPractice(
+                          outcome.notes,
+                          outcome.tempoCurve?.hotspots ?? [],
+                          measureCount,
+                      ),
+            );
+        },
         reportProgressSaved: runResult.markProgress,
         bumpTempo,
         adoptOwnRun: ghostRace.adoptOwnRun,
@@ -1176,6 +1195,7 @@ function usePlaySessionValue({
     // never rewrites the capture the prompt would save).
     const clearSelfPacedResult = () => {
         runResult.clear();
+        setSuggestion(null);
         dismissMilestone();
     };
 
@@ -1230,7 +1250,11 @@ function usePlaySessionValue({
         takesList.remove(takeId);
     };
 
-    const practice = (resume = true) => {
+    const practice = (resume = true, suggestedRange?: { from: number; to: number }) => {
+        // A result button starts the loop in the same gesture that selects
+        // it. The panel state will be committed on the next render. All
+        // parts of this run must already agree on the new range.
+        const section = suggestedRange ?? (loop.on ? { from: loop.from, to: loop.to } : null);
         const isMine = startPress.press();
         loopPractice.stop();
         // A completed run whose auto-take-save is still pending — the player pressed Practice
@@ -1285,7 +1309,7 @@ function usePlaySessionValue({
         // Same for the read-ahead drill, which walks the cursor the same way.
         vanishing.arm();
         // Arm the ghost race post-render, so its marker moves along the freshly drawn notes.
-        ghostRace.arm({ partial, loop: loop.on, ephemeral, raceGhost, hand: activeHand });
+        ghostRace.arm({ partial, loop: section !== null, ephemeral, raceGhost, hand: activeHand });
         // Read both hands off the freshly drawn score so the duet can sound the one
         // you're not practising (inert unless the duet is on).
         accompaniment.prime();
@@ -1302,10 +1326,10 @@ function usePlaySessionValue({
             // same range Listen laps, instead of running the whole piece once.
             // One piano for the whole run, whatever arrives while it plays.
             synth.commitVoice();
-            loopPractice.begin({ looped: loop.on, pieceId: ephemeral ? undefined : id });
+            loopPractice.begin({ looped: section !== null, pieceId: ephemeral ? undefined : id });
             matcher.start(
                 from,
-                loop.on ? { from: loop.from, to: loop.to } : null,
+                section,
                 // Which PASS to resume on. A printed onset names two places on a repeated
                 // piece; the cursor position it was read at names one, so a handoff from
                 // Listen mid-repeat carries on over the pass that was playing.
@@ -1325,6 +1349,22 @@ function usePlaySessionValue({
         }
         begin();
     };
+
+    const suggestedPractice =
+        suggestion && ready && !running && !enforceTempo && !loop.on && !sightRead.on
+            ? {
+                  ...suggestion,
+                  start: () => {
+                      // Keep the current full score visible. Reviving an old
+                      // focused loop here would reload it and cancel this start.
+                      setFocusLoop(false);
+                      loop.toggle(true);
+                      loop.setFrom(suggestion.from);
+                      loop.setTo(suggestion.to);
+                      practice(false, suggestion);
+                  },
+              }
+            : null;
 
     // Which keys the on-screen keyboard lights as "play now". A keep-up run owns the
     // input on its own clock, so the keys follow its current beat (the matcher is
@@ -1592,6 +1632,7 @@ function usePlaySessionValue({
         // MIDI connection.
         connected,
         runResult,
+        suggestedPractice,
         runTempoScale,
         // Saved takes.
         takes: takesList.takes,

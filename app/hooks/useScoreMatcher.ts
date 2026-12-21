@@ -350,6 +350,7 @@ function advanceCursor(osmd: OpenSheetMusicDisplay, hand: Hand): void {
 // run, the wall-clock time it was played, and its notated onset in ms at `tempo`
 // — enough for free practice (ignore timing) or rhythm grading (compare them).
 export type CorrectInfo = {
+    writtenBar: number;
     pitches: number[];
     ordinal: number;
     // The position's index among the WHOLE piece's playable steps (not just this
@@ -764,6 +765,7 @@ export function useScoreMatcher(
                     seekToOrdinal(osmd.cursor, event.step.position);
                 }
                 optionsRef.current.onCorrect?.({
+                    writtenBar: event.step.bar + 1,
                     pitches: event.playedPitches,
                     ordinal: event.ordinal,
                     index: runIndicesRef.current[event.ordinal] ?? 0,

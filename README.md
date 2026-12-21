@@ -123,6 +123,10 @@ and last bar by number. With a loop set, **Show only the looped bars** re-engrav
 own — key and time signature restated, drawn big, with nowhere else for the eye to
 go. On a phone it's the difference between practising four bars and hunting for them.
 
+After a self-paced run, check the grade for a shortcut like **Loop bars 7–8**.
+If mistakes cluster or your pace drops for several notes, one tap starts a loop
+of the hardest bar or pair of neighbouring bars. A single slip won't trigger a suggestion.
+
 At your own pace, each pass through a loop adds the notes you played and your playing
 time to **Stats**. Stop halfway through a pass and that part counts too. A loop earns
 no grade for the piece.

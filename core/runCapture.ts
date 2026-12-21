@@ -80,6 +80,7 @@ function closeHold(capture: RunCapture, pitch: number, atMs: number): void {
 // What the matcher reports for a cleared position — the structural subset of the
 // hook's CorrectInfo the capture needs.
 export type ClearedNote = {
+    writtenBar?: number;
     pitches: number[];
     ordinal: number;
     // Wall-clock when it was played, and its notated onset in ms at the run tempo.
@@ -129,6 +130,7 @@ export function captureCleared(capture: RunCapture, info: ClearedNote): void {
         capture.baseOffsetMs = info.timeMs;
     }
     capture.notes.push({
+        ...(info.writtenBar !== undefined ? { writtenBar: info.writtenBar } : {}),
         targetMs: info.timeMs - capture.baseOffsetMs,
         playedMs: info.timestamp - capture.startedAt,
         wrongBefore: info.wrongBefore,

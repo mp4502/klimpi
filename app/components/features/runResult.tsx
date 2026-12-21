@@ -5,6 +5,7 @@ import { type Grade, isOptionalReading, scoreReadings } from "../../../core/grad
 import { readingExplanation, readingLabel } from "../../lib/scoreReadingLabels";
 import { Fragment } from "react";
 import type { TempoCurve } from "../../../core/runOutcome";
+import type { PracticeSuggestion } from "../../../core/practiceSuggestion";
 import { laggingHand, type RunNote } from "../../../core/shareCard";
 import { m } from "../../paraglide/messages.js";
 import { Disclosure } from "../ui/disclosure";
@@ -30,6 +31,7 @@ export function RunResult({
     runSaved,
     progressSaved,
     onSaveTake,
+    suggestedPractice,
 }: {
     grade: Grade;
     notes: RunNote[];
@@ -44,6 +46,7 @@ export function RunResult({
     // and was earned; it just isn't on the device.
     progressSaved: boolean;
     onSaveTake: () => void;
+    suggestedPractice?: (PracticeSuggestion & { start: () => void }) | null;
 }) {
     // Which hand trailed the other (null on a single-hand run), read at the same tempo
     // scale as the share grid so the readout matches its rows.
@@ -90,6 +93,23 @@ export function RunResult({
                     ))}
                 </dl>
             </FolioRow>
+            {suggestedPractice && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <Button variant="secondary" onClick={suggestedPractice.start}>
+                        {suggestedPractice.from === suggestedPractice.to
+                            ? m.retry_bar({ bar: suggestedPractice.from })
+                            : m.retry_bars({
+                                  from: suggestedPractice.from,
+                                  to: suggestedPractice.to,
+                              })}
+                    </Button>
+                    <p className="text-sm text-muted">
+                        {suggestedPractice.reason === "notes"
+                            ? m.retry_notes_hint()
+                            : m.retry_pace_hint()}
+                    </p>
+                </div>
+            )}
             {/* The numbers are meaningless until somebody says what they measure, and a
                 player who has just finished a run is exactly who wants to know. Folded away
                 because it is read once and then known — the readouts themselves are what

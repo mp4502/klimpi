@@ -38,6 +38,7 @@ export function PlaySurface() {
         matcher,
         replayTake,
         runResult,
+        suggestedPractice,
         runTempoScale,
         saveCurrentTake,
         takes,
@@ -159,6 +160,7 @@ export function PlaySurface() {
                                 runSaved={runResult.saved}
                                 progressSaved={runResult.progressSaved}
                                 onSaveTake={saveCurrentTake}
+                                suggestedPractice={suggestedPractice}
                             />
                             {/* Only for a real piece: a generated phrase is different
                             every time, so there is no "this piece's sections" to hold

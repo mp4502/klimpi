@@ -4,6 +4,14 @@
 - date: 2026-12-21
   entries:
     - body: |-
+        **Go straight back to a tricky bar.** Finish a piece at your own pace.
+        If you missed notes or slowed down several times close together, tap
+        the suggested bars under your grade to practise them on repeat.
+      zh: |-
+        **重练容易卡住的小节**　打开[音阶练习](/play/scale-c-major)，选「按你自己的速度」。在第 2 和第 3 小节各弹错一次再改正，弹完整首曲子。点击成绩下方的「重练第 2–3 小节」，就会从第 2 小节开始，弹完第 3 小节自动回到第 2 小节。
+
+        连续几个音明显变慢时也会推荐重练。偶尔错一个音，练完不会弹出建议。
+    - body: |-
         **See when to lift each finger.** Turn on Hold bars under How you play.
         Release a key when the bar above the note reaches the green band. Orange
         means you lifted early, green on time and blue late. Each note in a

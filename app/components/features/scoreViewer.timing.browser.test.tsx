@@ -282,3 +282,78 @@ describe("key duration on the score", () => {
         expect(hold(74)).toBeNull();
     });
 });
+
+describe("focusing the next practice run", () => {
+    const e = { ...c, pitch: pitch("E") };
+    const piece = buildScore({
+        title: "Nine bars",
+        beatsPerBar: 4,
+        fifths: 0,
+        treble: [c, c, c, c, c, c, d, e, c].flatMap((note) =>
+            [note, note].map((n) => ({ ...n, value: "half" as const })),
+        ),
+    });
+
+    it("starts the recommended bars immediately and loops back instead of grading again", async () => {
+        const { advance, play } = await mount(piece);
+        toggle(m.beat_dots_toggle);
+        toggle(m.hold_bars_toggle);
+        await advance();
+        click(m.action_practice);
+        for (const bar of ["qq", "qq", "qq", "qq", "qq", "qq", "tww", "tee", "qq"]) {
+            for (const letter of bar) {
+                play(letter);
+                if (letter !== "t") {
+                    await advance(1000);
+                }
+            }
+        }
+        const label = m.retry_bars({ from: 7, to: 8 });
+        const retry = await screen.findByRole("button", { name: label });
+        expect(screen.getByText(m.retry_notes_hint())).toBeTruthy();
+        fireEvent.click(retry);
+        await advance();
+        expect(screen.queryByText(label)).toBeNull();
+        expect(document.querySelectorAll("[data-hold]")).toHaveLength(0);
+        play("w");
+        expect(hold(74)).toBe("short");
+        expect(hold(72)).toBeNull();
+        for (const letter of "wee") {
+            play(letter);
+        }
+        play("w");
+        expect(document.querySelectorAll("[data-hold]")).toHaveLength(1);
+        expect(hold(74)).toBe("short");
+        click(m.action_practice);
+        expect(screen.getByLabelText<HTMLInputElement>(m.loop_from()).value).toBe("7");
+        expect(screen.getByLabelText<HTMLInputElement>(m.loop_to()).value).toBe("8");
+        expect(screen.queryByText(label)).toBeNull();
+    });
+
+    it("offers one bar for a sustained slowdown with no wrong keys", async () => {
+        const { advance, play } = await mount(piece);
+        click(m.action_practice);
+        for (const [i, letter] of [...`${"qq".repeat(6)}wweeqq`].entries()) {
+            await advance(i === 12 || i === 13 ? 1800 : 1000);
+            play(letter);
+        }
+        const label = m.retry_bar({ bar: 7 });
+        await screen.findByRole("button", { name: label });
+        expect(screen.getByText(m.retry_pace_hint())).toBeTruthy();
+        expect(screen.queryByText(m.retry_notes_hint())).toBeNull();
+        choose(m.run_pace_label, m.keep_up_toggle);
+        expect(screen.queryByText(label)).toBeNull();
+    });
+
+    it("leaves the result alone when the piece went smoothly", async () => {
+        const { advance, play } = await mount(piece);
+        click(m.action_practice);
+        for (const letter of `${"qq".repeat(6)}wweeqq`) {
+            play(letter);
+            await advance(1000);
+        }
+        await screen.findByText(m.takes_saved());
+        expect(screen.queryByText(m.retry_notes_hint())).toBeNull();
+        expect(screen.queryByText(m.retry_pace_hint())).toBeNull();
+    });
+});

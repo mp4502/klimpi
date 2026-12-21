@@ -24,6 +24,8 @@ import { PRECISE_TOLERANCE, struckGaps, timingDeltas } from "./rhythm";
 // (the ideal), when it was actually played, how many wrong notes preceded it, and the
 // staves it sat on (0 = treble/right, 1 = bass/left) so the run can be scored per hand.
 export type RunNote = {
+    // One-based, when captured from a score. A saved take may have no bar map.
+    writtenBar?: number;
     targetMs: number;
     playedMs: number;
     wrongBefore: number;

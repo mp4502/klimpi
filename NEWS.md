@@ -10,6 +10,10 @@ it's ready. This is what's changed, newest first, in plain terms.
 
 ## 21 December 2026
 
+**Go straight back to a tricky bar.** Finish a piece at your own pace.
+If you missed notes or slowed down several times close together, tap
+the suggested bars under your grade to practise them on repeat.
+
 **See when to lift each finger.** Turn on Hold bars under How you play.
 Release a key when the bar above the note reaches the green band. Orange
 means you lifted early, green on time and blue late. Each note in a

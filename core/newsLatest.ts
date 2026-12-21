@@ -14,6 +14,11 @@ export const LATEST_RELEASES: Release[] = [
         label: null,
         entries: [
             {
+                body: "**Go straight back to a tricky bar.** Finish a piece at your own pace.\nIf you missed notes or slowed down several times close together, tap\nthe suggested bars under your grade to practise them on repeat.",
+                zh: "**重练容易卡住的小节**　打开[音阶练习](/play/scale-c-major)，选「按你自己的速度」。在第 2 和第 3 小节各弹错一次再改正，弹完整首曲子。点击成绩下方的「重练第 2–3 小节」，就会从第 2 小节开始，弹完第 3 小节自动回到第 2 小节。\n\n连续几个音明显变慢时也会推荐重练。偶尔错一个音，练完不会弹出建议。",
+                twip: true,
+            },
+            {
                 body: "**See when to lift each finger.** Turn on Hold bars under How you play.\nRelease a key when the bar above the note reaches the green band. Orange\nmeans you lifted early, green on time and blue late. Each note in a\nchord has its own bar. This works with MIDI and the computer or on-screen\nkeyboard.",
                 zh: "**持键时长条**　打开[和弦练习](/play/chords-c-major)，在「你的弹法」里开启「持键时长条」。按住和弦的三个音，一个提前松开，一个等横条进入绿色区域时松开，另一个多按一会儿。三条横条按音高由上到下排列，橙色表示松早了，绿色表示合适，蓝色表示松晚了。\n\n「节拍点」「持键时长条」「五线谱对照」可以分别开关。使用 MIDI 琴、电脑键盘或屏幕琴键都能看到持键反馈，麦克风输入不判松键。",
                 twip: true,
