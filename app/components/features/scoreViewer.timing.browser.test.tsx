@@ -10,7 +10,7 @@ import { MidiProvider } from "../../contexts/midi";
 import { ServicesProvider } from "../../contexts/services";
 import { m } from "../../paraglide/messages.js";
 import { advanceScheduler } from "../../testing/advanceScheduler";
-import { choose, reveal, switchOn, toggle } from "../../testing/controls";
+import { choose, pressed, reveal, switchOn, toggle } from "../../testing/controls";
 import { fakeScheduler } from "../../testing/fakeScheduler";
 import { testPrefsStore } from "../../testing/stores";
 import { ScoreViewer } from "./scoreViewer";
@@ -25,7 +25,7 @@ const quarters = buildScore({
     treble: [c, d, c, d],
 });
 
-async function mount(xml = quarters) {
+async function mount(xml = quarters, id = "timing") {
     const scheduler = fakeScheduler();
     vi.spyOn(Element.prototype, "requestFullscreen").mockResolvedValue(undefined);
     render(
@@ -33,7 +33,7 @@ async function mount(xml = quarters) {
             <ServicesProvider services={{ midi: fakeMidi(), scheduler }}>
                 <MidiProvider>
                     <ScoreViewer
-                        id="timing"
+                        id={id}
                         xml={xml}
                         title="Timing"
                         beatsPerBar={4}
@@ -83,6 +83,63 @@ const majorDots = () => [
 ];
 const ratings = () => majorDots().map((dot) => dot.getAttribute("data-timing"));
 const moving = () => document.querySelectorAll("[data-beat][transform]");
+
+describe("saved score guides", () => {
+    it("restores the guides and touch keyboard on another piece, including quick changes", async () => {
+        await mount();
+        toggle(m.score_compare_toggle);
+        toggle(m.beat_dots_toggle);
+        toggle(m.hold_bars_toggle);
+        click(m.action_practice);
+        expect(screen.queryByLabelText("C 5")).toBeNull();
+        click(m.action_show_keyboard);
+        expect(testPrefsStore.load().scoreComparison).toBe("keys");
+        cleanup();
+        vi.restoreAllMocks();
+
+        const { advance } = await mount(quarters, "another-piece");
+        await advance();
+        expect(switchOn(m.score_compare_toggle)).toBe(true);
+        expect(switchOn(m.action_show_keyboard)).toBe(true);
+        expect(majorDots()).toHaveLength(4);
+        expect(document.querySelectorAll("[data-hold-pitch]")).toHaveLength(4);
+        click(m.action_practice);
+        expect(pressed(m.score_compare_toggle)).toBe(true);
+        expect(screen.getByLabelText("C 5")).toBeTruthy();
+        click(m.action_hide_keyboard);
+        expect(testPrefsStore.load().scoreComparison).toBe("staff");
+        click(m.score_compare_toggle);
+        expect(testPrefsStore.load()).toMatchObject({
+            scoreComparison: "off",
+            beatDots: true,
+            holdBars: true,
+            highway: true,
+        });
+    });
+
+    it("pauses the saved layout for a cold read or hidden notes without losing it", async () => {
+        const saved = { scoreComparison: "keys" as const, beatDots: true, holdBars: true };
+        testPrefsStore.save({ ...testPrefsStore.load(), ...saved });
+        const { advance } = await mount();
+        reveal(m.run_group_sheet_title);
+        for (const mode of [m.sight_read, m.hidden_notes_toggle]) {
+            toggle(mode);
+            await advance();
+            for (const label of [m.score_compare_toggle, m.beat_dots_toggle, m.hold_bars_toggle]) {
+                expect(switchOn(label)).toBe(false);
+                const field = screen.getByRole<HTMLButtonElement>("switch", { name: label() });
+                expect(field.disabled).toBe(true);
+            }
+            expect(testPrefsStore.load()).toMatchObject(saved);
+            toggle(mode);
+            await advance();
+            expect(switchOn(m.score_compare_toggle)).toBe(true);
+            expect(switchOn(m.action_show_keyboard)).toBe(true);
+            expect(switchOn(m.beat_dots_toggle)).toBe(true);
+            expect(switchOn(m.hold_bars_toggle)).toBe(true);
+        }
+    });
+});
 
 describe("beat dots on the engraved page", () => {
     it("keeps one row above the music, independent of comparison and the saved highway", async () => {

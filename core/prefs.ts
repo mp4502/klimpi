@@ -28,6 +28,8 @@ export type HandSpan = { left: number | null; right: number | null };
 // or never (pure sight-reading). A wrong key still flashes red regardless.
 export type NoteHints = "always" | "miss" | "never";
 
+const SCORE_COMPARISON = ["off", "staff", "keys"] as const;
+
 // How the keys are named and what the rest of the app calls a note live with the naming
 // decision they feed (core/noteNaming); a preference only stores the player's choice.
 export type { NoteLabels, NoteLetters };
@@ -183,6 +185,8 @@ export type Prefs = {
     // resolved — green when you find it, red once the tries budget is spent. Listen
     // first, then play back what you heard.
     hiddenNotes: boolean;
+    // Comparison can give the whole screen to the staff or keep the touch keys visible.
+    scoreComparison: (typeof SCORE_COMPARISON)[number];
     // Show the pulse and the player's timing above the staff.
     beatDots: boolean;
     // Measure key-down to key-up for each note on the staff.
@@ -321,6 +325,7 @@ function defaults(): Prefs {
         highway: true,
         raceGhost: true,
         hiddenNotes: false,
+        scoreComparison: "off",
         beatDots: false,
         holdBars: false,
         revealTries: 1,
@@ -449,6 +454,7 @@ export function parsePrefs(raw: string | null): Prefs {
             highway: bool(parsed.highway, base.highway),
             raceGhost: bool(parsed.raceGhost, base.raceGhost),
             hiddenNotes: bool(parsed.hiddenNotes, base.hiddenNotes),
+            scoreComparison: oneOf(parsed.scoreComparison, SCORE_COMPARISON, base.scoreComparison),
             beatDots: bool(parsed.beatDots, base.beatDots),
             holdBars: bool(parsed.holdBars, base.holdBars),
             revealTries: oneOf(parsed.revealTries, REVEAL_TRIES, base.revealTries),
@@ -481,6 +487,7 @@ export function unaidedPrefs(base: Prefs): Prefs {
         highway: false,
         treadmill: false,
         hiddenNotes: false,
+        scoreComparison: "off",
         beatDots: false,
         holdBars: false,
         keyLights: false,

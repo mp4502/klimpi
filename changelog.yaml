@@ -1,6 +1,16 @@
 # SPDX-FileCopyrightText: The Klimpi Authors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
+- date: 2026-12-24
+  entries:
+    - body: |-
+        **Keep your score guides from one piece to the next.** In Settings under
+        Reading, choose Compare with the score, Beat dots and Hold bars. Changes
+        on a piece carry over too. If you bring back the on-screen keys while
+        comparing, they stay visible the next time you practise.
+      zh: |-
+        **换曲后保留谱面提示**　在[设置](/settings)的「识谱」里找到「谱面提示」，可以分别开启「五线谱对照」「节拍点」和「持键时长条」。在乐谱的「你的弹法」里调整也会保存。用触屏练习时，在对照模式下打开「显示琴键」，下次打开乐谱就能直接弹。
+
 - date: 2026-12-21
   entries:
     - body: |-

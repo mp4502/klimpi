@@ -29,6 +29,7 @@ import { ProgressBackup } from "../components/features/progressBackup";
 import { RecentProblems } from "../components/features/recentProblems";
 import { HandSize } from "../components/features/handSize";
 import { ReadingLevel } from "../components/features/readingLevel";
+import { ScoreGuideFields } from "../components/features/scoreGuideFields";
 import { KeyMapping } from "../components/features/keyMapping";
 import {
     KeyboardFinishPicker,
@@ -274,6 +275,7 @@ export default function Settings() {
                         <FeatureBoundary feature="ReadingLevel">
                             <ReadingLevel />
                         </FeatureBoundary>
+                        <ScoreGuideFields prefs={prefs} update={update} />
                         <SwitchField
                             label={m.color_notes_toggle()}
                             checked={prefs.colorNotes}

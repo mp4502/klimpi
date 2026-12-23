@@ -8,6 +8,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 Klimpi has no version numbers and no release days — every change goes live the moment
 it's ready. This is what's changed, newest first, in plain terms.
 
+## 24 December 2026
+
+**Keep your score guides from one piece to the next.** In Settings under
+Reading, choose Compare with the score, Beat dots and Hold bars. Changes
+on a piece carry over too. If you bring back the on-screen keys while
+comparing, they stay visible the next time you practise.
+
 ## 21 December 2026
 
 **Go straight back to a tricky bar.** Finish a piece at your own pace.

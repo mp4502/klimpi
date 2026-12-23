@@ -53,6 +53,7 @@ import { useOsmdScore } from "../../hooks/useOsmdScore";
 import { useScoreComparison } from "../../hooks/useScoreComparison";
 import { useScoreTiming } from "../../hooks/useScoreTiming";
 import { usePref } from "../../hooks/usePref";
+import { usePrefs } from "../../hooks/usePrefs";
 import { useReadingMode } from "../../hooks/useReadingMode";
 import { useEndRun } from "../../hooks/useEndRun";
 import { useHeldPedals } from "../../hooks/useHeldPedals";
@@ -323,25 +324,27 @@ function usePlaySessionValue({
     // score — what a player on a real MIDI piano wants.
     const [folded, setFolded] = useState(false);
     const [hiddenNotes, setHiddenNotes] = usePref("hiddenNotes");
-    // Comparison starts with the full height for the staff. Touch players can
-    // bring the keys back without changing their keyboard choice outside it.
-    const [comparison, setComparison] = useState<"off" | "staff" | "keys">("off");
+    // Read all three guides together. A challenge can suspend them without
+    // replacing the saved layout or the player's ordinary keyboard fold.
+    const { prefs, update } = usePrefs();
     const canCompare = !assessment && !sightRead.on && (!hiddenNotes || enforceTempo);
-    const comparing = canCompare && comparison !== "off";
-    const [showBeatDots] = usePref("beatDots");
-    const beatDots = canCompare && showBeatDots;
-    const [showHoldBars] = usePref("holdBars");
-    const holdBars = canCompare && showHoldBars;
+    const comparison = canCompare ? prefs.scoreComparison : "off";
+    const comparing = comparison !== "off";
+    const beatDots = canCompare && prefs.beatDots;
+    const holdBars = canCompare && prefs.holdBars;
     const needsStaff = comparing || beatDots || holdBars;
     const hideKeyboard = comparing ? comparison === "staff" : folded;
-    const setComparing = useCallback((on: boolean) => setComparison(on ? "staff" : "off"), []);
+    const setComparing = useCallback(
+        (on: boolean) => update({ scoreComparison: on ? "staff" : "off" }),
+        [update],
+    );
     const toggleKeyboard = useCallback(() => {
-        if (comparing) {
-            setComparison((mode) => (mode === "staff" ? "keys" : "staff"));
+        if (comparison !== "off") {
+            update({ scoreComparison: comparison === "staff" ? "keys" : "staff" });
         } else {
             setFolded((on) => !on);
         }
-    }, [comparing]);
+    }, [comparison, update]);
     // The fullscreen fingering editor: swaps the on-screen keyboard for the
     // fingering strip and washes the score with the difficulty heat-map.
     const [fingerStrip, setFingerStrip] = useState(false);

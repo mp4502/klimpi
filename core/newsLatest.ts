@@ -10,6 +10,17 @@ import type { Release } from "./changelog";
 
 export const LATEST_RELEASES: Release[] = [
     {
+        date: "2026-12-24",
+        label: null,
+        entries: [
+            {
+                body: "**Keep your score guides from one piece to the next.** In Settings under\nReading, choose Compare with the score, Beat dots and Hold bars. Changes\non a piece carry over too. If you bring back the on-screen keys while\ncomparing, they stay visible the next time you practise.",
+                zh: "**换曲后保留谱面提示**　在[设置](/settings)的「识谱」里找到「谱面提示」，可以分别开启「五线谱对照」「节拍点」和「持键时长条」。在乐谱的「你的弹法」里调整也会保存。用触屏练习时，在对照模式下打开「显示琴键」，下次打开乐谱就能直接弹。",
+                twip: true,
+            },
+        ],
+    },
+    {
         date: "2026-12-21",
         label: null,
         entries: [
@@ -31,24 +42,6 @@ export const LATEST_RELEASES: Release[] = [
             {
                 body: "**Practise at the speed you chose.** Listen, Practice and Keep up now\nagree with the tempo dial on scores with no opening tempo mark.",
                 zh: "**练习速度**　没有标注起始速度的乐谱也会按设定的速度试听、练习和跟拍。打开[音阶练习](/play/scale-c-major)，设为 120 BPM，点「试听」，每个四分音符应占半秒。",
-                twip: true,
-            },
-        ],
-    },
-    {
-        date: "2026-12-18",
-        label: null,
-        entries: [
-            {
-                body: "**When your device is too full to save, Klimpi says so.** Shelving a piece in a\nreview, finishing an ear drill and tuning the microphone used to report success even\nwhen the browser kept nothing. They now tell you it wasn't saved, and a shelved piece\nstays in your review until it really is. A backup file that can no longer be read\nwhen you restore it now says so too, instead of nothing happening.",
-                twip: true,
-            },
-            {
-                body: "**The privacy policy names the language cookie.** It said Klimpi sets no cookies, but\nthe language you pick is kept in one, and your browser sends it along so the start\npage opens in that language. The policy now says what the cookie holds, how long it\nlasts and where it goes.",
-                twip: true,
-            },
-            {
-                body: '**The fermata example finishes before you can play it again.** In the glossary, the\nplay buttons came back while the held note was still ringing, so pressing "Hear it\nplain" straight away laid the plain version over the pause you were meant to compare\nit with. The buttons now wait until the held note has stopped.',
                 twip: true,
             },
         ],

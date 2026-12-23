@@ -49,6 +49,7 @@ const BASE: Prefs = {
     treadmill: false,
     raceGhost: true,
     hiddenNotes: false,
+    scoreComparison: "off",
     beatDots: false,
     holdBars: false,
     revealTries: 1,
@@ -71,6 +72,17 @@ describe("parsePrefs", () => {
             sound: false,
             volume: 40,
         });
+    });
+
+    it("remembers the comparison layout and preserves timing guides in older settings", () => {
+        for (const scoreComparison of ["off", "staff", "keys"]) {
+            expect(parsePrefs(stored({ scoreComparison })).scoreComparison).toBe(scoreComparison);
+        }
+        for (const scoreComparison of [undefined, "unknown", false, null]) {
+            expect(
+                parsePrefs(JSON.stringify({ scoreComparison, beatDots: true, holdBars: true })),
+            ).toMatchObject({ scoreComparison: "off", beatDots: true, holdBars: true });
+        }
     });
 
     it("clamps the volume to 0..100", () => {
@@ -279,6 +291,7 @@ describe("unaidedPrefs", () => {
             highway: true,
             treadmill: true,
             hiddenNotes: true,
+            scoreComparison: "keys",
             beatDots: true,
             holdBars: true,
             keyLights: true,
@@ -293,6 +306,7 @@ describe("unaidedPrefs", () => {
         expect(strict.highway).toBe(false);
         expect(strict.treadmill).toBe(false);
         expect(strict.hiddenNotes).toBe(false);
+        expect(strict.scoreComparison).toBe("off");
         expect(strict.beatDots).toBe(false);
         expect(strict.holdBars).toBe(false);
         expect(strict.keyLights).toBe(false);

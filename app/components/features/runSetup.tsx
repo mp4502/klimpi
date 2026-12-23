@@ -22,6 +22,7 @@ import { SettingsSection } from "../ui/settingsSection";
 import { Spinner } from "../ui/spinner";
 import { Stepper } from "../ui/stepper";
 import { ReadingLevel } from "./readingLevel";
+import { ScoreGuideFields } from "./scoreGuideFields";
 import { usePlayPiece, usePlaySetup, usePlayRun, usePlayShell } from "./playSession";
 import { Show } from "./conditional";
 import { TEMPO_MIN } from "../../../core/playback";
@@ -52,7 +53,7 @@ const beamsLabel: Record<Beams, string> = {
 // The piece's own controls, on the piece's page.
 export function RunSetup() {
     const { instrumentFit, measureCount, ready, score, staffCount, xml } = usePlayPiece();
-    const { canCompare, comparing, setComparing, needsStaff } = usePlayShell();
+    const { canCompare, comparing, needsStaff } = usePlayShell();
     const {
         aids,
         duet,
@@ -138,27 +139,7 @@ export function RunSetup() {
                             ]}
                             help={m.keep_up_hint()}
                         />
-                        <SwitchField
-                            label={m.score_compare_toggle()}
-                            checked={comparing}
-                            onChange={setComparing}
-                            help={m.score_compare_hint()}
-                            disabled={!canCompare}
-                        />
-                        <SwitchField
-                            label={m.beat_dots_toggle()}
-                            checked={canCompare && prefs.beatDots}
-                            onChange={(beatDots) => update({ beatDots })}
-                            help={m.beat_dots_hint()}
-                            disabled={!canCompare}
-                        />
-                        <SwitchField
-                            label={m.hold_bars_toggle()}
-                            checked={canCompare && prefs.holdBars}
-                            onChange={(holdBars) => update({ holdBars })}
-                            help={m.hold_bars_hint()}
-                            disabled={!canCompare}
-                        />
+                        <ScoreGuideFields prefs={prefs} update={update} available={canCompare} />
                         {enforceTempo && (
                             <SwitchField
                                 label={m.guide_notes_toggle()}

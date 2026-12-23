@@ -131,7 +131,12 @@ At your own pace, each pass through a loop adds the notes you played and your pl
 time to **Stats**. Stop halfway through a pass and that part counts too. A loop earns
 no grade for the piece.
 
-Under **How you play**, turn on **Compare with the score** to see your keys on the staff.
+Choose **Compare with the score**, **Beat dots** and **Hold bars** independently
+in **Settings → Reading → Score guides** or under **How you play** on a piece.
+This device remembers your choices across pieces, including **Show keys** while
+comparing. Sight-reading and hidden notes pause the guides until you leave those modes.
+
+Turn on **Compare with the score** to see your keys on the staff.
 Green noteheads show the pitches you play, including wrong keys. While a wrong key
 is held, the staff shows the keys still down at that position. On release, the extra
 note disappears and an unfinished chord again shows the pitches already found.

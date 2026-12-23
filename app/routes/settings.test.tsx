@@ -127,6 +127,37 @@ describe("Settings", () => {
         expect(services.prefs.load().highway).toBe(false);
     });
 
+    it("saves the score guides independently and keeps them when changing reading level", () => {
+        const { services } = mount();
+        expect(switchOn(m.score_compare_toggle)).toBe(false);
+        toggle(m.score_compare_toggle);
+        expect(services.prefs.load().scoreComparison).toBe("staff");
+        toggle(m.action_show_keyboard);
+        toggle(m.beat_dots_toggle);
+        toggle(m.hold_bars_toggle);
+        choose(m.reading_level_label, m.reading_level_confident);
+        expect(services.prefs.load()).toMatchObject({
+            scoreComparison: "keys",
+            beatDots: true,
+            holdBars: true,
+        });
+        toggle(m.score_compare_toggle);
+        expect(services.prefs.load().scoreComparison).toBe("off");
+        expect(screen.queryByRole("switch", { name: m.action_show_keyboard() })).toBeNull();
+        expect(switchOn(m.beat_dots_toggle)).toBe(true);
+        expect(switchOn(m.hold_bars_toggle)).toBe(true);
+    });
+
+    it("leaves the score switches unchanged when the device refuses a write", () => {
+        const { services } = mount();
+        const save = vi.spyOn(services.prefs, "save").mockReturnValue(false);
+        for (const label of [m.score_compare_toggle, m.beat_dots_toggle, m.hold_bars_toggle]) {
+            toggle(label);
+            expect(switchOn(label)).toBe(false);
+        }
+        expect(save).toHaveBeenCalledTimes(3);
+    });
+
     it("sets every reading aid at once from the skill-level preset", () => {
         const { services } = mount();
         choose(m.reading_level_label, m.reading_level_sight_reader);
