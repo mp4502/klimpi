@@ -73,7 +73,6 @@ export type RunGradingOptions = {
     // the outcome, which is a pure reading of the played notes and says nothing about
     // storage.
     reportProgressSaved: (stored: boolean) => void;
-    bumpTempo: () => void;
     adoptOwnRun: (onsets: number[]) => void;
     onGraded?: (grade: Grade) => void;
     onRunComplete?: () => void;
@@ -150,7 +149,6 @@ export function useRunGrading(options: RunGradingOptions): RunGrading {
                 delay: beat.at,
             });
         }
-        o.bumpTempo();
         const { ghost: newGhost, saved } = recordRun(
             {
                 id: o.id,

@@ -232,7 +232,8 @@ function usePlaySessionValue({
         setTrainerOn,
         trainerTarget,
         setTrainerTarget,
-        bumpTempo,
+        cleanExercise,
+        train,
     } = useTempoControls({ initialTempo: openingTempo });
     // Transposition shifts the whole piece into a more comfortable key, ±12
     // semitones. It rewrites the MusicXML before OSMD loads it, so playback, the
@@ -394,6 +395,10 @@ function usePlaySessionValue({
     const [suggestion, setSuggestion] = useState<PracticeSuggestion | null>(null);
     const loopPractice = useLoopPractice(services, runResult.markProgress);
     const finishPass = (bars: PracticeBars) => {
+        train({
+            type: "finish",
+            clean: bars.size > 0 && !Array.from(bars.values()).includes(false),
+        });
         if (!canCompare || ephemeral || reading.reduction !== "" || !bars.size) return;
         runResult.markProgress(services.practiceHeat.record(id, bars));
     };
@@ -613,6 +618,8 @@ function usePlaySessionValue({
             timing.clear(span);
         },
         markPainted,
+        onInterrupt: () => train({ type: "stop" }),
+        onMistake: () => train({ type: "mistake" }),
         onFinish: (bars) => {
             finishPass(bars);
             exitFullscreen();
@@ -689,7 +696,7 @@ function usePlaySessionValue({
         onAttack: timing.attack,
         onStrike: played.strike,
         onPartial: played.partial,
-        tempo,
+        tempo: readTempo,
         hand: activeHand,
         marks,
         forgiving: aids.forgiving,
@@ -710,10 +717,11 @@ function usePlaySessionValue({
         // are the next thing to read, so the drill gives them back.
         onLap: ({ index }) => {
             loopPractice.lap();
+            stumbledRef.current.clear();
             // Each lap has its own recording clock. Keep a long drill bounded and
             // avoid appending new zero-based onsets to the previous lap's capture.
             recorder.begin({
-                tempo: recorder.tempo.current,
+                tempo: readTempo(),
                 partial: recorder.partial.current,
                 pedalDown: pedalHeld("sustain"),
                 at: scheduler.now(),
@@ -734,6 +742,7 @@ function usePlaySessionValue({
             vanishing.rewind(span.index);
         },
         onCorrect: (info: CorrectInfo) => {
+            if (info.skipped) train({ type: "mistake" });
             // Skip the note-echo under mic input — you hear your own piano.
             if (!micListening) {
                 // Press a live voice per cleared pitch — it rings until the key lifts (or
@@ -799,6 +808,7 @@ function usePlaySessionValue({
             accompaniment.onCleared(info.index, liveTempo);
         },
         onWrong: ({ index, misses }) => {
+            train({ type: "mistake" });
             stumbledRef.current.add(index);
             // The tries budget spent on a hidden note reveals it red — the lesson
             // arrives, and (keep-going aside) the run still waits for the right key.
@@ -812,6 +822,7 @@ function usePlaySessionValue({
     // and under Listen when Listen is what took over. A run that reached its end rings
     // out instead: the other hand's closing notes are the end of the piece.
     const stopSelfPaced = ({ ringOut = false }: { ringOut?: boolean } = {}) => {
+        if (!keepUp.active()) train({ type: "stop" });
         loopPractice.stop();
         if (!ringOut) {
             accompaniment.stop();
@@ -920,12 +931,10 @@ function usePlaySessionValue({
         tempo: readTempo,
         shaped: () => prefsStore.load().listenShaping,
         loop: loop.read,
-        onLap: bumpTempo,
         // The same wipe the run does at a repeat barline. Listen colours the bars it has
         // played with a blue trail, and a written repeat sends it back over them — so
         // without this the trail stops saying where the music has reached at exactly the
-        // moment the score asks for those bars again. onLap cannot serve: it ramps the
-        // practice tempo, and a repeat is the page's instruction rather than the player's.
+        // moment the score asks for those bars again.
         onRewind: clearPaint,
         centerCursor,
         marks,
@@ -1023,7 +1032,6 @@ function usePlaySessionValue({
             );
         },
         reportProgressSaved: runResult.markProgress,
-        bumpTempo,
         adoptOwnRun: ghostRace.adoptOwnRun,
         onGraded,
         onRunComplete,
@@ -1037,7 +1045,8 @@ function usePlaySessionValue({
         holdingNote,
         ephemeral,
         capture: recorder.capture,
-        tempo,
+        // A clean finish may already have advanced the dial for the next run.
+        tempo: recorder.tempo.current,
         beatsPerBar,
         // The hand the run was graded on, which a single-staff piece holds at both whatever
         // the link seeded the selector with: a take stamped with a hand the score does not
@@ -1223,6 +1232,24 @@ function usePlaySessionValue({
         dismissMilestone();
     };
 
+    // Credit only consecutive passes over the same notes with the same hand
+    // and clock. A result button can supply a new range before loop renders it.
+    const exercise = (range: { from: number; to: number } | null) =>
+        JSON.stringify([
+            id,
+            activeHand,
+            transpose,
+            reading.reduction,
+            enforceTempo,
+            aids.forgiving,
+            sightRead.on,
+            hiddenNotes,
+            range?.from,
+            range?.to,
+        ]);
+    const trainerStreak =
+        cleanExercise && cleanExercise === exercise(loop.on && !enforceTempo ? loop : null) ? 1 : 0;
+
     // Start a tempo-locked play-along: the play surface goes full screen, any self-paced
     // run stops, last run's result and colours wipe, and the keep-up clock takes over —
     // scoring only the practised hand, exactly as self-paced practice does.
@@ -1253,6 +1280,7 @@ function usePlaySessionValue({
         }
         const accompany = duet && activeHand !== "both";
         synth.commitVoice();
+        train({ type: "start", exercise: lockTempo ? null : exercise(null), loop: false });
         keepUp.start({ hand: activeHand, guideNotes, accompany });
     };
 
@@ -1309,7 +1337,7 @@ function usePlaySessionValue({
         // cursor has been read for the resume point already, so stopping here loses nothing.
         stopSelfPaced();
         recorder.begin({
-            tempo,
+            tempo: readTempo(),
             partial,
             pedalDown: pedalHeld("sustain"),
             at: scheduler.now(),
@@ -1358,6 +1386,11 @@ function usePlaySessionValue({
             // One piano for the whole run, whatever arrives while it plays.
             synth.commitVoice();
             loopPractice.begin({ looped: section !== null, pieceId: ephemeral ? undefined : id });
+            train({
+                type: "start",
+                exercise: partial || lockTempo ? null : exercise(section),
+                loop: section !== null,
+            });
             matcher.start(
                 from,
                 section,
@@ -1560,6 +1593,7 @@ function usePlaySessionValue({
             setTempo,
             lockTempo,
             trainerOn,
+            trainerStreak,
             setTrainerOn,
             trainerTarget,
             setTrainerTarget,
@@ -1605,6 +1639,7 @@ function usePlaySessionValue({
             setTempo,
             lockTempo,
             trainerOn,
+            trainerStreak,
             setTrainerOn,
             trainerTarget,
             setTrainerTarget,

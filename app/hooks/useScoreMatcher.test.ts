@@ -493,6 +493,26 @@ describe("useScoreMatcher", () => {
         expect(times[1]).toBeCloseTo(600);
     });
 
+    it("samples the new speed between laps and keeps the old holds with their own lap", () => {
+        const onCorrect = vi.fn();
+        let bpm = 120;
+        const { result } = render([[60]], {
+            onCorrect,
+            tempo: () => bpm,
+            onPass: () => {
+                bpm += 5;
+            },
+        });
+        act(() => {
+            result.current.start(0, { from: 1, to: 1 });
+            result.current.registerNote(60);
+            result.current.registerNote(60);
+        });
+        expect(onCorrect).toHaveBeenCalledTimes(2);
+        expect(onCorrect.mock.calls[0]![0].holdMs).toBeCloseTo(500);
+        expect(onCorrect.mock.calls[1]![0].holdMs).toBeCloseTo(480);
+    });
+
     it("reports the note's written length as holdMs at the run tempo", () => {
         const onCorrect = vi.fn();
         const { result } = render([[60]], { onCorrect, tempo: 120 });

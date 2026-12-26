@@ -89,8 +89,7 @@ export function findHotspots(
     return hotspots;
 }
 
-// How much the trainer nudges the tempo up after a cleared run — gentle enough
-// that the next run still feels like the one just played.
+// How much the trainer nudges the tempo up after two clean passes.
 export const TRAINER_STEP = 5;
 
 // The trainer's ramp: one step toward the target after a run, never overshooting it.
@@ -98,4 +97,69 @@ export const TRAINER_STEP = 5;
 // the tempo, so reaching for a slower target cannot snap the player back down.
 export function rampedTempo(current: number, target: number): number {
     return current >= target ? current : Math.min(current + TRAINER_STEP, target);
+}
+
+// At most one clean pass can be waiting for its partner. The exercise names
+// the piece, hands, range and mode that earned it. A loop opens another pass
+// immediately, whereas a finished piece waits for a fresh start.
+export type TempoTrainer = {
+    tempo: number;
+    on: boolean;
+    target: number;
+    clean: string | null;
+    pass: { exercise: string; loop: boolean; eligible: boolean } | null;
+};
+
+export type TrainerEvent =
+    | { type: "start"; exercise: string | null; loop: boolean }
+    | { type: "mistake" }
+    | { type: "stop" }
+    | { type: "finish"; clean: boolean };
+
+export function trainTempo(
+    state: TempoTrainer,
+    event: TrainerEvent | { type: "adjust"; tempo?: number; target?: number; on?: boolean },
+): TempoTrainer {
+    const { pass, tempo, on, target } = state;
+    if (event.type === "adjust") {
+        const next = {
+            tempo: event.tempo ?? tempo,
+            on: event.on ?? on,
+            target: event.target ?? target,
+        };
+        if (next.tempo === tempo && next.on === on && next.target === target) return state;
+        // Even dragging the dial back to its initial value cannot validate
+        // a mixed-speed pass. The next full lap can earn credit again.
+        return {
+            ...next,
+            clean: null,
+            pass: next.on && pass ? { ...pass, eligible: false } : null,
+        };
+    }
+    if (!on) return state;
+    if (event.type === "start") {
+        const { exercise, loop } = event;
+        return {
+            ...state,
+            clean: !pass && state.clean === exercise ? exercise : null,
+            pass: exercise === null ? null : { exercise, loop, eligible: true },
+        };
+    }
+    // Stopping after the final key (leaving full screen) or receiving a
+    // second completion notice must not spend the same pass twice.
+    if (!pass) return state;
+    if (event.type === "stop") return { ...state, clean: null, pass: null };
+    if (event.type === "mistake") {
+        return pass.eligible
+            ? { ...state, clean: null, pass: { ...pass, eligible: false } }
+            : state;
+    }
+    const clean = pass.eligible && event.clean && tempo < target;
+    const raise = clean && state.clean === pass.exercise;
+    return {
+        ...state,
+        tempo: raise ? rampedTempo(tempo, target) : tempo,
+        clean: clean && !raise ? pass.exercise : null,
+        pass: pass.loop ? { ...pass, eligible: true } : null,
+    };
 }

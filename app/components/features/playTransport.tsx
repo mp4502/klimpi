@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: The Klimpi Authors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { tempoTerm } from "../../../core/tempoTerm";
 import { useDismissable } from "../../hooks/useDismissable";
 import { m } from "../../paraglide/messages.js";
@@ -173,6 +173,9 @@ export function PlayTransport() {
 // instead of a full-width row.
 function TempoPopover({ tempo, setTempo }: { tempo: number; setTempo: (value: number) => void }) {
     const [open, setOpen] = useState(false);
+    const { trainerOn, trainerTarget, trainerStreak } = usePlaySetup();
+    const training = trainerOn && tempo < trainerTarget;
+    const progressId = useId();
     // Closes on a press elsewhere or on Escape, like the export menu — a popover opened
     // mid-play and then thought better of is one a player should be able to dismiss without
     // hunting for the control that opened it.
@@ -184,10 +187,21 @@ function TempoPopover({ tempo, setTempo }: { tempo: number; setTempo: (value: nu
                 onClick={() => setOpen((value) => !value)}
                 aria-expanded={open}
                 aria-label={m.scores_tempo()}
+                aria-describedby={training ? progressId : undefined}
                 className="min-h-11 rounded-md px-2 text-sm font-semibold tabular-nums text-muted hover:bg-subtle"
             >
                 <Bpm tempo={tempo} />
+                {training && (
+                    <span aria-hidden="true" className="block text-xs text-accent-strong">
+                        ✓ {trainerStreak}/2
+                    </span>
+                )}
             </button>
+            {training && (
+                <span id={progressId} className="sr-only" role="status">
+                    {m.tempo_trainer_progress({ count: trainerStreak })}
+                </span>
+            )}
             {open && (
                 <span className="absolute left-0 top-full z-30 mt-1 flex flex-col gap-1 rounded-md border border-line bg-raised p-3 shadow-lg">
                     <span className="flex items-center gap-2">

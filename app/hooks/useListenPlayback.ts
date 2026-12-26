@@ -64,13 +64,10 @@ export function useListenPlayback({
     // The live section-loop range, read at each tick so the loop reacts to its
     // inputs without restarting the walk. Bars are 1-based.
     loop: () => { on: boolean; from: number; to: number };
-    // A full pass ended — the natural end of the piece, or a loop lap — the
-    // tempo trainer's cue to ramp.
-    onLap: () => void;
-    // A written repeat has sent playback back over bars it has already coloured. Separate
-    // from onLap because a lap is the player drilling a range and a repeat is the page
-    // telling the reader to go round — and the lap also ramps the tempo, which a repeat
-    // must not. Announced rather than acted on here: the trail belongs to the surface.
+    // A playback lap is separate from a written repeat. Neither is a
+    // performance by the player, so neither feeds the tempo trainer.
+    onLap?: () => void;
+    // Announce a written repeat so the surface can clear its colour trail.
     onRewind?: (span: { from: number; to: number }) => void;
     // Re-centre the treadmill after each cursor step; a no-op elsewhere.
     centerCursor: () => void;
@@ -212,8 +209,7 @@ export function useListenPlayback({
         const tick = () => {
             const range = loop();
             // Past the loop's last bar (or the score's end while looping), jump back
-            // to the start bar rather than stopping — and ramp the tempo if the
-            // trainer is on, so each pass drills the passage a little faster.
+            // to the start bar and keep playing at the chosen tempo.
             if (
                 range.on &&
                 (step >= steps.length || (steps[step]?.measureIndex ?? 0) > range.to - 1)
@@ -224,15 +220,15 @@ export function useListenPlayback({
                 // step 0 every tick, re-firing onLap and re-sounding note 0. Stop instead.
                 if ((steps[lapStart]?.measureIndex ?? 0) > range.to - 1) {
                     finish();
-                    onLap();
+                    onLap?.();
                     return;
                 }
-                onLap();
+                onLap?.();
                 seekToBar(cursor, range.from);
                 step = lapStart;
             } else if (step >= steps.length) {
                 finish();
-                onLap();
+                onLap?.();
                 return;
             }
             const current = steps[step]!;

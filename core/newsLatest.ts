@@ -14,6 +14,11 @@ export const LATEST_RELEASES: Release[] = [
         label: null,
         entries: [
             {
+                body: "**Build speed with two clean passes.** The tempo trainer adds 5 BPM\nafter you play the same piece or loop twice in a row without wrong or\nmissed notes. A mistake resets the count and keeps the tempo. Listen\nstays at the speed you chose.",
+                zh: "**连对两遍再提速**　打开「速度训练」，连续两遍弹对同一首曲子或循环选段，下一遍就会加快 5 BPM，最高到你设定的目标速度。错音或漏音会重新计数，速度保持不变。试听不会触发提速。",
+                twip: true,
+            },
+            {
                 body: "**See why a note was wrong.** Turn on **Compare with the score** to\nspot a wrong octave, a neighbouring key or a different pitch. A short\nhint shows the key you played and the one to try next.",
                 zh: "**分清错音的原因**　开启「五线谱对照」，弹错时会提示「八度错误」「相邻琴键」或「其他音高」。箭头从实际弹出的音指向应弹的音。关闭正确琴键提示时，只显示错音类型。",
                 twip: true,

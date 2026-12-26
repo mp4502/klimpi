@@ -5,10 +5,12 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildScore } from "../../../core/musicxmlBuild";
+import { browserStore } from "../../adapters/browserStore";
 import { fakeMidi } from "../../adapters/fakeMidi";
 import { MidiProvider } from "../../contexts/midi";
 import { ServicesProvider } from "../../contexts/services";
 import { m } from "../../paraglide/messages.js";
+import { createTakesStore } from "../../stores/takesStore";
 import { advanceScheduler } from "../../testing/advanceScheduler";
 import { choose, pressed, reveal, switchOn, toggle } from "../../testing/controls";
 import { fakeScheduler } from "../../testing/fakeScheduler";
@@ -202,6 +204,136 @@ describe("personal bar heat", () => {
         expect(heat(1)).toBeNull();
         await advance(110);
         await expect.poll(() => level(1)).toBe("2");
+    });
+});
+
+describe("tempo trainer", () => {
+    const check = (tempo: number, count: number) => {
+        expect(screen.getAllByText(m.home_bpm({ tempo })).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(m.tempo_trainer_progress({ count })).length).toBeGreaterThan(0);
+    };
+
+    it("raises the next run after two whole pieces, preserving the take under the final held key", async () => {
+        const { advance, key, play } = await mount();
+        toggle(m.tempo_trainer);
+        click(m.action_practice);
+        for (const note of "qwqw") play(note);
+        await advance();
+        check(120, 1);
+        click(m.action_practice);
+        for (const note of "qwq") play(note);
+        key("w");
+        check(125, 0);
+        key("w", false);
+        await advance();
+        check(125, 0);
+        const takes = createTakesStore(browserStore).list("timing");
+        expect(takes.map((take) => take.composition.tempo)).toEqual([120, 120]);
+        click(m.action_practice);
+        check(125, 0);
+    });
+
+    it("does not count a resumed tail or a forgiving skip as a complete clean run", async () => {
+        const { play, advance } = await mount();
+        toggle(m.tempo_trainer);
+        toggle(m.score_compare_toggle);
+        click(m.action_practice);
+        for (const note of "qwqw") play(note);
+        await advance();
+        check(120, 1);
+        click(m.action_practice);
+        play("q");
+        click(m.action_practice);
+        check(120, 0);
+        click(m.action_practice);
+        for (const note of "wqw") play(note);
+        await advance();
+        check(120, 0);
+        click(m.action_practice);
+        play("w"); // Forgiving mode skips the opening C.
+        expect(document.querySelector("[data-pitch-hint]")).toBeNull();
+        play("q");
+        play("w");
+        await advance();
+        check(120, 0);
+        await expect
+            .poll(() =>
+                document.querySelector('[data-practice-bar="1"]')?.getAttribute("data-heat"),
+            )
+            .toBe("2");
+    });
+
+    it("ignores Listen laps and restarts the count after a corrected slip or a dial adjustment", async () => {
+        const twoBars = buildScore({
+            title: "Two bars",
+            beatsPerBar: 4,
+            fifths: 0,
+            treble: [c, c, c, c, d, d, d, d],
+        });
+        const { play, advance } = await mount(twoBars);
+        toggle(m.tempo_trainer);
+        toggle(m.loop_section);
+        fireEvent.change(screen.getByLabelText(m.loop_from()), { target: { value: "2" } });
+        click(m.action_listen);
+        await advance(5000);
+        click(m.action_practice);
+        check(120, 0);
+        const lap = () => {
+            for (let i = 0; i < 4; i++) play("w");
+        };
+        lap();
+        check(120, 1);
+        play("t");
+        check(120, 0);
+        lap();
+        check(120, 0);
+        lap();
+        check(120, 1);
+        lap();
+        check(125, 0);
+        lap();
+        check(125, 1);
+        play("w");
+        click(m.scores_tempo);
+        fireEvent.change(screen.getByRole("slider", { name: m.scores_tempo() }), {
+            target: { value: "105" },
+        });
+        for (const note of "www") play(note);
+        check(105, 0);
+        lap();
+        check(105, 1);
+        lap();
+        check(110, 0);
+    });
+
+    it("waits for the late window in Keep up, rejecting missed and corrected beats", async () => {
+        const { advance, play } = await mount();
+        toggle(m.tempo_trainer);
+        choose(m.run_pace_label, m.keep_up_toggle);
+        const pass = async (notes: string, slip = false) => {
+            click(m.action_practice);
+            await advance(2000);
+            if (slip) play("t");
+            for (const note of notes) {
+                if (note !== "-") play(note);
+                await advance(500);
+            }
+            expect(screen.getAllByText(m.home_bpm({ tempo: 120 })).length).toBeGreaterThan(0);
+            await advance(110);
+        };
+        await pass("qwqw");
+        check(120, 1);
+        await pass("----");
+        check(120, 0);
+        expect(document.querySelector("[data-practice-bar]")).toBeNull();
+        await pass("q-qw");
+        check(120, 0);
+        await pass("qwqw", true);
+        check(120, 0);
+        await pass("qwqw");
+        check(120, 1);
+        await pass("qwqw");
+        check(125, 0);
     });
 });
 

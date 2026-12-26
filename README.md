@@ -157,6 +157,13 @@ in the chord. If you hide correct keys, only the reason appears.
 The tempo dial sets the opening speed in **Listen**, **Practice** and **Keep up**,
 even on a score with no tempo marking. At 120 BPM a quarter note lasts half a second.
 
+Turn on **Tempo trainer** and choose a target. Play the same piece or loop
+twice in a row without a wrong or missed note to raise the tempo by 5 BPM,
+up to your target. The counter starts again after each increase. A mistake
+keeps the speed and resets the count, even if you correct it. **Keep up**
+waits for the last beat's late window. Listening, resuming partway through a
+piece and changing speed mid-pass cannot earn an increase.
+
 Turn on **Beat dots** under **How you play** to follow the pulse above the staff.
 The largest dot marks the downbeat, medium dots mark beats and note attacks, and
 small dots fill the gaps where space allows. In practice a green dot means your

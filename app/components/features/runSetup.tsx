@@ -85,7 +85,9 @@ export function RunSetup() {
         showMine,
         sightRead,
         sightReadRecord,
+        tempo,
         trainerOn,
+        trainerStreak,
         trainerTarget,
         transpose,
     } = usePlaySetup();
@@ -243,7 +245,18 @@ export function RunSetup() {
                         )}
                         {!lockTempo && trainerOn && (
                             <div className="space-y-1">
-                                <label className="flex items-center gap-2 text-sm text-body">
+                                <p
+                                    role="status"
+                                    className="flex flex-wrap items-baseline gap-x-2 text-sm font-semibold text-accent-strong"
+                                >
+                                    <Bpm tempo={tempo} />
+                                    {tempo < trainerTarget && (
+                                        <span>
+                                            {m.tempo_trainer_progress({ count: trainerStreak })}
+                                        </span>
+                                    )}
+                                </p>
+                                <label className="flex flex-wrap items-center gap-2 text-sm text-body">
                                     <span>{m.tempo_trainer_target()}</span>
                                     <input
                                         type="range"

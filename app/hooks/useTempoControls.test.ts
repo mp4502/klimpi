@@ -32,19 +32,42 @@ describe("useTempoControls", () => {
         expect(result.current.readTempo()).toBe(132);
     });
 
-    it("bumps the tempo one step toward the target only while the trainer is on", () => {
+    it("publishes one tempo to the next lap, dial and live metronome before re-render", () => {
         const { result } = renderHook(() => useTempoControls({ initialTempo: 100 }));
-        act(() => result.current.bumpTempo());
+        const start = { type: "start", exercise: "bars 7–8", loop: true } as const;
+        const good = { type: "finish", clean: true } as const;
+        const { train, readTempo } = result.current;
+        act(() => {
+            train(start);
+            train(good);
+            train(good);
+        });
         expect(result.current.tempo).toBe(100);
         act(() => {
             result.current.setTrainerOn(true);
             result.current.setTrainerTarget(108);
+            train(start);
+            train(good);
+            expect(readTempo()).toBe(100);
         });
-        act(() => result.current.bumpTempo());
+        expect(result.current.cleanExercise).toBe(start.exercise);
+        act(() => {
+            train(good);
+            expect(readTempo()).toBe(105);
+        });
         expect(result.current.tempo).toBe(105);
-        // Never past the target.
-        act(() => result.current.bumpTempo());
+        expect(result.current.liveTempo).toBe(105);
+        expect(result.current.cleanExercise).toBeNull();
+        act(() => {
+            train(good);
+            train(good);
+        });
         expect(result.current.tempo).toBe(108);
+        act(() => {
+            result.current.setTempo((tempo) => tempo - 5);
+            result.current.setTempo((tempo) => tempo - 5);
+        });
+        expect(readTempo()).toBe(98);
     });
 
     it("resyncs the live tempo back to the current slider tempo", () => {

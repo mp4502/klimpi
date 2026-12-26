@@ -10,6 +10,11 @@ it's ready. This is what's changed, newest first, in plain terms.
 
 ## 26 December 2026
 
+**Build speed with two clean passes.** The tempo trainer adds 5 BPM
+after you play the same piece or loop twice in a row without wrong or
+missed notes. A mistake resets the count and keeps the tempo. Listen
+stays at the speed you chose.
+
 **See why a note was wrong.** Turn on **Compare with the score** to
 spot a wrong octave, a neighbouring key or a different pitch. A short
 hint shows the key you played and the one to try next.

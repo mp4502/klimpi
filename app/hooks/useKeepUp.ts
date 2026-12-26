@@ -160,6 +160,8 @@ export function useKeepUp({
     onPartial,
     onRewind,
     markPainted,
+    onInterrupt,
+    onMistake,
     onFinish,
 }: {
     getOsmd: () => OpenSheetMusicDisplay | null;
@@ -185,6 +187,8 @@ export function useKeepUp({
     // trail it leaves in place. The surface tracks that something is painted so the
     // next run re-renders to wipe it; without this signal last run's marks persist.
     markPainted: () => void;
+    onInterrupt?: () => void;
+    onMistake?: () => void;
     // The run reached the end (not stopped early) — the surface leaves full
     // screen here so the result comes into view.
     onFinish: (bars: PracticeBars) => void;
@@ -270,6 +274,7 @@ export function useKeepUp({
         stateRef.current = startKeepUp();
         beatsRef.current = {};
         if (wasActive) {
+            onInterrupt?.();
             publishPartial();
         }
         setRunning(false);
@@ -322,6 +327,7 @@ export function useKeepUp({
             if (hit === null) {
                 return;
             }
+            if (!hit) onMistake?.();
             const color = hit ? PLAYED_COLOR : SELECT_COLOR;
             litHalos(closingNotesRef.current.map((element) => ({ element, color })));
             setProgress(keepUpProgress(state));
@@ -526,7 +532,10 @@ export function useKeepUp({
         const beat = beatsRef.current[target];
         if (beat?.notes.length) {
             mistakes.current ??= new Set();
-            if (!expected) mistakes.current.add(beat.bar);
+            if (!expected) {
+                mistakes.current.add(beat.bar);
+                onMistake?.();
+            }
             onStrike?.(beat.notes, note, beat.whole);
             const struck =
                 target === "closing"

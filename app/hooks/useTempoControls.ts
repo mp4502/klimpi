@@ -1,15 +1,15 @@
 // SPDX-FileCopyrightText: The Klimpi Authors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { usePref } from "./usePref";
 import { type RunCapture, liveTempo as nextLiveTempo } from "../../core/runCapture";
-import { rampedTempo } from "../../core/tempo";
+import { type TempoTrainer, type TrainerEvent, trainTempo } from "../../core/tempo";
 
 // The play surface's tempo settings, held as one unit: the slider tempo, the adaptive
 // "live" tempo that eases toward the player's own pace, the metronome's own toggles
-// (on/off, subdivision, adaptive), and the tempo trainer that ramps the speed up after
-// each completed run. The metronome *effect* itself stays at the call site — it reads
+// (on/off, subdivision, adaptive), and the two-pass tempo trainer.
+// The metronome *effect* itself stays at the call site — it reads
 // the keep-up transport's running flag, which is created after this hook — so this owns
 // the state the metronome (and the drawer) read, not the audio loop.
 export type TempoControls = {
@@ -35,10 +35,8 @@ export type TempoControls = {
     setTrainerOn: (on: boolean) => void;
     trainerTarget: number;
     setTrainerTarget: (value: number) => void;
-    // Nudge the tempo up one step toward the trainer target, once per completed run —
-    // a no-op when the trainer is off. Reads its setting from a ref so a completion
-    // handler created earlier still sees the live toggle.
-    bumpTempo: () => void;
+    cleanExercise: string | null;
+    train: (event: TrainerEvent) => void;
 };
 
 export function useTempoControls({
@@ -47,7 +45,13 @@ export function useTempoControls({
     // The piece's own tempo, the starting point for the slider, the live pace and the count.
     initialTempo: number;
 }): TempoControls {
-    const [tempo, setTempo] = useState(initialTempo);
+    const [dial, setDial] = useState<TempoTrainer>({
+        tempo: initialTempo,
+        on: false,
+        target: 140,
+        clean: null,
+        pass: null,
+    });
     const [liveTempo, setLiveTempo] = useState(initialTempo);
     const [metronomeOn, setMetronomeOn] = useState(false);
     // The metronome's voice — how finely each beat divides (1 = beats, 2 =
@@ -55,36 +59,38 @@ export function useTempoControls({
     // own pace — is set once in Settings and persists across pieces.
     const [subdivision, setSubdivision] = usePref("metronomeSubdivision");
     const [adaptive, setAdaptive] = usePref("metronomeAdaptive");
-    // The tempo trainer ramps the tempo up by a step after each completed run, up to
-    // a target — practising a piece from comfortable to performance speed.
-    const [trainerOn, setTrainerOn] = useState(false);
-    const [trainerTarget, setTrainerTarget] = useState(140);
-    const trainerRef = useRef({ on: false, target: 140 });
-    trainerRef.current = { on: trainerOn, target: trainerTarget };
-
-    // The live slider tempo, so a transport reads the current value from a stable ref
-    // without a fresh closure per render.
-    const tempoRef = useRef(initialTempo);
-    useEffect(() => {
-        tempoRef.current = tempo;
-    }, [tempo]);
-
-    const readTempo = useCallback(() => tempoRef.current, []);
-    const resyncLive = useCallback(() => setLiveTempo(tempoRef.current), []);
+    // MIDI events can finish a lap and start another before React commits.
+    // Advance one synchronous snapshot, then publish that same state to the UI.
+    const dialRef = useRef(dial);
+    const train = useCallback((event: Parameters<typeof trainTempo>[1]) => {
+        const prior = dialRef.current;
+        const next = trainTempo(prior, event);
+        if (next === prior) return;
+        dialRef.current = next;
+        setDial(next);
+        if (event.type === "finish" && next.tempo !== prior.tempo) setLiveTempo(next.tempo);
+    }, []);
+    const readTempo = useCallback(() => dialRef.current.tempo, []);
+    const setTempo = useCallback<TempoControls["setTempo"]>(
+        (value) => {
+            train({
+                type: "adjust",
+                tempo: typeof value === "function" ? value(readTempo()) : value,
+            });
+        },
+        [readTempo, train],
+    );
+    const setTrainerOn = useCallback((on: boolean) => train({ type: "adjust", on }), [train]);
+    const setTrainerTarget = useCallback(
+        (target: number) => train({ type: "adjust", target }),
+        [train],
+    );
+    const resyncLive = useCallback(() => setLiveTempo(readTempo()), [readTempo]);
     const easeToward = useCallback((capture: RunCapture, runTempo: number) => {
         setLiveTempo((prev) => nextLiveTempo(capture, runTempo, prev));
     }, []);
-    // Stable so a completion effect can depend on it without re-running; it reads the
-    // trainer setting from a ref, so an empty dependency list is correct.
-    const bumpTempo = useCallback(() => {
-        if (trainerRef.current.on) {
-            const target = trainerRef.current.target;
-            setTempo((current) => rampedTempo(current, target));
-        }
-    }, []);
-
     return {
-        tempo,
+        tempo: dial.tempo,
         setTempo,
         liveTempo,
         readTempo,
@@ -96,10 +102,11 @@ export function useTempoControls({
         setSubdivision,
         adaptive,
         setAdaptive,
-        trainerOn,
+        trainerOn: dial.on,
         setTrainerOn,
-        trainerTarget,
+        trainerTarget: dial.target,
         setTrainerTarget,
-        bumpTempo,
+        cleanExercise: dial.clean,
+        train,
     };
 }

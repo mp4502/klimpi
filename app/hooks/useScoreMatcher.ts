@@ -427,7 +427,7 @@ export function useScoreMatcher(
         // bars would otherwise start already coloured from the first — but a different
         // event, because a lap is the player choosing to drill a range and a repeat is the
         // score asking. Kept apart so a consumer can answer one without answering both:
-        // the lap also bumps the practice tempo, which a repeat must not.
+        // only a lap can earn a tempo change, never a written repeat.
         // A written repeat sent the run back: from the onset it returns to, over the
         // one it leaves, in whole notes, and the step it returns to among the whole
         // piece's steps.
@@ -436,7 +436,7 @@ export function useScoreMatcher(
         // attempts that position has absorbed so far (1 on the first slip) — what a
         // tries budget compares against.
         onWrong?: (info: { index: number; misses: number }) => void;
-        tempo?: number;
+        tempo?: number | (() => number);
         hand?: Hand;
         // The score's markings, read from the file. What a run is graded against — the
         // loudness each note asks for, the arch that holds it, the octave line over it —
@@ -476,7 +476,11 @@ export function useScoreMatcher(
     // time uses one scale. Reading the live tempo instead would let a mid-run
     // slider change rebase later notes against the first note's old tempo and
     // corrupt the timing and flow grades.
-    const runTempoRef = useRef(options.tempo ?? 100);
+    const runTempoRef = useRef(100);
+    const passTempo = useCallback(() => {
+        const dial = optionsRef.current.tempo;
+        return typeof dial === "function" ? dial() : (dial ?? 100);
+    }, []);
     // The tempo the score opens at, captured with the run for the same reason. Every
     // baked time is at the written tempi, and this is what the dial is read against:
     // asking for 80 asks for the opening at 80, and a later mark keeps its ratio to it.
@@ -678,7 +682,7 @@ export function useScoreMatcher(
             runStepsRef.current = steps;
             runIndicesRef.current = indices;
             runNotesRef.current = notes.length ? indices.map((index) => notes[index]!) : [];
-            runTempoRef.current = optionsRef.current.tempo ?? 100;
+            runTempoRef.current = passTempo();
             runStartBpmRef.current =
                 tempoAt(optionsRef.current.marks?.tempi ?? [], 0) ??
                 readStartTempo(osmd) ??
@@ -695,7 +699,7 @@ export function useScoreMatcher(
             setRange(stepRange(steps));
             setPracticing(true);
         },
-        [getOsmd, publish],
+        [getOsmd, publish, passTempo],
     );
 
     const registerNote = useCallback(
@@ -836,6 +840,8 @@ export function useScoreMatcher(
                 // Wipe the lap that has just ended, so the bars ahead read as unplayed
                 // again. Announced rather than done here: the halos belong to the surface.
                 optionsRef.current.onLap?.({ index: runIndicesRef.current[0] ?? 0 });
+                if (!practicingRef.current || stateRef.current !== fresh) return;
+                runTempoRef.current = passTempo();
                 publish(fresh);
                 return;
             }
@@ -848,7 +854,7 @@ export function useScoreMatcher(
                 setPracticing(false);
             }
         },
-        [getOsmd, dialRatio, publish],
+        [getOsmd, dialRatio, publish, passTempo],
     );
 
     return {

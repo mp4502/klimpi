@@ -70,7 +70,6 @@ function harness(overrides: Partial<RunGradingOptions> = {}, services?: Partial<
         recordResult: vi.fn(),
         reportProgressSaved: vi.fn(),
         playNote: vi.fn(),
-        bumpTempo: vi.fn(),
         adoptOwnRun: vi.fn(),
         publishMilestone: vi.fn(),
         onGraded: vi.fn(),
@@ -96,7 +95,6 @@ function harness(overrides: Partial<RunGradingOptions> = {}, services?: Partial<
         publishMilestone: calls.publishMilestone,
         recordResult: calls.recordResult,
         reportProgressSaved: calls.reportProgressSaved,
-        bumpTempo: calls.bumpTempo,
         adoptOwnRun: calls.adoptOwnRun,
         onGraded: calls.onGraded,
         onRunComplete: calls.onRunComplete,
@@ -132,7 +130,6 @@ describe("useRunGrading", () => {
         expect(result.current.fromRun()).toBe(true);
         expect(calls.onGraded).toHaveBeenCalledWith(grade);
         expect(calls.onRunComplete).toHaveBeenCalledTimes(1);
-        expect(calls.bumpTempo).toHaveBeenCalledTimes(1);
         // The finishing flourish sounds.
         expect(calls.playNote).toHaveBeenCalled();
     });
@@ -147,7 +144,6 @@ describe("useRunGrading", () => {
 
         expect(calls.recordResult).toHaveBeenCalledTimes(1);
         expect(calls.onRunComplete).toHaveBeenCalledTimes(1);
-        expect(calls.bumpTempo).toHaveBeenCalledTimes(1);
     });
 
     it("scores the next run after a reset", () => {
