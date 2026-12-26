@@ -505,7 +505,7 @@ describe("useKeepUp", () => {
         );
     });
 
-    it("reports the practised hand's chord and ignores keys outside a beat", () => {
+    it("reports the practised hand's chord until its last owed pitch and ignores keys outside it", () => {
         const osmd = fakeOsmd([
             [{ midi: 48, staff: 1 }],
             [
@@ -516,6 +516,7 @@ describe("useKeepUp", () => {
             ],
         ]);
         const onStrike = vi.fn<ScoreStrike>();
+        const onMistake = vi.fn();
         const { result } = renderHook(() =>
             useKeepUp({
                 getOsmd: () => osmd,
@@ -526,6 +527,7 @@ describe("useKeepUp", () => {
                 markPainted: () => {},
                 onFinish: () => {},
                 onStrike,
+                onMistake,
             }),
         );
         const start = () =>
@@ -544,12 +546,18 @@ describe("useKeepUp", () => {
         act(() => strike(60));
         act(() => strike(63));
         act(() => vi.advanceTimersByTime(220));
-        act(() => strike(65)); // No open beat left to mark.
+        act(() => strike(60)); // Already credited, still part of the chord.
+        expect(onMistake).toHaveBeenCalledTimes(1);
+        act(() => strike(65)); // The missing E is still owed in the late window.
+        expect(onMistake).toHaveBeenCalledTimes(2);
         act(() => strike(64)); // The closing beat still needs its second pitch.
+        act(() => strike(65)); // Complete, with time still left on the clock.
         act(() => vi.advanceTimersByTime(200));
         act(() => strike(65));
-        expect(onStrike.mock.calls.map(([, pitch]) => pitch)).toEqual([60, 63, 64]);
+        expect(onMistake).toHaveBeenCalledTimes(2);
+        expect(onStrike.mock.calls.map(([, pitch]) => pitch)).toEqual([60, 63, 65, 64]);
         const notes = onStrike.mock.calls[0]![0];
+        expect(onStrike.mock.calls[2]![0]).toBe(notes);
         expect(notes.map((note) => note.halfTone + 12)).toEqual([60, 64]);
         expect(result.current.result).toMatchObject({ inTime: 1, total: 1 });
     });

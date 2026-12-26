@@ -526,10 +526,22 @@ export function useKeepUp({
         }
         synth.playNote(note, { device });
         const before = stateRef.current;
+        const beats = beatsRef.current;
         const { state, caught, target, expected } = strikeKeepUp(before, note, at);
         stateRef.current = state;
+        // A stray key normally belongs to the open beat. After the last
+        // tick a correction still matters while the final chord owes a
+        // pitch. Once it is complete the player can lift or play freely.
+        const last = before.closing;
+        const lastSlip =
+            !expected &&
+            !beats.open &&
+            last !== null &&
+            at <= last.until &&
+            !last.expected.includes(note) &&
+            last.expected.some((pitch) => !last.struck.includes(pitch));
         // Report early keys immediately: their release may precede the beat.
-        const beat = beatsRef.current[target];
+        const beat = beats[lastSlip ? "closing" : target];
         if (beat?.notes.length) {
             mistakes.current ??= new Set();
             if (!expected) {

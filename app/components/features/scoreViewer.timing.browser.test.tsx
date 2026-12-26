@@ -306,6 +306,41 @@ describe("tempo trainer", () => {
         check(110, 0);
     });
 
+    it("attributes a corrected slip in the final late window to the last bar", async () => {
+        const { advance, play } = await mount();
+        toggle(m.tempo_trainer);
+        toggle(m.score_compare_toggle);
+        choose(m.run_pace_label, m.keep_up_toggle);
+        const lastWindow = async () => {
+            click(m.action_practice);
+            await advance(2000);
+            for (const note of "qwq") {
+                play(note);
+                await advance(500);
+            }
+            // The last beat has ended. Its 100 ms grace period still accepts keys.
+            await advance(530);
+        };
+        await lastWindow();
+        play("w");
+        play("w"); // Repeating a correct key is harmless.
+        await advance(80);
+        check(120, 1);
+        await lastWindow();
+        play("t");
+        expect(document.querySelector("[data-pitch-hint]")?.textContent).toContain("G5 → D5");
+        check(120, 0);
+        play("w");
+        expect(document.querySelector("[data-pitch-hint]")).toBeNull();
+        await advance(80);
+        check(120, 0);
+        await expect
+            .poll(() =>
+                document.querySelector('[data-practice-bar="1"]')?.getAttribute("data-heat"),
+            )
+            .toBe("2");
+    });
+
     it("waits for the late window in Keep up, rejecting missed and corrected beats", async () => {
         const { advance, play } = await mount();
         toggle(m.tempo_trainer);

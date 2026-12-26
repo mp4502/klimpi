@@ -14,8 +14,8 @@ export const LATEST_RELEASES: Release[] = [
         label: null,
         entries: [
             {
-                body: "**Build speed with two clean passes.** The tempo trainer adds 5 BPM\nafter you play the same piece or loop twice in a row without wrong or\nmissed notes. A mistake resets the count and keeps the tempo. Listen\nstays at the speed you chose.",
-                zh: "**连对两遍再提速**　打开「速度训练」，连续两遍弹对同一首曲子或循环选段，下一遍就会加快 5 BPM，最高到你设定的目标速度。错音或漏音会重新计数，速度保持不变。试听不会触发提速。",
+                body: "**Build speed with two clean passes.** The tempo trainer adds 5 BPM\nafter you play the same piece or loop twice in a row without wrong or\nmissed notes. A mistake resets the count and keeps the tempo, even\nwhile finishing the last chord late. Listen stays at the speed you chose.",
+                zh: "**连对两遍再提速**　打开「速度训练」，连续两遍弹对同一首曲子或循环选段，下一遍就会加快 5 BPM，最高到你设定的目标速度。错音或漏音会重新计数，速度保持不变。跟拍时，最后一拍补弹期间的错音也算。试听不会触发提速。",
                 twip: true,
             },
             {
