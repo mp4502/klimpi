@@ -95,6 +95,15 @@ const versioned = versionedStore(browser.store);
 
 export const browserStore = versioned.store;
 
+// A storage event tells the other tabs about a write after the fact. Hold
+// the origin's lock across the whole synchronous edit where Web Locks exist.
+export async function withStorageLock<T>(key: string, edit: () => T): Promise<T> {
+    if (typeof navigator !== "undefined" && navigator.locks) {
+        return navigator.locks.request(key, edit);
+    }
+    return edit();
+}
+
 // What the banner watches. Two different problems, and the copy for one is wrong for the
 // other: telling somebody on a stale tab that their storage is full sends them off to
 // delete files that were never the trouble.

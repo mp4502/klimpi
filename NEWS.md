@@ -8,6 +8,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 Klimpi has no version numbers and no release days — every change goes live the moment
 it's ready. This is what's changed, newest first, in plain terms.
 
+## 26 December 2026
+
+**Find your tricky bars on the score.** An amber mark gets darker each
+time you miss a note in that bar and fades as you play it correctly.
+Finish a piece or a loop to update the marks on this device. You can
+hide them under **Score guides**.
+
 ## 24 December 2026
 
 **Keep your score guides from one piece to the next.** In Settings under

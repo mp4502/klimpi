@@ -4,6 +4,7 @@
 import { usePrefsStore } from "../../contexts/services";
 import { useScorePaper } from "../../hooks/useScorePaper";
 import { m } from "../../paraglide/messages.js";
+import { PracticeHeat } from "./practiceHeat";
 import { ScoreSkeleton } from "../ui/scoreSkeleton";
 import { KeyboardQuickControls } from "./keyboardQuickControls";
 import { NotesHighway } from "./notesHighway";
@@ -208,6 +209,7 @@ export function ScoreCanvas() {
                     <ScoreSkeleton engraving />
                 </div>
             )}
+            {ready && canCompare && !fingerStrip && !highwayActive && <PracticeHeat />}
             {loadError && <p className="p-2 text-sm text-(--score-ink)">{m.score_load_error()}</p>}
         </div>
     );

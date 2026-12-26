@@ -308,6 +308,8 @@
     "score_guides_hint": "Tus ajustes se aplican a las demás piezas en este dispositivo. Las guías se desactivan temporalmente al leer a primera vista o al ocultar las notas.",
     "score_compare_toggle": "Comparar con la partitura",
     "score_compare_hint": "Las notas verdes muestran lo que tocas, incluidos los errores. Las notas correctas tienen fondo verde. Las equivocadas aparecen sobre fondo ámbar y desaparecen al soltar la tecla. Tras corregirlas, el pasaje queda marcado en ámbar.",
+    "practice_heat_toggle": "Compases difíciles",
+    "practice_heat_hint": "Los compases con notas erróneas u omitidas se tiñen de ámbar. El color se intensifica al repetir errores y se atenúa al tocar bien.",
     "beat_dots_toggle": "Puntos de pulso",
     "beat_dots_hint": "Sigue los puntos sobre el pentagrama. El más grande marca el primer tiempo del compás. El verde indica que vas a tiempo, el naranja un pequeño desajuste y el rojo uno mayor.",
     "hold_bars_toggle": "Barras de duración",

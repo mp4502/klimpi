@@ -5,7 +5,13 @@ import type { OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 import { type Hand, isPracticedHand } from "../../core/matcher";
 import { cursorOrdinal, seekToOrdinal } from "./scoreCursor";
 import { playOrder, readParts, readScoreExpression } from "./scoreExpression";
-import { type MeasureBox, PLAYED_COLOR, SELECT_COLOR } from "../../core/scoreCanvas";
+import { MAX_HEAT, type PracticeHeat } from "../../core/practiceHeat";
+import {
+    ASSISTED_COLOR,
+    type MeasureBox,
+    PLAYED_COLOR,
+    SELECT_COLOR,
+} from "../../core/scoreCanvas";
 
 // OSMD's graphical notes expose their rendered SVG only on the VexFlow subclass; the
 // cursor hands back the base type, so reach the notehead group by shape. Feedback rides a
@@ -455,7 +461,7 @@ function removeByClass(svg: SVGSVGElement, className: string): void {
     }
 }
 
-// One washed rectangle per box the painter accepts. The two callers differ only in which
+// One washed rectangle per box the painter accepts. Callers differ only in which
 // boxes they skip and what colour they wash — the geometry, the padding, the corner radius
 // and the pointer-events guard are the same picture, and the guard is the load-bearing one:
 // a backdrop that ate clicks would stop a bar being selectable.
@@ -464,6 +470,7 @@ function paintBoxes(
     boxes: MeasureBox[],
     className: string,
     paint: (box: MeasureBox) => { fill: string; opacity: number } | null,
+    decorate?: (rect: SVGRectElement, box: MeasureBox) => void,
 ): void {
     removeByClass(svg, className);
     // A little breathing room so the fill reads as a bar, not a tight box.
@@ -482,9 +489,36 @@ function paintBoxes(
         rect.setAttribute("rx", "4");
         rect.setAttribute("fill", wash.fill);
         rect.setAttribute("fill-opacity", String(wash.opacity));
+        decorate?.(rect, box);
         rect.setAttribute("pointer-events", "none");
         svg.insertBefore(rect, svg.firstChild);
     }
+}
+
+// This layer belongs to the player's history. Loop selection, the fingering
+// editor and the current run's halos all have their own lifetimes.
+const PRACTICE_CLASS = "klimpi-practice-heat";
+
+export function paintPracticeHeat(svg: SVGSVGElement, boxes: MeasureBox[], heat: PracticeHeat) {
+    paintBoxes(
+        svg,
+        boxes,
+        PRACTICE_CLASS,
+        ({ measure }) => {
+            const level = heat[measure + 1];
+            return level
+                ? { fill: ASSISTED_COLOR, opacity: 0.055 + (0.24 * level) / MAX_HEAT }
+                : null;
+        },
+        (rect, { measure }) => {
+            const level = heat[measure + 1]!;
+            rect.setAttribute("data-practice-bar", String(measure + 1));
+            rect.setAttribute("data-heat", String(level));
+            rect.setAttribute("stroke", ASSISTED_COLOR);
+            rect.setAttribute("stroke-opacity", String(0.18 + (0.6 * level) / MAX_HEAT));
+        },
+    );
+    return () => removeByClass(svg, PRACTICE_CLASS);
 }
 
 export function clearBarHeat(svg: SVGSVGElement): void {

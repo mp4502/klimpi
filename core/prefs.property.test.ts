@@ -43,6 +43,7 @@ function expectValid(prefs: Prefs): void {
     expect(typeof prefs.raceGhost).toBe("boolean");
     expect(typeof prefs.hiddenNotes).toBe("boolean");
     expect(["off", "staff", "keys"]).toContain(prefs.scoreComparison);
+    expect(typeof prefs.practiceHeat).toBe("boolean");
     expect(typeof prefs.beatDots).toBe("boolean");
     expect(typeof prefs.holdBars).toBe("boolean");
 
@@ -132,6 +133,7 @@ describe("parsePrefs properties", () => {
                         "raceGhost",
                         "hiddenNotes",
                         "scoreComparison",
+                        "practiceHeat",
                         "beatDots",
                         "holdBars",
                         "revealTries",
@@ -171,6 +173,7 @@ describe("unaidedPrefs properties", () => {
             highway: fc.boolean(),
             hiddenNotes: fc.boolean(),
             scoreComparison: fc.constantFrom("off", "staff", "keys"),
+            practiceHeat: fc.boolean(),
             beatDots: fc.boolean(),
             holdBars: fc.boolean(),
             noteLabels: fc.constantFrom(...NOTE_LABELS),
@@ -187,6 +190,7 @@ describe("unaidedPrefs properties", () => {
                 expect(strict.reduction).toBe("");
                 expect(strict.chordSymbols).toBe(false);
                 expect(strict.colorNotes).toBe(false);
+                expect(strict.practiceHeat).toBe(false);
                 expect(strict.scoreComparison).toBe("off");
                 expectValid(strict);
             }),

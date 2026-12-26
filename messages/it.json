@@ -308,6 +308,8 @@
     "score_guides_hint": "Su questo dispositivo le tue scelte valgono anche per gli altri brani. Gli aiuti si disattivano temporaneamente durante la lettura a prima vista o quando le note sono nascoste.",
     "score_compare_toggle": "Confronta con lo spartito",
     "score_compare_hint": "Le note verdi mostrano ciò che suoni, comprese le note sbagliate. Le note giuste hanno uno sfondo verde. Una nota sbagliata appare su sfondo ambra e scompare quando rilasci il tasto. Il punto corretto resta evidenziato in ambra.",
+    "practice_heat_toggle": "Battute difficili",
+    "practice_heat_hint": "Le battute con note sbagliate o saltate si tingono d’ambra. Il colore si intensifica se ripeti gli errori e sfuma quando suoni senza sbagliare.",
     "beat_dots_toggle": "Punti del ritmo",
     "beat_dots_hint": "Segui i punti sopra il pentagramma. Il più grande segna il primo movimento della battuta. Il verde indica che sei a tempo, l’arancione un piccolo scarto e il rosso uno maggiore.",
     "hold_bars_toggle": "Barre di durata",

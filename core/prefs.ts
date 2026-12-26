@@ -187,6 +187,8 @@ export type Prefs = {
     hiddenNotes: boolean;
     // Comparison can give the whole screen to the staff or keep the touch keys visible.
     scoreComparison: (typeof SCORE_COMPARISON)[number];
+    // Highlight the player’s recent trouble spots on the printed staff.
+    practiceHeat: boolean;
     // Show the pulse and the player's timing above the staff.
     beatDots: boolean;
     // Measure key-down to key-up for each note on the staff.
@@ -326,6 +328,7 @@ function defaults(): Prefs {
         raceGhost: true,
         hiddenNotes: false,
         scoreComparison: "off",
+        practiceHeat: true,
         beatDots: false,
         holdBars: false,
         revealTries: 1,
@@ -455,6 +458,7 @@ export function parsePrefs(raw: string | null): Prefs {
             raceGhost: bool(parsed.raceGhost, base.raceGhost),
             hiddenNotes: bool(parsed.hiddenNotes, base.hiddenNotes),
             scoreComparison: oneOf(parsed.scoreComparison, SCORE_COMPARISON, base.scoreComparison),
+            practiceHeat: bool(parsed.practiceHeat, base.practiceHeat),
             beatDots: bool(parsed.beatDots, base.beatDots),
             holdBars: bool(parsed.holdBars, base.holdBars),
             revealTries: oneOf(parsed.revealTries, REVEAL_TRIES, base.revealTries),
@@ -488,6 +492,7 @@ export function unaidedPrefs(base: Prefs): Prefs {
         treadmill: false,
         hiddenNotes: false,
         scoreComparison: "off",
+        practiceHeat: false,
         beatDots: false,
         holdBars: false,
         keyLights: false,

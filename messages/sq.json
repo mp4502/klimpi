@@ -303,6 +303,8 @@
     "score_guides_hint": "Zgjedhjet e tua vlejnë edhe për pjesët e tjera në këtë pajisje. Udhëzimet çaktivizohen përkohësisht kur lexon në shikim të parë ose kur notat janë të fshehura.",
     "score_compare_toggle": "Krahaso me partiturën",
     "score_compare_hint": "Notat e gjelbra tregojnë çfarë luan, përfshirë edhe notat e gabuara. Notat e sakta kanë sfond të gjelbër. Një notë e gabuar shfaqet me sfond portokalli dhe zhduket kur lëshon tastin. Vendi i korrigjuar mbetet i shënuar me ngjyrë portokalli.",
+    "practice_heat_toggle": "Masat e vështira",
+    "practice_heat_hint": "Masat me nota të gabuara ose të kapërcyera shënohen me ngjyrë qelibari. Ngjyra errësohet me gabimet e përsëritura dhe zbehet kur luan saktë.",
     "beat_dots_toggle": "Pikat e ritmit",
     "beat_dots_hint": "Ndiq pikat mbi pentagram. Më e madhja tregon kohën e parë të masës. E gjelbra tregon se je në ritëm, portokallia një devijim të vogël dhe e kuqja një devijim më të madh.",
     "hold_bars_toggle": "Shiritat e kohëzgjatjes",

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { createContext, type ReactNode, useContext, useMemo } from "react";
-import { browserStore } from "../adapters/browserStore";
+import { browserStore, withStorageLock } from "../adapters/browserStore";
 import { audioContext, playFromSamples, webAudioEngine } from "../adapters/webAudioEngine";
 import { windowErrors } from "../adapters/windowErrors";
 import { webStoragePersistence } from "../adapters/webStoragePersistence";
@@ -39,6 +39,7 @@ import { createOnboardingStore, type OnboardingStore } from "../stores/onboardin
 import { createTheoryStore, type TheoryStore } from "../stores/theoryStore";
 import { createNoteStatsStore, type NoteStatsStore } from "../stores/noteStatsStore";
 import { createPlacementStore, type PlacementStore } from "../stores/placementStore";
+import { createPracticeHeatStore, type PracticeHeatStore } from "../stores/practiceHeatStore";
 import { createSectionBestStore, type SectionBestStore } from "../stores/sectionBestStore";
 import { createSightReadStore, type SightReadStore } from "../stores/sightReadStore";
 import { createThemeStore, type ThemeStore } from "../stores/themeStore";
@@ -96,6 +97,7 @@ export type AppServices = {
     sightReads: SightReadStore;
     placement: PlacementStore;
     noteStats: NoteStatsStore;
+    practiceHeat: PracticeHeatStore;
     sectionBest: SectionBestStore;
     takes: TakesStore;
     fingering: FingeringStore;
@@ -215,6 +217,7 @@ export function createServices(overrides: Partial<AppServices> = {}): AppService
         sightReads: overrides.sightReads ?? createSightReadStore(store),
         placement: overrides.placement ?? createPlacementStore(store),
         noteStats: overrides.noteStats ?? createNoteStatsStore(store),
+        practiceHeat: overrides.practiceHeat ?? createPracticeHeatStore(store, withStorageLock),
         sectionBest: overrides.sectionBest ?? createSectionBestStore(store),
         takes: overrides.takes ?? createTakesStore(store),
         fingering: overrides.fingering ?? createFingeringStore(store),
@@ -269,6 +272,7 @@ const SERVICE_KEY_SET: Record<keyof AppServices, true> = {
     sightReads: true,
     placement: true,
     noteStats: true,
+    practiceHeat: true,
     sectionBest: true,
     takes: true,
     fingering: true,

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: The Klimpi Authors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { DailyResult } from "../../core/daily";
 import type { Grade } from "../../core/grade";
 import { PRECISE_TOLERANCE } from "../../core/rhythm";
@@ -43,7 +43,7 @@ export type RunResult = {
     // Set the save verdict from the store's write result (a refused write reads "failed").
     markSaved(stored: boolean): void;
     // Record whether the finished run's progress landed on the device.
-    markProgress(stored: boolean): void;
+    markProgress(stored: boolean | Promise<boolean>): void;
     // Wipe every surface back to "no result yet" — a fresh run and a keep-up run both
     // call this so a finished result can't linger beneath the next run.
     clear(): void;
@@ -60,6 +60,7 @@ export function useRunResult(seeded?: DailyResult | null): RunResult {
     const [tempoCurve, setTempoCurve] = useState<TempoCurve | null>(null);
     const [saved, setSaved] = useState<"idle" | "saved" | "failed">("idle");
     const [progressSaved, setProgressSaved] = useState(true);
+    const run = useRef(0);
 
     const record = useCallback((outcome: RunOutcome) => {
         setGrade(outcome.grade);
@@ -73,7 +74,19 @@ export function useRunResult(seeded?: DailyResult | null): RunResult {
         setSaved(stored ? "saved" : "failed");
     }, []);
 
+    // A lap's heat may wait for another tab's write. A failure sticks for
+    // this run, even if its grade or the next lap saves successfully.
+    const markProgress = useCallback((stored: boolean | Promise<boolean>) => {
+        const current = run.current;
+        const report = (ok: boolean) => {
+            if (!ok && run.current === current) setProgressSaved(false);
+        };
+        if (typeof stored === "boolean") report(stored);
+        else void stored.then(report, () => report(false));
+    }, []);
+
     const clear = useCallback(() => {
+        run.current++;
         setSaved("idle");
         setProgressSaved(true);
         setGrade(null);
@@ -92,7 +105,7 @@ export function useRunResult(seeded?: DailyResult | null): RunResult {
         progressSaved,
         record,
         markSaved,
-        markProgress: setProgressSaved,
+        markProgress,
         clear,
     };
 }

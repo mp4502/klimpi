@@ -6,7 +6,7 @@ import { m } from "../../paraglide/messages.js";
 import { SwitchField } from "../ui/fields";
 import { SettingsSection } from "../ui/settingsSection";
 
-// Settings edits the saved choices. A score can temporarily disallow all three.
+// Settings edits the saved choices. A score can temporarily suspend the guides.
 export function ScoreGuideFields({
     prefs,
     update,
@@ -31,6 +31,13 @@ export function ScoreGuideFields({
                     />
                 </div>
             )}
+            <SwitchField
+                label={m.practice_heat_toggle()}
+                checked={available && prefs.practiceHeat}
+                onChange={(practiceHeat) => update({ practiceHeat })}
+                help={m.practice_heat_hint()}
+                disabled={!available}
+            />
             <SwitchField
                 label={m.beat_dots_toggle()}
                 checked={available && prefs.beatDots}

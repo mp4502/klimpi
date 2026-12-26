@@ -1,6 +1,16 @@
 # SPDX-FileCopyrightText: The Klimpi Authors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
+- date: 2026-12-26
+  entries:
+    - body: |-
+        **Find your tricky bars on the score.** An amber mark gets darker each
+        time you miss a note in that bar and fades as you play it correctly.
+        Finish a piece or a loop to update the marks on this device. You can
+        hide them under **Score guides**.
+      zh: |-
+        **在谱面上看到自己的薄弱小节**　每弹完一遍全曲或选段循环，错音、漏音所在的小节会标上琥珀色。反复出错，颜色就加深，练对后逐渐淡去。记录保存在本机，可在「谱面提示」里隐藏「薄弱小节」。
+
 - date: 2026-12-24
   entries:
     - body: |-

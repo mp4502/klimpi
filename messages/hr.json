@@ -308,6 +308,8 @@
     "score_guides_hint": "Tvoj odabir vrijedi i za druge skladbe na ovom uređaju. Pomagala se privremeno isključuju pri čitanju s lista ili kad su note skrivene.",
     "score_compare_toggle": "Usporedi s notama",
     "score_compare_hint": "Zelene note pokazuju koje tonove sviraš, uključujući pogrešne. Točni tonovi imaju zelenu pozadinu. Pogrešan ton ima narančastu pozadinu i nestaje kad otpustiš tipku. Ispravljeno mjesto ostaje označeno narančasto.",
+    "practice_heat_toggle": "Teški taktovi",
+    "practice_heat_hint": "Taktovi s pogrešnim ili propuštenim notama označeni su jantarnom bojom. Boja tamni kad ponavljaš pogreške i blijedi kad sviraš točno.",
     "beat_dots_toggle": "Točkice za ritam",
     "beat_dots_hint": "Prati točkice iznad crtovlja. Najveća označava prvu dobu u taktu. Zelena znači da sviraš u ritmu, narančasta malo odstupanje, a crvena veće.",
     "hold_bars_toggle": "Trajanje pritiska",

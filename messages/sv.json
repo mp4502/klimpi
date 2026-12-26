@@ -303,6 +303,8 @@
     "score_guides_hint": "Dina val gäller även för andra stycken på den här enheten. Stödet stängs av tillfälligt när du spelar från bladet eller när noterna är dolda.",
     "score_compare_toggle": "Jämför med noterna",
     "score_compare_hint": "Gröna noter visar vilka toner du spelar, även när du spelar fel. Rätt spelade toner får grön bakgrund. En felspelad ton får orange bakgrund och försvinner när du släpper tangenten. Stället du rättade behåller den orange bakgrunden.",
+    "practice_heat_toggle": "Svåra takter",
+    "practice_heat_hint": "Takter med fel eller missade toner markeras i bärnstensgult. Färgen mörknar vid upprepade fel och bleknar när du spelar rätt.",
     "beat_dots_toggle": "Taktpunkter",
     "beat_dots_hint": "Följ prickarna ovanför noterna. Den största visar första slaget i takten. Grönt betyder i takt, orange en liten avvikelse och rött en större.",
     "hold_bars_toggle": "Tonlängd",

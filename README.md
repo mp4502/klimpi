@@ -136,6 +136,12 @@ in **Settings → Reading → Score guides** or under **How you play** on a piec
 This device remembers your choices across pieces, including **Show keys** while
 comparing. Sight-reading and hidden notes pause the guides until you leave those modes.
 
+**Tricky bars** marks your own trouble spots in amber on the score. Each
+completed run or loop counts a written bar once. A wrong or missed note darkens
+it, even if you correct the note. Each clean pass through that bar halves its
+weight until it disappears. These marks stay on this device. Hide them in
+**Score guides** without losing your history.
+
 Turn on **Compare with the score** to see your keys on the staff.
 Green noteheads show the pitches you play, including wrong keys. While a wrong key
 is held, the staff shows the keys still down at that position. On release, the extra

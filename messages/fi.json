@@ -303,6 +303,8 @@
     "score_guides_hint": "Valintasi koskevat tämän laitteen muitakin kappaleita. Apuvälineet ovat tilapäisesti poissa käytöstä, kun soitat ensi näkemältä tai nuotit on piilotettu.",
     "score_compare_toggle": "Vertaa nuotteihin",
     "score_compare_hint": "Vihreät nuotit näyttävät soittamasi sävelet, myös väärät. Oikein soitetut sävelet saavat vihreän taustan. Väärä sävel näkyy oranssilla taustalla ja katoaa, kun vapautat koskettimen. Korjattu kohta jää oranssiksi.",
+    "practice_heat_toggle": "Vaikeat tahdit",
+    "practice_heat_hint": "Virheitä tai puuttuvia säveliä sisältävät tahdit näkyvät meripihkan värisinä. Väri tummenee toistuvista virheistä ja vaalenee, kun soitat oikein.",
     "beat_dots_toggle": "Iskupisteet",
     "beat_dots_hint": "Seuraa pisteitä viivaston yllä. Suurin piste merkitsee tahdin ensimmäistä iskua. Vihreä kertoo tarkasta ajoituksesta, oranssi pienestä ja punainen suuremmasta poikkeamasta.",
     "hold_bars_toggle": "Koskettimen painallusaika",

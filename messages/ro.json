@@ -308,6 +308,8 @@
     "score_guides_hint": "Pe acest dispozitiv, alegerile tale se aplică și celorlalte piese. Reperele se dezactivează temporar la citirea la prima vedere sau când notele sunt ascunse.",
     "score_compare_toggle": "Compară cu partitura",
     "score_compare_hint": "Notele verzi arată ce cânți, inclusiv notele greșite. Notele corecte au fundal verde. O notă greșită apare pe fundal portocaliu și dispare când eliberezi clapa. Locul corectat rămâne marcat cu portocaliu.",
+    "practice_heat_toggle": "Măsuri dificile",
+    "practice_heat_hint": "Măsurile cu note greșite sau omise apar în culoarea chihlimbarului. Nuanța se închide la greșeli repetate și se estompează când cânți corect.",
     "beat_dots_toggle": "Puncte de ritm",
     "beat_dots_hint": "Urmărește punctele deasupra portativului. Cel mai mare marchează primul timp din măsură. Verde înseamnă că ești în ritm, portocaliu indică o mică abatere, iar roșu una mai mare.",
     "hold_bars_toggle": "Bare de durată",

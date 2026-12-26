@@ -303,6 +303,8 @@
     "score_guides_hint": "Bu cihazdaki seçimlerin diğer parçalar için de geçerli. Deşifre yaparken veya notalar gizliyken ipuçları geçici olarak kapanır.",
     "score_compare_toggle": "Notalarla karşılaştır",
     "score_compare_hint": "Çaldığın notalar, yanlış olanlar da dahil, yeşil görünür. Doğru notaların arka planı yeşildir. Yanlış nota turuncu arka planla görünür ve tuşu bıraktığında kaybolur. Düzelttiğin yer turuncu kalır.",
+    "practice_heat_toggle": "Zor ölçüler",
+    "practice_heat_hint": "Yanlış veya eksik notaların olduğu ölçüler kehribar rengiyle işaretlenir. Hatalar tekrarlanınca renk koyulaşır, doğru çaldıkça solar.",
     "beat_dots_toggle": "Vuruş noktaları",
     "beat_dots_hint": "Porte üzerindeki noktaları takip et. En büyük nokta ölçünün ilk vuruşunu gösterir. Yeşil tam zamanında, turuncu biraz sapma, kırmızı ise daha fazla sapma anlamına gelir.",
     "hold_bars_toggle": "Tuş süresi çubukları",

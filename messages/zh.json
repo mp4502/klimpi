@@ -298,6 +298,8 @@
     "score_guides_hint": "本设备会记住你的选择，换曲后也会沿用。视奏或隐藏音符时，这些提示会暂时关闭。",
     "score_compare_toggle": "五线谱对照",
     "score_compare_hint": "绿色音符显示你弹的音，错音松键后消失。按自己的速度练习时，弹对是绿框，按错是琥珀色框，改对后仍留琥珀色框。",
+    "practice_heat_toggle": "薄弱小节",
+    "practice_heat_hint": "琥珀色标出你常弹错或漏音的小节。出错越频繁，颜色越深，弹对后会逐渐淡化。",
     "beat_dots_toggle": "节拍点",
     "beat_dots_hint": "跟着谱表上方的小点弹，最大的一颗是每小节的第一拍。落键合拍时显示绿色，稍有偏差显示橙色，偏差较大显示红色。",
     "hold_bars_toggle": "持键时长条",

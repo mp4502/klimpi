@@ -130,6 +130,8 @@ describe("Settings", () => {
     it("saves the score guides independently and keeps them when changing reading level", () => {
         const { services } = mount();
         expect(switchOn(m.score_compare_toggle)).toBe(false);
+        expect(switchOn(m.practice_heat_toggle)).toBe(true);
+        toggle(m.practice_heat_toggle);
         toggle(m.score_compare_toggle);
         expect(services.prefs.load().scoreComparison).toBe("staff");
         toggle(m.action_show_keyboard);
@@ -138,6 +140,7 @@ describe("Settings", () => {
         choose(m.reading_level_label, m.reading_level_confident);
         expect(services.prefs.load()).toMatchObject({
             scoreComparison: "keys",
+            practiceHeat: false,
             beatDots: true,
             holdBars: true,
         });
@@ -155,7 +158,9 @@ describe("Settings", () => {
             toggle(label);
             expect(switchOn(label)).toBe(false);
         }
-        expect(save).toHaveBeenCalledTimes(3);
+        toggle(m.practice_heat_toggle);
+        expect(switchOn(m.practice_heat_toggle)).toBe(true);
+        expect(save).toHaveBeenCalledTimes(4);
     });
 
     it("sets every reading aid at once from the skill-level preset", () => {

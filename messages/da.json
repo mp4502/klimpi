@@ -303,6 +303,8 @@
     "score_guides_hint": "Dine valg gælder også for andre stykker på denne enhed. Hjælpen slås midlertidigt fra, når du spiller fra bladet, eller noderne er skjult.",
     "score_compare_toggle": "Sammenlign med noderne",
     "score_compare_hint": "Grønne noder viser de toner, du spiller, også de forkerte. Rigtige toner får grøn baggrund. En forkert tone får ravgul baggrund og forsvinder, når du slipper tangenten. Stedet forbliver ravgult efter rettelsen.",
+    "practice_heat_toggle": "Svære takter",
+    "practice_heat_hint": "Takter med forkerte eller manglende toner markeres med ravgul. Gentagne fejl gør farven mørkere, og den falmer, når du spiller rigtigt.",
     "beat_dots_toggle": "Punkter for taktslag",
     "beat_dots_hint": "Følg prikkerne over noderne. Den største viser første slag i takten. Grøn betyder i takt, orange lidt ved siden af og rød længere fra slaget.",
     "hold_bars_toggle": "Tangenthjælp til varighed",

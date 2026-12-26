@@ -308,6 +308,8 @@
     "score_guides_hint": "Sur cet appareil, vos choix s’appliquent aussi aux autres morceaux. Ces repères disparaissent temporairement pendant le déchiffrage ou quand les notes sont masquées.",
     "score_compare_toggle": "Comparer avec la partition",
     "score_compare_hint": "Les notes vertes indiquent ce que vous jouez, y compris les fausses notes. Les notes justes ont un fond vert. Une fausse note apparaît sur fond ambré et disparaît quand vous relâchez la touche. Le passage corrigé reste sur fond ambré.",
+    "practice_heat_toggle": "Mesures difficiles",
+    "practice_heat_hint": "Les mesures où vous manquez des notes sont teintées d’ambre. La couleur s’intensifie si les erreurs se répètent et s’estompe quand vous jouez juste.",
     "beat_dots_toggle": "Points de pulsation",
     "beat_dots_hint": "Suis les points au-dessus de la portée. Le plus gros marque le premier temps de la mesure. Le vert indique une attaque en rythme, l’orange un léger décalage et le rouge un décalage plus important.",
     "hold_bars_toggle": "Barres de durée",

@@ -66,6 +66,20 @@ describe("useRunResult", () => {
         expect(result.current.saved).toBe("failed");
     });
 
+    it("remembers a refused lap within one run and ignores late failures from older runs", async () => {
+        const { result } = renderHook(() => useRunResult());
+        await act(async () => result.current.markProgress(Promise.resolve(false)));
+        act(() => result.current.markProgress(true));
+        expect(result.current.progressSaved).toBe(false);
+        await act(async () => {
+            result.current.markProgress(Promise.reject(new Error("lock failed")));
+            result.current.clear();
+        });
+        expect(result.current.progressSaved).toBe(true);
+        await act(async () => result.current.markProgress(Promise.reject(new Error("denied"))));
+        expect(result.current.progressSaved).toBe(false);
+    });
+
     it("clears every surface back to no-result, so a stale result can't linger", () => {
         const { result } = renderHook(() => useRunResult());
         act(() => {

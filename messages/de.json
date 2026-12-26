@@ -303,6 +303,8 @@
     "score_guides_hint": "Deine Auswahl gilt auf diesem Gerät auch für andere Stücke. Beim Blattspiel und bei ausgeblendeten Noten pausieren diese Hilfen.",
     "score_compare_toggle": "Mit den Noten vergleichen",
     "score_compare_hint": "Grüne Noten zeigen, welche Töne du spielst, auch wenn du dich verspielst. Richtige Töne sind grün hinterlegt. Falsche Töne sind bernsteinfarben hinterlegt und verschwinden beim Loslassen. Die korrigierte Stelle bleibt bernsteinfarben markiert.",
+    "practice_heat_toggle": "Schwierige Takte",
+    "practice_heat_hint": "Bernstein markiert Takte mit falschen oder fehlenden Tönen. Häufige Fehler machen sie dunkler, fehlerfreies Spiel lässt sie verblassen.",
     "beat_dots_toggle": "Taktpunkte",
     "beat_dots_hint": "Folge den Punkten über den Noten. Der größte markiert den ersten Schlag im Takt. Grün bedeutet im Takt, Orange eine kleine Abweichung und Rot eine größere.",
     "hold_bars_toggle": "Haltedauer",

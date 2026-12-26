@@ -3,6 +3,7 @@
 
 import type { Cursor, Note, OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type PracticeBars, timedBars } from "../../core/practiceHeat";
 import { type KeepUpResult, scoreKeepUp } from "../../core/grade";
 import {
     KEEP_UP_LATE_MS,
@@ -52,7 +53,7 @@ function withAdvance(lengths: number[], advance: number): number[] {
 
 // The cursor moves on as soon as a beat opens. Keep its engraved notes alongside
 // the timeline so every strike on a chord shares the same group of notes.
-type WrittenBeat = { notes: Note[]; whole: number };
+type WrittenBeat = { notes: Note[]; whole: number; bar: number };
 type TimedBeat = WrittenBeat & { dueMs: number; quarterMs: number; intervalMs: number };
 
 export function collectKeepUpSteps(
@@ -115,7 +116,7 @@ export function collectKeepUpSteps(
                 }
             }
             const beatLengths = withAdvance(lengths, advance);
-            written?.push({ notes, whole });
+            written?.push({ notes, whole, bar: position.measureIndex + 1 });
             steps.push({
                 whole,
                 play,
@@ -186,7 +187,7 @@ export function useKeepUp({
     markPainted: () => void;
     // The run reached the end (not stopped early) — the surface leaves full
     // screen here so the result comes into view.
-    onFinish: () => void;
+    onFinish: (bars: PracticeBars) => void;
 }) {
     const chain = useTimerChain();
     const scheduler = useScheduler();
@@ -208,6 +209,9 @@ export function useKeepUp({
     // Synchronous "a run owns the input" flag, read by the MIDI routing before
     // the `running` state has re-rendered.
     const activeRef = useRef(false);
+    // Null until the first strike on the score. A caught beat may still
+    // have had a wrong pitch before its correction.
+    const mistakes = useRef<Set<number> | null>(null);
     // The pure play-along scorer (core/keepUp), advanced by the timer loop and
     // the MIDI handler between renders.
     const stateRef = useRef<KeepUpState>(startKeepUp());
@@ -303,6 +307,7 @@ export function useKeepUp({
         let step = 0;
         cursor.reset();
         cursor.show();
+        mistakes.current = null;
         activeRef.current = true;
         stateRef.current = startKeepUp();
         notesRef.current = [];
@@ -425,11 +430,13 @@ export function useKeepUp({
             setStepMs(null);
             setExpected([]);
             cursor.hide();
-            setResult(scoreKeepUp(stateRef.current.hits));
+            const { hits } = stateRef.current;
+            const bars = timedBars(written, hits, mistakes.current);
+            setResult(scoreKeepUp(hits));
             stateRef.current = startKeepUp();
             beatsRef.current = {};
             publishPartialRef.current();
-            onFinish();
+            onFinish(bars);
         };
 
         const tick = () => {
@@ -518,6 +525,8 @@ export function useKeepUp({
         // Report early keys immediately: their release may precede the beat.
         const beat = beatsRef.current[target];
         if (beat?.notes.length) {
+            mistakes.current ??= new Set();
+            if (!expected) mistakes.current.add(beat.bar);
             onStrike?.(beat.notes, note, beat.whole);
             const struck =
                 target === "closing"

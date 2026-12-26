@@ -313,6 +313,8 @@
     "score_guides_hint": "Vaše volby platí na tomto zařízení i pro další skladby. Při hře z listu nebo skrytí not se pomůcky dočasně vypnou.",
     "score_compare_toggle": "Porovnání s notami",
     "score_compare_hint": "Zelené noty ukazují, co hrajete, včetně chybných tónů. Správně zahrané tóny mají zelené pozadí, chybné jantarové. Po uvolnění klávesy chybný tón zmizí. Opravené místo zůstane označené jantarově.",
+    "practice_heat_toggle": "Obtížné takty",
+    "practice_heat_hint": "Takty s chybami či vynechanými notami jsou jantarové. Časté chyby barvu ztmaví, při správné hře postupně bledne.",
     "beat_dots_toggle": "Body rytmu",
     "beat_dots_hint": "Sleduj body nad osnovou. Největší označuje první dobu. Zelená znamená přesně v rytmu, oranžová malou odchylku a červená větší.",
     "hold_bars_toggle": "Délka držení kláves",

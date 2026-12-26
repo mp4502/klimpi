@@ -14,6 +14,7 @@ import {
 } from "react";
 import { beamsVisible } from "../../../core/beams";
 import type { PlayOptions } from "../../../core/playOptions";
+import { type PracticeBars, practiceBars } from "../../../core/practiceHeat";
 import { type PracticeSuggestion, suggestPractice } from "../../../core/practiceSuggestion";
 import { gradedTally } from "../../../core/matcher";
 import { runSettled, settleFinishedRun } from "../../../core/runEnd";
@@ -324,7 +325,7 @@ function usePlaySessionValue({
     // score — what a player on a real MIDI piano wants.
     const [folded, setFolded] = useState(false);
     const [hiddenNotes, setHiddenNotes] = usePref("hiddenNotes");
-    // Read all three guides together. A challenge can suspend them without
+    // Read the guides together. A challenge can suspend them without
     // replacing the saved layout or the player's ordinary keyboard fold.
     const { prefs, update } = usePrefs();
     const canCompare = !assessment && !sightRead.on && (!hiddenNotes || enforceTempo);
@@ -392,6 +393,10 @@ function usePlaySessionValue({
     const runResult = useRunResult(seededResult);
     const [suggestion, setSuggestion] = useState<PracticeSuggestion | null>(null);
     const loopPractice = useLoopPractice(services, runResult.markProgress);
+    const finishPass = (bars: PracticeBars) => {
+        if (!canCompare || ephemeral || reading.reduction !== "" || !bars.size) return;
+        runResult.markProgress(services.practiceHeat.record(id, bars));
+    };
     // An earned moment (first S, grade-up, flawless run) is published to the app-wide
     // channel once the run's mastery is folded in, for the shell banner to celebrate. At
     // most one per run; cleared at the next run's start.
@@ -598,7 +603,10 @@ function usePlaySessionValue({
             timing.clear(span);
         },
         markPainted,
-        onFinish: exitFullscreen,
+        onFinish: (bars) => {
+            finishPass(bars);
+            exitFullscreen();
+        },
     });
 
     // A metronome on demand: fixed at the chosen tempo, or following the player's own pace
@@ -675,6 +683,9 @@ function usePlaySessionValue({
         hand: activeHand,
         marks,
         forgiving: aids.forgiving,
+        onPass: () => {
+            if (!recorder.partial.current) finishPass(practiceBars(recorder.capture.current.notes));
+        },
         // A loop coming round again clears what the last pass drew. Without it the second
         // time through the same bars is already green from the first, so the colour stops
         // showing where you are and the loop — the one place a reader most needs that —
@@ -1276,7 +1287,8 @@ function usePlaySessionValue({
         // opens at bar one prints its second pass there, and only the cursor position
         // tells it from the top of the piece.
         const fromOrdinal = resume ? resumeOrdinal() : null;
-        const partial = fromOrdinal !== null && fromOrdinal > 0;
+        // A selected range always starts at its own beginning, even after Listen.
+        const partial = !section && fromOrdinal !== null && fromOrdinal > 0;
         enterPlayFullscreen();
         listenPlayback.stop();
         clearSelfPacedResult();

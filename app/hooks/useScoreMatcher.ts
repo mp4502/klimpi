@@ -413,6 +413,9 @@ export function useScoreMatcher(
         onAttack?: ScoreAttack;
         onPartial?: (chords: readonly PartialChord[]) => void;
         onCorrect?: (info: CorrectInfo) => void;
+        // After every clear (including a simultaneous skip) has been captured,
+        // before a loop resets the recording. Never fired for a written repeat.
+        onPass?: () => void;
         // A section loop has come round again. The run's own state rewinds here, but what
         // the run DREW on the score does not — so the second pass over the same bars starts
         // already coloured green and the trail stops meaning "how far you have got". The
@@ -815,6 +818,11 @@ export function useScoreMatcher(
                         index: runIndicesRef.current[event.ordinal + 1] ?? 0,
                     });
                 }
+            }
+            if (next.complete) {
+                if (!practicingRef.current || stateRef.current !== next) return;
+                optionsRef.current.onPass?.();
+                if (!practicingRef.current || stateRef.current !== next) return;
             }
             if (next.complete && runLoopRef.current) {
                 // Lap the section: rewind the reducer and the cursor to the range's

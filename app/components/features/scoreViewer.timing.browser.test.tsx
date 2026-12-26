@@ -141,6 +141,70 @@ describe("saved score guides", () => {
     });
 });
 
+describe("personal bar heat", () => {
+    const heat = (bar: number) =>
+        document.querySelector<SVGRectElement>(`rect[data-practice-bar="${bar}"]`);
+    const level = (bar: number) => heat(bar)?.getAttribute("data-heat");
+    const twoBars = buildScore({
+        title: "One slip",
+        beatsPerBar: 4,
+        fifths: 0,
+        treble: [c, c, c, c, d, d, d, d],
+    });
+
+    it("remembers only the missed bar and fades it after clean laps on the same score", async () => {
+        const { play } = await mount(twoBars);
+        click(m.action_practice);
+        for (const key of "qqqqttwwww") play(key);
+        await expect.poll(() => level(2)).toBe("2");
+        expect(heat(1)).toBeNull();
+        expect(heat(2)?.getAttribute("pointer-events")).toBe("none");
+        expect(screen.getByRole("button", { name: m.retry_bar({ bar: 2 }) })).toBeTruthy();
+        cleanup();
+        vi.restoreAllMocks();
+        const again = await mount(twoBars);
+        await expect.poll(() => level(2)).toBe("2");
+        toggle(m.practice_heat_toggle);
+        expect(heat(2)).toBeNull();
+        toggle(m.practice_heat_toggle);
+        expect(level(2)).toBe("2");
+        reveal(m.run_group_sheet_title);
+        toggle(m.sight_read);
+        expect(heat(2)).toBeNull();
+        toggle(m.sight_read);
+        await expect.poll(() => level(2)).toBe("2");
+        // Stay on the staff during the lap instead of switching to the highway.
+        toggle(m.score_compare_toggle);
+        toggle(m.loop_section);
+        fireEvent.change(screen.getByLabelText(m.loop_from()), { target: { value: "2" } });
+        click(m.action_practice);
+        for (const key of "twwww") again.play(key);
+        await expect.poll(() => level(2)).toBe("4");
+        const darker = Number(heat(2)?.getAttribute("fill-opacity"));
+        for (const key of "wwww") again.play(key);
+        await expect.poll(() => level(2)).toBe("2");
+        expect(Number(heat(2)?.getAttribute("fill-opacity"))).toBeLessThan(darker);
+        for (const key of "wwwwwwww") again.play(key);
+        await expect.poll(() => heat(2)).toBeNull();
+        expect(document.querySelector(".klimpi-bar-selection")).toBeTruthy();
+    });
+
+    it("waits for Keep up's last late window and counts corrected wrong notes", async () => {
+        const { advance, play } = await mount();
+        choose(m.run_pace_label, m.keep_up_toggle);
+        click(m.action_practice);
+        await advance(2000);
+        play("t");
+        for (const letter of "qwqw") {
+            play(letter);
+            await advance(500);
+        }
+        expect(heat(1)).toBeNull();
+        await advance(110);
+        await expect.poll(() => level(1)).toBe("2");
+    });
+});
+
 describe("beat dots on the engraved page", () => {
     it("keeps one row above the music, independent of comparison and the saved highway", async () => {
         const { advance } = await mount();

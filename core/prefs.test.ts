@@ -50,6 +50,7 @@ const BASE: Prefs = {
     raceGhost: true,
     hiddenNotes: false,
     scoreComparison: "off",
+    practiceHeat: true,
     beatDots: false,
     holdBars: false,
     revealTries: 1,
@@ -292,6 +293,7 @@ describe("unaidedPrefs", () => {
             treadmill: true,
             hiddenNotes: true,
             scoreComparison: "keys",
+            practiceHeat: true,
             beatDots: true,
             holdBars: true,
             keyLights: true,
@@ -307,6 +309,7 @@ describe("unaidedPrefs", () => {
         expect(strict.treadmill).toBe(false);
         expect(strict.hiddenNotes).toBe(false);
         expect(strict.scoreComparison).toBe("off");
+        expect(strict.practiceHeat).toBe(false);
         expect(strict.beatDots).toBe(false);
         expect(strict.holdBars).toBe(false);
         expect(strict.keyLights).toBe(false);
