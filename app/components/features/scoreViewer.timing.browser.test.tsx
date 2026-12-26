@@ -274,6 +274,7 @@ describe("beat dots on the engraved page", () => {
     it("keeps the previous and upcoming targets during Keep up's overlapping windows", async () => {
         const { advance, play } = await mount();
         toggle(m.beat_dots_toggle);
+        toggle(m.score_compare_toggle);
         await advance();
         choose(m.run_pace_label, m.keep_up_toggle);
         click(m.action_practice);
@@ -281,11 +282,15 @@ describe("beat dots on the engraved page", () => {
         await advance(2450);
         play("w");
         expect(ratings()).toEqual([null, "steady", null, null]);
+        expect(document.querySelector("[data-pitch-hint]")).toBeNull();
         await advance(100);
         play("q");
         // D is 50 ms early. C is 550 ms after the previous beat opened,
         // still in its late window, but more than a whole beat out.
         expect(ratings()).toEqual(["far", "steady", null, null]);
+        expect(document.querySelector("[data-pitch-hint]")).toBeNull();
+        play("t");
+        expect(document.querySelector("[data-pitch-hint]")?.textContent).toContain("G5 → D5");
     });
 });
 

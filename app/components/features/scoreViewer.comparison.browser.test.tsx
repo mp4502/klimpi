@@ -67,7 +67,7 @@ function click(label: () => string) {
 }
 
 // Q E T play the C5 triad. W and R are D and F, U adds B above it.
-type Key = "q" | "w" | "e" | "r" | "t" | "u";
+type Key = "q" | "w" | "e" | "r" | "t" | "u" | "z";
 const eventFor = (key: Key) => ({ key, code: `Key${key.toUpperCase()}` });
 const down = (key: Key) => fireEvent.keyDown(window, eventFor(key));
 const up = (key: Key) => fireEvent.keyUp(window, eventFor(key));
@@ -78,6 +78,7 @@ function playC() {
 }
 
 const marks = () => document.querySelectorAll("svg g.klimpi-played-note");
+const hint = () => document.querySelector("[data-pitch-hint]");
 const boxes = (color: string) =>
     document.querySelectorAll<SVGRectElement>(`svg rect.klimpi-note-halo[fill="${color}"]`);
 const compared = () =>
@@ -97,6 +98,61 @@ function written(index: number) {
 }
 
 describe("comparing played notes with the score", () => {
+    it("explains a slip after key-up, replacing and clearing it on the next key", async () => {
+        const clock = fakeScheduler();
+        await mount(clock);
+        click(m.action_practice);
+        down("z");
+        up("z");
+        expect(marks()).toHaveLength(0);
+        expect(hint()?.textContent).toContain(m.pitch_hint_octave());
+        expect(hint()?.textContent).toContain("C4 → C5");
+        await advanceScheduler(clock, 1500);
+        down("w");
+        up("w");
+        await advanceScheduler(clock, 600);
+        expect(hint()?.textContent).toContain(m.pitch_hint_other());
+        expect(hint()?.textContent).toContain("D5 → C5");
+        await advanceScheduler(clock, 1400);
+        expect(hint()).toBeNull();
+        down("w");
+        playC();
+        expect(hint()).toBeNull();
+        expect(marks()).toHaveLength(1);
+        up("w");
+    });
+
+    it("compares a rolled chord against the pitches still owed and clears on toggle", async () => {
+        await mount(undefined, twoTriads);
+        click(m.action_practice);
+        playC();
+        down("w");
+        expect(hint()?.textContent).toContain("D5 → E5");
+        up("w");
+        down("r");
+        expect(hint()?.textContent).toContain(m.pitch_hint_neighbour());
+        expect(hint()?.textContent).toContain("F5 → E5");
+        up("r");
+        click(m.score_compare_toggle);
+        expect(hint()).toBeNull();
+        click(m.score_compare_toggle);
+        expect(hint()).toBeNull();
+        down("e");
+        expect(hint()).toBeNull();
+        up("e");
+    });
+
+    it("respects hidden correct keys and does not carry an explanation into a restart", async () => {
+        testPrefsStore.save({ ...testPrefsStore.load(), noteHints: "never" });
+        await mount();
+        click(m.action_practice);
+        down("w");
+        up("w");
+        expect(hint()?.textContent).toBe(m.pitch_hint_other());
+        click(m.action_restart);
+        expect(hint()).toBeNull();
+    });
+
     it("removes a held slip on release even after the correction advances the cursor", async () => {
         await mount();
         click(m.action_practice);
@@ -318,6 +374,7 @@ describe("comparing played notes with the score", () => {
         click(m.action_show_keyboard);
         const slip = screen.getByLabelText("D 5");
         fireEvent.pointerDown(slip);
+        expect(hint()?.textContent).toContain(m.pitch_hint_other());
         expect(played(74)).not.toBeNull();
         fireEvent.pointerUp(slip);
         expect(marks()).toHaveLength(0);
@@ -353,9 +410,11 @@ describe("comparing played notes with the score", () => {
         // Four count-in beats at 120 bpm. No guide note belongs in the trail.
         await advanceScheduler(scheduler, 2000);
         expect(marks()).toHaveLength(0);
+        expect(hint()).toBeNull();
         down("q");
         expect(compared()).toEqual([72]);
         down("w");
+        expect(hint()?.textContent).toContain("D5 → E5");
         expect(compared()).toEqual([72]);
         expect(boxes(PLAYED_COLOR)).toHaveLength(1);
         expect(boxes(ASSISTED_COLOR)).toHaveLength(1);

@@ -9,26 +9,10 @@ import { glyph } from "./scoreGlyph";
 
 const INK = `var(--score-played, ${PLAYED_COLOR})`;
 
-export type HeldKey = { notes: readonly Note[]; fifths: number };
+// Freeze a slip's target at key-down. Finishing the chord or redrawing the
+// page must not move an already held key to the other hand's staff.
+export type HeldKey = { notes: readonly Note[]; fifths: number; target?: Note };
 type Point = { x: number; y: number };
-
-// Stay on the staff of the nearest written pitch, even when the hands cross
-// middle C. Leave the score alone if any voice already has this pitch.
-function wrongNoteAnchor(notes: readonly Note[], pitch: number): Note | undefined {
-    let nearest: Note | undefined;
-    for (const note of notes) {
-        if (note.halfTone + 12 === pitch) {
-            return undefined;
-        }
-        if (
-            !nearest ||
-            Math.abs(note.halfTone + 12 - pitch) < Math.abs(nearest.halfTone + 12 - pitch)
-        ) {
-            nearest = note;
-        }
-    }
-    return nearest;
-}
 
 function degree({ step, octave }: ReturnType<typeof spellMidi>) {
     return octave * 7 + LETTERS.indexOf(step);
@@ -160,8 +144,7 @@ export function comparisonMarks(
     // Normally show the chord's credited pitches. While a mistake is held,
     // compare the live voicing instead, scoped to that same written step.
     const highlights = new Map(pending.map(({ notes, pitches }) => [notes, pitches]));
-    for (const [pitch, { notes, fifths }] of held) {
-        const note = wrongNoteAnchor(notes, pitch);
+    for (const [pitch, { notes, fifths, target: note }] of held) {
         if (!note?.Pitch) {
             continue;
         }

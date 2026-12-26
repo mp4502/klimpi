@@ -10,6 +10,10 @@ it's ready. This is what's changed, newest first, in plain terms.
 
 ## 26 December 2026
 
+**See why a note was wrong.** Turn on **Compare with the score** to
+spot a wrong octave, a neighbouring key or a different pitch. A short
+hint shows the key you played and the one to try next.
+
 **Find your tricky bars on the score.** An amber mark gets darker each
 time you miss a note in that bar and fades as you play it correctly.
 Finish a piece or a loop to update the marks on this device. You can

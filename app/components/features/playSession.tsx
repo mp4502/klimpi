@@ -51,7 +51,7 @@ import { useLoopPractice } from "../../hooks/useLoopPractice";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useMetronome } from "../../hooks/useMetronome";
 import { useOsmdScore } from "../../hooks/useOsmdScore";
-import { useScoreComparison } from "../../hooks/useScoreComparison";
+import { type PitchHint, useScoreComparison } from "../../hooks/useScoreComparison";
 import { useScoreTiming } from "../../hooks/useScoreTiming";
 import { usePref } from "../../hooks/usePref";
 import { usePrefs } from "../../hooks/usePrefs";
@@ -492,7 +492,17 @@ function usePlaySessionValue({
     // the duet and the reading aids all have to name the same hand, and six copies of
     // the same ternary is six chances for one to drift.
     const activeHand: Hand = staffCount < 2 ? "both" : hand;
-    const played = useScoreComparison(getOsmd, renderVersion, comparing, marks.keys);
+    const [pitchHint, setPitchHint] = useState<PitchHint | null>(null);
+    const played = useScoreComparison(getOsmd, renderVersion, comparing, marks.keys, setPitchHint);
+    // A brief tap deserves a readable hint even after the extra note lifts.
+    // The next strike replaces it immediately, including a correction.
+    useEffect(() => {
+        if (!pitchHint) return;
+        const timer = scheduler.after(2000, () => {
+            setPitchHint((current) => (current === pitchHint ? null : current));
+        });
+        return () => scheduler.cancel(timer);
+    }, [pitchHint, scheduler]);
     const timing = useScoreTiming(getOsmd, renderVersion, activeHand, {
         beatDots,
         holdBars,
@@ -1650,6 +1660,7 @@ function usePlaySessionValue({
         // reads it. The keyboard subscribes for itself.
         holds: holdIndicator.holds,
         hintNotes,
+        pitchHint,
         // MIDI connection.
         connected,
         runResult,

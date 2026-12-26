@@ -69,6 +69,7 @@ describe("what a readout calls a key", () => {
         expect(pitchName(21, localNaming())).toBe("A0");
         expect(pitchName(108, localNaming())).toBe("C8");
         expect(pitchName(61, localNaming())).toBe("C♯4");
+        expect(pitchName(61, localNaming(), "flat")).toBe("D♭4");
     });
 
     it("says H and Ais in German and la in French", () => {

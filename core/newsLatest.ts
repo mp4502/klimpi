@@ -14,6 +14,11 @@ export const LATEST_RELEASES: Release[] = [
         label: null,
         entries: [
             {
+                body: "**See why a note was wrong.** Turn on **Compare with the score** to\nspot a wrong octave, a neighbouring key or a different pitch. A short\nhint shows the key you played and the one to try next.",
+                zh: "**分清错音的原因**　开启「五线谱对照」，弹错时会提示「八度错误」「相邻琴键」或「其他音高」。箭头从实际弹出的音指向应弹的音。关闭正确琴键提示时，只显示错音类型。",
+                twip: true,
+            },
+            {
                 body: "**Find your tricky bars on the score.** An amber mark gets darker each\ntime you miss a note in that bar and fades as you play it correctly.\nFinish a piece or a loop to update the marks on this device. You can\nhide them under **Score guides**.",
                 zh: "**在谱面上看到自己的薄弱小节**　每弹完一遍全曲或选段循环，错音、漏音所在的小节会标上琥珀色。反复出错，颜色就加深，练对后逐渐淡去。记录保存在本机，可在「谱面提示」里隐藏「薄弱小节」。",
                 twip: true,

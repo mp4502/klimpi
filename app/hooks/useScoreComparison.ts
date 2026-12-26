@@ -4,10 +4,14 @@
 import type { OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 import { useCallback, useEffect, useRef } from "react";
 import { fifthsAt, type ScoreMarks } from "../../core/musicxmlMarks";
+import { type PitchMistake, pitchMistake } from "../../core/pitchMistake";
 import { ASSISTED_COLOR, PLAYED_COLOR } from "../../core/scoreCanvas";
+import type { Spelling } from "../../core/theory";
 import { clearHalo, type HaloMark, litHalos } from "../lib/scoreColor";
 import { comparisonMarks, type HeldKey } from "../lib/scoreComparison";
 import type { PartialChord, ScoreStrike } from "../lib/scorePosition";
+
+export type PitchHint = PitchMistake & { playedSpelling: Spelling; targetSpelling: Spelling };
 
 // Keep the actual keys, including matches that may become part of a mixed
 // chord. A release always belongs to its original step, wherever the cursor is.
@@ -16,6 +20,7 @@ export function useScoreComparison(
     renderVersion: number,
     enabled: boolean,
     keys: ScoreMarks["keys"],
+    onHint?: (hint: PitchHint | null) => void,
 ) {
     const held = useRef(new Map<number, HeldKey>());
     const pending = useRef<readonly PartialChord[]>([]);
@@ -39,8 +44,9 @@ export function useScoreComparison(
     const clear = useCallback(() => {
         held.current.clear();
         pending.current = [];
+        onHint?.(null);
         erase();
-    }, [erase]);
+    }, [erase, onHint]);
 
     // Adding or lifting one key can change which side of a stem its neighbours
     // occupy. Replace the held notes together, without re-engraving the score.
@@ -54,6 +60,7 @@ export function useScoreComparison(
             // Retain only the matcher's progress so switching comparison on
             // mid-chord shows the pitches that still count towards this step.
             held.current.clear();
+            onHint?.(null);
             erase();
             return;
         }
@@ -77,7 +84,7 @@ export function useScoreComparison(
         // verdict on the whole stave note belongs to the practice run.
         litHalos(boxes);
         visible.current = drawn;
-    }, [enabled, getOsmd, clear, erase]);
+    }, [enabled, getOsmd, clear, erase, onHint]);
 
     const partial = useCallback(
         (chords: readonly PartialChord[]) => {
@@ -106,18 +113,36 @@ export function useScoreComparison(
             if (!enabled || !notes.length || held.current.has(pitch)) {
                 return;
             }
-            const matched = notes.some((note) => note.halfTone + 12 === pitch);
-            if (notes.length === 1 && matched) {
-                return;
-            }
-            held.current.set(pitch, { notes, fifths: fifthsAt(keys, whole) });
+            // The matcher supplies the actual step (including early and late
+            // strikes). The moving cursor may already be on another beat.
+            const credited = pending.current.find((group) => group.notes === notes)?.pitches;
+            const mistake = pitchMistake(
+                pitch,
+                notes.map((note) => note.halfTone + 12),
+                credited,
+            );
+            const fifths = fifthsAt(keys, whole);
+            const target = mistake
+                ? notes.find((note) => note.halfTone + 12 === mistake.target)
+                : undefined;
+            onHint?.(
+                mistake && target
+                    ? {
+                          ...mistake,
+                          playedSpelling: fifths < 0 ? "flat" : "sharp",
+                          targetSpelling: target.Pitch?.AccidentalHalfTones < 0 ? "flat" : "sharp",
+                      }
+                    : null,
+            );
+            if (notes.length === 1 && !mistake) return;
+            held.current.set(pitch, { notes, fifths, target });
             // Without a wrong key the matcher publishes the definitive set
             // of credited pitches, including an empty set on the final key.
-            if (!matched || visible.current?.mistakes.length) {
+            if (mistake || visible.current?.mistakes.length) {
                 redraw();
             }
         },
-        [enabled, keys, redraw],
+        [enabled, keys, redraw, onHint],
     );
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: renderVersion signals a new SVG, including a resize mid-run.

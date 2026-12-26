@@ -50,8 +50,8 @@ export function pitchSymbol(pitch: number, naming: Naming, spelling: Spelling = 
 }
 
 // A key with its octave, as a readout prints it: C4, Ais4, la♯4.
-export function pitchName(pitch: number, naming: Naming): string {
-    return `${pitchSymbol(pitch, naming)}${octaveOf(pitch)}`;
+export function pitchName(pitch: number, naming: Naming, spelling: Spelling = "sharp"): string {
+    return `${pitchSymbol(pitch, naming, spelling)}${octaveOf(pitch)}`;
 }
 
 // The tonic of a minor key, lower case where the language writes it so.
