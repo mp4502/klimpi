@@ -597,6 +597,13 @@ export function useOsmdScore(
         return () => observer.disconnect();
     }, [ready, containerRef]);
 
+    // The moving stripe is decorative. OSMD replaces its image on resize.
+    // biome-ignore lint/correctness/useExhaustiveDependencies: each engraving can replace the cursor element.
+    useEffect(() => {
+        const image = osmdRef.current?.cursor?.cursorElement;
+        if (image) image.alt = "";
+    }, [renderVersion]);
+
     useEffect(() => {
         const rules = (osmdRef.current as unknown as { rules?: { RenderFingerings: boolean } })
             ?.rules;

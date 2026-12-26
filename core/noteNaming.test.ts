@@ -306,6 +306,13 @@ describe("what a key is called aloud", () => {
         expect(spokenKeyIn(70, namingFor("all", "en"), WORDS)).toBe("A sharp 4");
     });
 
+    it("speaks the flat shown on the staff and separates the octave from the name", () => {
+        expect(spokenKeyIn(61, namingFor("all", "en"), WORDS, "flat")).toBe("D flat 4");
+        expect(spokenKeyIn(70, namingFor("all", "de"), GERMAN, "flat")).toBe("B 4");
+        expect(spokenKeyIn(61, namingFor("solfege", "fr"), WORDS, "flat")).toBe("re flat 4");
+        expect(spokenKeyIn(60, namingFor("all", "en"), WORDS, "flat")).toBe("C 4");
+    });
+
     it("says a German black key with the German suffix and B natural as H", () => {
         const german = namingFor("all", "de");
         expect(spokenKeyIn(61, german, GERMAN)).toBe("Cis 4");

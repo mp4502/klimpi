@@ -97,11 +97,21 @@ describe("ScoreViewer on a phone", () => {
         const hint = container.querySelector("[data-pitch-hint]")!;
         const paper = container.querySelector("[data-score-paper]")!;
         expect(hint.textContent).toContain("D5 → C5");
+        expect(hint.querySelector(".sr-only")?.textContent).toContain(
+            "You played D 5. Aim for C 5.",
+        );
+        expect(screen.queryByText("Wrong note: D 5")).toBeNull();
+        expect(screen.getByLabelText("D 5").className).toContain("bg-danger-fill");
+        expect(paper.querySelector('img[id^="cursorImg"]')?.getAttribute("alt")).toBe("");
         expect(paper.contains(hint)).toBe(false);
         expect(hint.getBoundingClientRect().bottom).toBeLessThanOrEqual(
             paper.getBoundingClientRect().top,
         );
         expect(paper.querySelector("[data-beat]")).toBeTruthy();
+        await tap("D 5");
+        expect(container.querySelector("[data-pitch-hint]")).not.toBe(hint);
+        expect(container.querySelector("[data-pitch-hint]")?.textContent).toContain("D5 → C5");
+        expect(screen.queryByText("Wrong note: D 5")).toBeNull();
         await tap("C 5");
         expect(container.querySelector("[data-pitch-hint]")).toBeNull();
     });

@@ -19,8 +19,8 @@ export const LATEST_RELEASES: Release[] = [
                 twip: true,
             },
             {
-                body: "**See why a note was wrong.** Turn on **Compare with the score** to\nspot a wrong octave, a neighbouring key or a different pitch. A hint\nabove the score shows the key you played and the one to try next.",
-                zh: "**分清错音的原因**　开启「五线谱对照」，弹错时顶部控制栏会提示「八度错误」「相邻琴键」或「其他音高」。箭头从实际弹出的音指向应弹的音。关闭正确琴键提示时，只显示错音类型。",
+                body: "**See why a note was wrong.** Turn on **Compare with the score** to\nspot a wrong octave, a neighbouring key or a different pitch. A hint\nabove the score shows the key you played and the one to try next.\nScreen readers announce the correction once, even with the keys open.",
+                zh: "**分清错音的原因**　开启「五线谱对照」，弹错时顶部控制栏会提示「八度错误」「相邻琴键」或「其他音高」。箭头从实际弹出的音指向应弹的音。显示琴键时，读屏软件也只播报一次纠正提示。关闭正确琴键提示时，只显示错音类型。",
                 twip: true,
             },
             {

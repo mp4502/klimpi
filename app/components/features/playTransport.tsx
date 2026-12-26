@@ -2,12 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { useId, useState } from "react";
+import { spokenKeyIn } from "../../../core/noteNaming";
 import { tempoTerm } from "../../../core/tempoTerm";
 import { useDismissable } from "../../hooks/useDismissable";
 import { useNoteNaming } from "../../hooks/useNoteNaming";
 import { pitchName } from "../../lib/noteNames";
 import { m } from "../../paraglide/messages.js";
 import { Bpm } from "../ui/bpm";
+import { noteWords } from "../ui/noteWords";
 import { BumpValue } from "../ui/stepper";
 import { ToggleIconButton } from "../ui/toggleIconButton";
 import { Button, IconButton } from "../ui/button";
@@ -28,6 +30,20 @@ function PitchFeedback() {
             ? {
                   played: pitchName(pitchHint.played, naming, pitchHint.playedSpelling),
                   target: pitchName(pitchHint.target, naming, pitchHint.targetSpelling),
+                  spoken: m.pitch_hint_correction({
+                      played: spokenKeyIn(
+                          pitchHint.played,
+                          naming,
+                          noteWords(),
+                          pitchHint.playedSpelling,
+                      ),
+                      target: spokenKeyIn(
+                          pitchHint.target,
+                          naming,
+                          noteWords(),
+                          pitchHint.targetSpelling,
+                      ),
+                  }),
               }
             : null;
     return (
@@ -38,6 +54,7 @@ function PitchFeedback() {
         >
             {pitchHint && (
                 <span
+                    key={pitchHint.seq}
                     data-pitch-hint={pitchHint.kind}
                     className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 rounded-lg border border-warn-line bg-warn-surface px-2 py-0.5 text-center text-xs leading-4 text-warn-ink sm:text-sm sm:leading-4"
                 >
@@ -56,7 +73,7 @@ function PitchFeedback() {
                             >
                                 {pair.played} → {pair.target}
                             </span>
-                            <span className="sr-only">{m.pitch_hint_correction(pair)}</span>
+                            <span className="sr-only"> {pair.spoken}</span>
                         </>
                     )}
                 </span>

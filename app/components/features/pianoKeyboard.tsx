@@ -23,6 +23,7 @@ export function PianoKeyboard({
     expected = [],
     sounding,
     wrong = null,
+    announceWrong,
     holds,
     from = 60,
     to = 84,
@@ -33,6 +34,7 @@ export function PianoKeyboard({
     // Notes the app is sounding right now, by hand — what Listen lights as it plays.
     sounding?: ReadonlyMap<number, "left" | "right">;
     wrong?: { note: number; seq: number } | null;
+    announceWrong?: boolean;
     // The hold-duration fills, subscribed to here rather than passed as a value.
     // They move every animation frame while a note is held, and handing them down as a
     // prop meant every ancestor re-rendered at that rate to deliver them — the whole
@@ -101,6 +103,7 @@ export function PianoKeyboard({
             expected={expected}
             sounding={sounding}
             wrong={wrong}
+            announceWrong={announceWrong}
             holds={holdFractions}
             labels={labels}
             naming={naming}

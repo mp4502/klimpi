@@ -28,7 +28,7 @@
 // this module fills it.
 
 import { LETTERS } from "./notes";
-import { type NoteNameId, noteNameOf, pitchClassOf } from "./theory";
+import { type NoteNameId, noteNameOf, pitchClassOf, type Spelling } from "./theory";
 
 export type NoteSystem =
     | "letters"
@@ -371,10 +371,20 @@ export function keyLabelIn(
 
 // A key as a screen reader should say it, without its octave: "C sharp", "Cis",
 // "do dièse". A white key is its name, and so is any key of an H system, whose printed
-// name (Cis, Ciss, Cisz) is already how it is said. A black key otherwise is the white
-// key below it with the sharp said as the naming decided — never a glyph.
-export function spokenNoteIn(midi: number, naming: Naming, words: NoteWords): string {
-    const slug = slugOf(midi);
+// name (Cis, Ciss, Cisz) is already how it is said. A black key otherwise uses the
+// name of the adjacent white key with its accidental spoken in the player's language.
+export function spokenNoteIn(
+    midi: number,
+    naming: Naming,
+    words: NoteWords,
+    spelling: Spelling = "sharp",
+): string {
+    const slug = noteNameOf(pitchClassOf(midi), spelling);
+    // Staff comparisons can spell a black key as a flat. Only the letter
+    // system writes that accidental as a glyph even in running text.
+    if (slug.endsWith("flat") && naming.system === "letters") {
+        return words.flat(noteSymbolIn(slug.slice(0, 1), naming.system, words));
+    }
     if (!slug.endsWith("sharp") || (naming.system !== "letters" && naming.system !== "solfege")) {
         return noteTextIn(slug, naming.system, words);
     }
@@ -389,8 +399,13 @@ export function octaveOf(midi: number): number {
 
 // The same with its octave — an octave digit run onto the name is spoken as one word,
 // so it stands apart.
-export function spokenKeyIn(midi: number, naming: Naming, words: NoteWords): string {
-    return `${spokenNoteIn(midi, naming, words)} ${octaveOf(midi)}`;
+export function spokenKeyIn(
+    midi: number,
+    naming: Naming,
+    words: NoteWords,
+    spelling: Spelling = "sharp",
+): string {
+    return `${spokenNoteIn(midi, naming, words, spelling)} ${octaveOf(midi)}`;
 }
 
 // The natural names of the letter systems, in scale order: the two choices a player is

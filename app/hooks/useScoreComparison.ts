@@ -11,7 +11,11 @@ import { clearHalo, type HaloMark, litHalos } from "../lib/scoreColor";
 import { comparisonMarks, type HeldKey } from "../lib/scoreComparison";
 import type { PartialChord, ScoreStrike } from "../lib/scorePosition";
 
-export type PitchHint = PitchMistake & { playedSpelling: Spelling; targetSpelling: Spelling };
+export type PitchHint = PitchMistake & {
+    seq: number;
+    playedSpelling: Spelling;
+    targetSpelling: Spelling;
+};
 
 // Keep the actual keys, including matches that may become part of a mixed
 // chord. A release always belongs to its original step, wherever the cursor is.
@@ -23,6 +27,8 @@ export function useScoreComparison(
     onHint?: (hint: PitchHint | null) => void,
 ) {
     const held = useRef(new Map<number, HeldKey>());
+    // Repeating the same wrong key still produces a new spoken correction.
+    const sequence = useRef(0);
     const pending = useRef<readonly PartialChord[]>([]);
     const visible = useRef<ReturnType<typeof comparisonMarks> | null>(null);
     const erase = useCallback(() => {
@@ -129,6 +135,7 @@ export function useScoreComparison(
                 mistake && target
                     ? {
                           ...mistake,
+                          seq: ++sequence.current,
                           playedSpelling: fifths < 0 ? "flat" : "sharp",
                           targetSpelling: target.Pitch?.AccidentalHalfTones < 0 ? "flat" : "sharp",
                       }

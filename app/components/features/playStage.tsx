@@ -120,6 +120,7 @@ export function PlayStage() {
                             // as heard.
                             sounding={listenPlayback.sounding}
                             wrong={matcher.lastWrong}
+                            announceWrong={!fullscreen || !comparing || aids.noteHints === "never"}
                             holds={holds}
                             from={keyRange.from}
                             to={keyRange.to}

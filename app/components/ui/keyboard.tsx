@@ -101,6 +101,7 @@ export function Keyboard({
     sounding = NO_SOUNDING,
     expected = [],
     wrong = null,
+    announceWrong = true,
     rise = false,
     labels = "off",
     naming,
@@ -141,6 +142,8 @@ export function Keyboard({
     naming?: Naming;
     // The last wrong note plus a bump counter, so a repeated miss re-flashes.
     wrong?: { note: number; seq: number } | null;
+    // Keep the red flash when the score is already speaking the correction.
+    announceWrong?: boolean;
     // The landing hero's one-time key-rise on load; off everywhere else.
     rise?: boolean;
     // The keybed's width and centring; defaults to a centred, capped instrument.
@@ -538,7 +541,7 @@ export function Keyboard({
 
     // The wrong note, spoken into a live region so a screen-reader player hears the miss
     // that the red flash only shows sighted players.
-    const flashNote = flash?.note ?? null;
+    const flashNote = announceWrong ? (flash?.note ?? null) : null;
 
     return (
         <div className={`${finish.well} ${well}`}>

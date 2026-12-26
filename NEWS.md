@@ -18,6 +18,7 @@ stays at the speed you chose.
 **See why a note was wrong.** Turn on **Compare with the score** to
 spot a wrong octave, a neighbouring key or a different pitch. A hint
 above the score shows the key you played and the one to try next.
+Screen readers announce the correction once, even with the keys open.
 
 **Find your tricky bars on the score.** An amber mark gets darker each
 time you miss a note in that bar and fades as you play it correctly.
