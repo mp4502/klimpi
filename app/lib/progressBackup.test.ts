@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { memoryStore } from "../adapters/memoryStore";
 import type { KeyValueStore } from "../ports/keyValueStore";
+import { createPracticeHeatStore } from "../stores/practiceHeatStore";
 import { quotaStore, sizeOf, snapshotOf } from "../testing/quotaStore";
 import { countProgressEntries, exportProgress, importProgress } from "./progressBackup";
 import { PREFIX } from "./resetDevice";
@@ -25,6 +26,21 @@ function crowdedStore(seed: Record<string, string>, limit: number): KeyValueStor
 const x = (n: number) => "x".repeat(n);
 
 describe("progress backup", () => {
+    it("restores tricky bars by piece and drops old marks absent from the backup", async () => {
+        const lock = async (_key: string, edit: () => boolean) => edit();
+        const source = memoryStore();
+        const from = createPracticeHeatStore(source, lock);
+        await from.record("one", new Map([[7, false]]));
+        await from.record("two", new Map([[8, false]]));
+        const target = memoryStore();
+        const to = createPracticeHeatStore(target, lock);
+        await to.record("old", new Map([[1, false]]));
+        expect(importProgress(target, exportProgress(source, "")).ok).toBe(true);
+        expect(to.load("one")).toEqual({ 7: 2 });
+        expect(to.load("two")).toEqual({ 8: 2 });
+        expect(to.load("old")).toBeNull();
+    });
+
     it("carries every Klimpi value and leaves other sites' keys behind", () => {
         const store = memoryStore({ ...device, "other-app": "keep" });
 
