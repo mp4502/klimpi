@@ -2,63 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { usePrefsStore } from "../../contexts/services";
-import { useNoteNaming } from "../../hooks/useNoteNaming";
 import { useScorePaper } from "../../hooks/useScorePaper";
-import { pitchName } from "../../lib/noteNames";
 import { m } from "../../paraglide/messages.js";
 import { PracticeHeat } from "./practiceHeat";
 import { ScoreSkeleton } from "../ui/scoreSkeleton";
 import { KeyboardQuickControls } from "./keyboardQuickControls";
 import { NotesHighway } from "./notesHighway";
 import { usePlayPiece, usePlayShell, usePlaySetup, usePlayRun } from "./playSession";
-
-// Keep the live region mounted during comparison. It stays out of the
-// engraver's flow so a correction never shifts the staff under the player.
-function PitchFeedback() {
-    const { pitchHint } = usePlayRun();
-    const { aids } = usePlaySetup();
-    const naming = useNoteNaming();
-    const pair =
-        pitchHint && aids.noteHints !== "never"
-            ? {
-                  played: pitchName(pitchHint.played, naming, pitchHint.playedSpelling),
-                  target: pitchName(pitchHint.target, naming, pitchHint.targetSpelling),
-              }
-            : null;
-    return (
-        <div
-            role="status"
-            aria-atomic="true"
-            className="pointer-events-none absolute inset-x-3 top-3 z-10 flex justify-center"
-        >
-            {pitchHint && (
-                <span
-                    data-pitch-hint={pitchHint.kind}
-                    className="inline-flex flex-wrap items-center justify-center gap-x-2 rounded-lg border border-warn-line bg-warn-surface px-3 py-1 text-sm text-warn-ink shadow-sm"
-                >
-                    <strong>
-                        {pitchHint.kind === "octave"
-                            ? m.pitch_hint_octave()
-                            : pitchHint.kind === "neighbour"
-                              ? m.pitch_hint_neighbour()
-                              : m.pitch_hint_other()}
-                    </strong>
-                    {pair && (
-                        <>
-                            <span
-                                aria-hidden="true"
-                                className="whitespace-nowrap font-medium tabular-nums"
-                            >
-                                {pair.played} → {pair.target}
-                            </span>
-                            <span className="sr-only">{m.pitch_hint_correction(pair)}</span>
-                        </>
-                    )}
-                </span>
-            )}
-        </div>
-    );
-}
 
 // The score itself: the bordered scroll box OSMD renders into, the staff that stands in
 // while it fills, plus the load-error notice.
@@ -171,9 +121,6 @@ export function ScoreCanvas() {
                         />
                     </div>
                 </div>
-            )}
-            {compareStaff && !fingerStrip && (matcher.practicing || keepUp.running) && (
-                <PitchFeedback />
             )}
             {fullscreen && !fingerStrip && (
                 <KeyboardQuickControls

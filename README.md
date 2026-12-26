@@ -149,7 +149,7 @@ note disappears and an unfinished chord again shows the pitches already found.
 At your own pace, the background is green for a clean note or chord and amber for
 a mistake, even after correction. **Show keys** brings the on-screen piano back.
 
-When you press a wrong key, a short message explains whether you played in
+When you press a wrong key, a hint above the score explains whether you played in
 another octave, hit a neighbouring key (one semitone away) or played another
 pitch. The arrow goes from the key you played to the nearest note still owed
 in the chord. If you hide correct keys, only the reason appears.

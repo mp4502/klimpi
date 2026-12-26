@@ -4,6 +4,8 @@
 import { useId, useState } from "react";
 import { tempoTerm } from "../../../core/tempoTerm";
 import { useDismissable } from "../../hooks/useDismissable";
+import { useNoteNaming } from "../../hooks/useNoteNaming";
+import { pitchName } from "../../lib/noteNames";
 import { m } from "../../paraglide/messages.js";
 import { Bpm } from "../ui/bpm";
 import { BumpValue } from "../ui/stepper";
@@ -15,6 +17,54 @@ import { usePlayPiece, usePlayShell, usePlaySetup, usePlayRun } from "./playSess
 import { ScorePaperPicker } from "./scorePaperPicker";
 import { TEMPO_MIN } from "../../../core/playback";
 
+// Reserve room beside the play controls. A hint over the paper can hide
+// the beat dots or a fingering, particularly on a phone in landscape.
+function PitchFeedback() {
+    const { pitchHint } = usePlayRun();
+    const { aids } = usePlaySetup();
+    const naming = useNoteNaming();
+    const pair =
+        pitchHint && aids.noteHints !== "never"
+            ? {
+                  played: pitchName(pitchHint.played, naming, pitchHint.playedSpelling),
+                  target: pitchName(pitchHint.target, naming, pitchHint.targetSpelling),
+              }
+            : null;
+    return (
+        <div
+            role="status"
+            aria-atomic="true"
+            className="pointer-events-none flex h-11 min-w-0 grow basis-24 items-center justify-center"
+        >
+            {pitchHint && (
+                <span
+                    data-pitch-hint={pitchHint.kind}
+                    className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 rounded-lg border border-warn-line bg-warn-surface px-2 py-0.5 text-center text-xs leading-4 text-warn-ink sm:text-sm sm:leading-4"
+                >
+                    <strong>
+                        {pitchHint.kind === "octave"
+                            ? m.pitch_hint_octave()
+                            : pitchHint.kind === "neighbour"
+                              ? m.pitch_hint_neighbour()
+                              : m.pitch_hint_other()}
+                    </strong>
+                    {pair && (
+                        <>
+                            <span
+                                aria-hidden="true"
+                                className="whitespace-nowrap font-medium tabular-nums"
+                            >
+                                {pair.played} → {pair.target}
+                            </span>
+                            <span className="sr-only">{m.pitch_hint_correction(pair)}</span>
+                        </>
+                    )}
+                </span>
+            )}
+        </div>
+    );
+}
+
 // The play controls. Full screen keeps only what you reach for WHILE playing — Listen,
 // Practice/Stop, progress, restart, tempo, and the fingering-editor workspace. Settings
 // belong to the run you set up before playing, not mid-flight, so the whole run-setup
@@ -23,7 +73,7 @@ import { TEMPO_MIN } from "../../../core/playback";
 // the tempo popover's.
 export function PlayTransport() {
     const { ready } = usePlayPiece();
-    const { fingerStrip, leadAction, leavePlaySurface, setFingerStrip } = usePlayShell();
+    const { comparing, fingerStrip, leadAction, leavePlaySurface, setFingerStrip } = usePlayShell();
     const { enforceTempo, lockTempo, setTempo, sightRead, tempo } = usePlaySetup();
     const {
         keepUp,
@@ -132,6 +182,7 @@ export function PlayTransport() {
                     >
                         <FingersIcon />
                     </ToggleIconButton>
+                    {comparing && !fingerStrip && practiceRunning && <PitchFeedback />}
                     <IconButton
                         variant="primary"
                         onClick={leavePlaySurface}

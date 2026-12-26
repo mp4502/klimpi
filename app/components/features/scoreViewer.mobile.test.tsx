@@ -75,6 +75,37 @@ afterEach(() => {
 });
 
 describe("ScoreViewer on a phone", () => {
+    it("keeps pitch feedback above the paper and clear of the timing guides", async () => {
+        testPrefsStore.save({
+            ...testPrefsStore.load(),
+            scoreComparison: "keys",
+            beatDots: true,
+            holdBars: true,
+        });
+        const phrase = generateDrill(
+            { ...DEFAULT_DRILL, bars: 1, beatsPerBar: 4, low: 72, high: 79 },
+            () => 0,
+        );
+        const { container } = mount(phrase, { beatsPerBar: 4 });
+        fireEvent.click(await awaitReady());
+        const tap = async (label: string) => {
+            const key = await screen.findByLabelText(label);
+            fireEvent.pointerDown(key, { pointerType: "touch", pointerId: 1 });
+            fireEvent.pointerUp(key, { pointerType: "touch", pointerId: 1 });
+        };
+        await tap("D 5");
+        const hint = container.querySelector("[data-pitch-hint]")!;
+        const paper = container.querySelector("[data-score-paper]")!;
+        expect(hint.textContent).toContain("D5 → C5");
+        expect(paper.contains(hint)).toBe(false);
+        expect(hint.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+            paper.getBoundingClientRect().top,
+        );
+        expect(paper.querySelector("[data-beat]")).toBeTruthy();
+        await tap("C 5");
+        expect(container.querySelector("[data-pitch-hint]")).toBeNull();
+    });
+
     it("keeps the staff and touch keys usable with both timing guides on", async () => {
         testPrefsStore.save({
             ...testPrefsStore.load(),
