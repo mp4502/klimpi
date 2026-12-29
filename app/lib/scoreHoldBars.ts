@@ -2,13 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Note, OpenSheetMusicDisplay } from "opensheetmusicdisplay";
-import {
-    HOLD_TRACK,
-    type HoldMark,
-    type KeyTiming,
-    RELEASE_FROM,
-    RELEASE_TO,
-} from "../../core/holdBars";
+import type { HoldMark, KeyTiming } from "../../core/holdBars";
 import { glyph } from "./scoreGlyph";
 
 const MAX_SPACE = 3.6;
@@ -33,45 +27,50 @@ export function holdSpace(osmd: OpenSheetMusicDisplay) {
     }
     return 0.8 + 0.7 * depth;
 }
+type Column = { x: number; notes: Note[] };
 type Bar = {
     group: SVGGElement;
-    fill: SVGRectElement;
-    start: SVGPathElement;
-    end: SVGPathElement;
-    width: number;
+    track: SVGRectElement;
+    shade?: ReturnType<typeof shadeBar>;
     last?: HoldMark | null;
 };
-type Column = { x: number; notes: Note[] };
 
-// Direction also distinguishes the two misses without colour. An open
-// ring waits for the actual input, even if the cue is already green.
-const DOT = "M-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0";
-const ENDS = {
-    early: { shape: "M-1.15 0 .85 -1 .85 1Z", color: "var(--score-near)" },
-    "on-time": { shape: DOT, color: "var(--score-played)" },
-    late: { shape: "M1.15 0 -.85 -1 -.85 1Z", color: "var(--score-long)" },
+const COLOUR: Record<KeyTiming, string> = {
+    early: "var(--score-near)",
+    "on-time": "var(--score-played)",
+    late: "var(--score-long)",
 };
+let nextGradient = 0;
 
-function endpoint(x: number, radius: number) {
-    return glyph("path", {
-        transform: `translate(${x} 0) scale(${radius})`,
-        d: DOT,
-        fill: "none",
-        stroke: "var(--score-ink)",
-        "stroke-width": 0.38,
-        opacity: 0.35,
-    });
+function stop(offset: number, colour: string, opacity = 1) {
+    return glyph("stop", { offset, "stop-color": colour, "stop-opacity": opacity });
 }
 
-function stamp(bar: Bar, side: "start" | "end", timing: KeyTiming | null) {
-    const shape = bar[side];
-    const mark = timing && ENDS[timing];
-    shape.setAttribute("d", mark?.shape ?? DOT);
-    shape.setAttribute("fill", mark?.color ?? "none");
-    shape.setAttribute("stroke", mark ? "none" : "var(--score-ink)");
-    shape.setAttribute("opacity", mark ? "1" : "0.35");
-    if (timing) bar.group.setAttribute(`data-hold-${side}`, timing);
-    else bar.group.removeAttribute(`data-hold-${side}`);
+// Each key has just one rounded rectangle. Coincident stops give its two
+// halves a clean join, even on a tightly spaced chord. Blank bars and
+// matching results use a solid fill.
+function shadeBar({ group, track }: Bar, mark: HoldMark | null) {
+    track.setAttribute("opacity", mark ? "1" : "0.16");
+    if (!mark || mark.start === mark.end) {
+        track.setAttribute("fill", mark ? COLOUR[mark.start] : "var(--score-ink)");
+        return;
+    }
+    const id = `klimpi-hold-${++nextGradient}`;
+    const gradient = glyph("linearGradient", { id });
+    gradient.append(stop(0.5, COLOUR[mark.start]));
+    group.append(gradient);
+    track.setAttribute("fill", `url(#${id})`);
+    if (mark.end) {
+        gradient.append(stop(0.5, COLOUR[mark.end]));
+        return { gradient };
+    }
+
+    // While the key is down the right half is only a cue. Its colour
+    // follows the live state, and only these two offsets move per frame.
+    const edge = stop(0.5, "currentColor", 0.55);
+    const rest = stop(0.5, "currentColor", 0.16);
+    gradient.append(stop(0.5, "currentColor", 0.55), edge, rest);
+    return { gradient, edge, rest };
 }
 
 // Each staff has its own track. A left-hand minim keeps its full column
@@ -88,54 +87,28 @@ export function holdMarks() {
         for (const [i, column] of columns.entries()) {
             const notes = column.notes.sort((a, b) => b.halfTone - a.halfTone);
             const gap = (columns[i + 1]?.x ?? right) - column.x;
-            // Leave about one dot between neighbouring pairs. Scale the
-            // gap down with the marks on tightly packed notes.
+            if (gap < space) continue;
             const gutter = Math.min(0.9 * space, 0.3 * gap);
-            const span = Math.min(7 * space, gap - gutter);
-            if (gap < space) {
-                continue;
-            }
+            const width = Math.min(7 * space, gap - gutter);
             const x = column.x - 0.42 * space;
             const row = Math.min(0.7, (MAX_SPACE - 0.45) / notes.length) * space;
-            const height = row * 0.49;
-            const radius = Math.min(0.4 * row, 0.14 * span);
-            const inset = radius * 2;
-            const width = span - 2 * inset;
+            const height = row * 0.6;
             for (const [index, note] of notes.entries()) {
                 const y = roof - 0.42 * space - row * (notes.length - index - 0.5);
                 const group = glyph("g", {
                     "data-hold-pitch": note.halfTone + 12,
                     transform: `translate(${x} ${y})`,
                 });
-                const start = endpoint(radius / 2, radius);
-                const end = endpoint(span - radius / 2, radius);
-                const track = { x: inset, y: -height / 2, height, rx: height / 2 };
-                const fill = glyph("rect", { ...track, width: 0, fill: "currentColor" });
-                const target = width / HOLD_TRACK;
-                group.append(
-                    glyph("rect", { ...track, width, opacity: 0.14 }),
-                    glyph("rect", {
-                        x: inset + RELEASE_FROM * target,
-                        y: -height * 0.78,
-                        height: height * 1.56,
-                        rx: height * 0.35,
-                        width: (RELEASE_TO - RELEASE_FROM) * target,
-                        fill: "var(--score-played)",
-                        opacity: 0.25,
-                    }),
-                    fill,
-                    glyph("line", {
-                        x1: inset + target,
-                        x2: inset + target,
-                        y1: -height,
-                        y2: height,
-                        stroke: "var(--score-played)",
-                        "stroke-width": 0.12 * space,
-                    }),
-                    start,
-                    end,
-                );
-                bars.set(note, { group, fill, width, start, end });
+                const track = glyph("rect", {
+                    y: -height / 2,
+                    width,
+                    height,
+                    rx: height / 2,
+                    fill: "var(--score-ink)",
+                    opacity: 0.16,
+                });
+                group.append(track);
+                bars.set(note, { group, track });
                 layer.append(group);
             }
         }
@@ -143,17 +116,24 @@ export function holdMarks() {
     function paint(note: Note, mark: HoldMark | null) {
         const bar = bars.get(note);
         if (!bar) return;
-        if (bar.last?.start !== mark?.start) stamp(bar, "start", mark?.start ?? null);
-        if (bar.last?.end !== mark?.end) stamp(bar, "end", mark?.end ?? null);
-        if (bar.last?.fraction !== mark?.fraction) {
-            bar.fill.setAttribute(
-                "width",
-                String(mark ? Math.max(1, mark.fraction * bar.width) : 0),
-            );
+        const { group, last } = bar;
+        const changed = last?.start !== mark?.start || last?.end !== mark?.end;
+        if (changed) {
+            if (mark) group.setAttribute("data-hold-start", mark.start);
+            else group.removeAttribute("data-hold-start");
+            if (mark?.end) group.setAttribute("data-hold-end", mark.end);
+            else group.removeAttribute("data-hold-end");
+            bar.shade?.gradient.remove();
+            bar.shade = shadeBar(bar, mark);
         }
-        if (bar.last?.state !== mark?.state) {
-            if (mark) bar.group.setAttribute("data-hold", mark.state);
-            else bar.group.removeAttribute("data-hold");
+        if (last?.state !== mark?.state) {
+            if (mark) group.setAttribute("data-hold", mark.state);
+            else group.removeAttribute("data-hold");
+        }
+        if (mark && bar.shade?.edge && (changed || last?.fraction !== mark.fraction)) {
+            const offset = String(0.5 + mark.fraction / 2);
+            bar.shade.edge.setAttribute("offset", offset);
+            bar.shade.rest.setAttribute("offset", offset);
         }
         bar.last = mark;
     }

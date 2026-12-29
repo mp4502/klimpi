@@ -10,11 +10,11 @@ it's ready. This is what's changed, newest first, in plain terms.
 
 ## 29 December 2026
 
-**Check both ends of each note.** Turn on **Hold bars** to see when
-you pressed on the left and when you released on the right. An orange
-triangle points left for early, a green dot means on time and a blue
-triangle points right for late. You can start late and still lift
-on time, even with the pedal down.
+**One bar for each note.** Turn on **Hold bars** to see your press
+on the left and your release on the right. Lift when the right half
+turns light green. Orange means early, green on time and blue late.
+If you start late but lift on time, the left half is blue and the
+right half is green.
 
 **Early notes follow the upcoming beat.** In **Keep up**, an early
 eighth note after a quarter now uses the eighth note's timing window.

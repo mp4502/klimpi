@@ -1068,9 +1068,7 @@ html.dark {
 [data-score-timing] [data-timing="far"] {
     fill: var(--score-far);
 }
-[data-score-timing] [data-hold="short"] {
-    color: var(--score-near);
-}
+/* While a key is still down the bar previews the release window. */
 [data-score-timing] [data-hold="ready"] {
     color: var(--score-played);
 }

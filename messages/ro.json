@@ -318,7 +318,7 @@
     "beat_dots_toggle": "Puncte de ritm",
     "beat_dots_hint": "Urmărește punctele deasupra portativului. Cel mai mare marchează primul timp din măsură. Verde înseamnă că ești în ritm, portocaliu indică o mică abatere, iar roșu una mai mare.",
     "hold_bars_toggle": "Bare de durată",
-    "hold_bars_hint": "În stânga vezi când ai apăsat clapa, iar în dreapta când ai eliberat-o. Portocaliu ◀︎ înseamnă prea devreme, verde ● la timp și albastru ▶︎ prea târziu. Ridică degetul în zona verde. Cu microfonul nu apar marcaje.",
+    "hold_bars_hint": "Jumătatea stângă arată când ai apăsat clapa, iar cea dreaptă când ai eliberat-o. Ridică degetul când partea dreaptă devine verde deschis. Portocaliu înseamnă prea devreme, verde la timp și albastru prea târziu. Cu microfonul nu se evaluează durata apăsării.",
     "highway_label": "Note care urmează, căzând pe taste",
     "bar_numbers_toggle": "Numere de măsură",
     "bar_numbers_hint": "Numerotează prima măsură din fiecare rând, ca să găsești ușor un pasaj. Dezactiveaz-o pentru un portativ mai curat.",

@@ -116,7 +116,7 @@ describe("ScoreViewer on a phone", () => {
         expect(container.querySelector("[data-pitch-hint]")).toBeNull();
     });
 
-    it("visually separates neighbouring ends even in a full bar of eighths", async () => {
+    it("fits one continuous bar per note even in a full measure of eighths", async () => {
         testPrefsStore.save({ ...testPrefsStore.load(), holdBars: true });
         const phrase = generateDrill(
             { ...DEFAULT_DRILL, rhythm: "eighths", bars: 1, beatsPerBar: 4, low: 72, high: 79 },
@@ -128,14 +128,13 @@ describe("ScoreViewer on a phone", () => {
         expect(bars).toHaveLength(8);
         let last: DOMRect | undefined;
         for (const bar of bars) {
-            const ends = bar.querySelectorAll("path");
-            expect(ends).toHaveLength(2);
-            const start = ends[0]!.getBoundingClientRect();
-            const end = ends[1]!.getBoundingClientRect();
-            expect(start.width).toBeGreaterThan(0);
-            expect(end.left).toBeGreaterThan(start.right);
-            if (last) expect(start.left - last.right).toBeGreaterThan(start.width * 0.75);
-            last = end;
+            expect(bar.querySelectorAll("rect")).toHaveLength(1);
+            expect(bar.querySelector("path, line, circle, polygon")).toBeNull();
+            const track = bar.querySelector("rect")!.getBoundingClientRect();
+            expect(track.height).toBeGreaterThan(0);
+            expect(track.width).toBeGreaterThan(track.height * 2);
+            if (last) expect(track.left - last.right).toBeGreaterThan(track.height);
+            last = track;
         }
     });
 
@@ -160,6 +159,8 @@ describe("ScoreViewer on a phone", () => {
         expect(top).toBeGreaterThanOrEqual(layer.ownerSVGElement!.getBoundingClientRect().top);
         expect(layer.querySelectorAll("[data-hold-pitch]")).toHaveLength(4);
         expect(layer.querySelectorAll('[data-beat="down"]')).toHaveLength(1);
+        const track = layer.querySelector("[data-hold-pitch] rect")!;
+        const original = track.getBoundingClientRect();
         fireEvent.pointerDown(key, { pointerType: "touch", pointerId: 1 });
         expect(container.querySelector('[data-hold="holding"]')).toBeTruthy();
         const first = layer.querySelector('[data-hold-start="on-time"]')!;
@@ -167,9 +168,14 @@ describe("ScoreViewer on a phone", () => {
         fireEvent.pointerUp(key, { pointerType: "touch", pointerId: 1 });
         expect(container.querySelector('[data-hold="short"]')).toBeTruthy();
         expect(first.getAttribute("data-hold-end")).toBe("early");
-        const [down, up] = first.querySelectorAll("path");
-        expect(down!.getBoundingClientRect().right).toBeLessThan(up!.getBoundingClientRect().left);
-        expect(down!.getAttribute("d")).not.toBe(up!.getAttribute("d"));
+        expect(first.querySelectorAll("rect")).toHaveLength(1);
+        expect(first.querySelector("path, line, circle, polygon")).toBeNull();
+        expect(first.querySelector("rect")).toBe(track);
+        expect(track.getBoundingClientRect().left).toBeCloseTo(original.left);
+        expect(track.getBoundingClientRect().width).toBeCloseTo(original.width);
+        expect(
+            [...first.querySelectorAll("stop")].map((s) => s.getAttribute("stop-color")),
+        ).toEqual(["var(--score-played)", "var(--score-near)"]);
     });
 
     it("opens the Runs view from the resting action row", async () => {

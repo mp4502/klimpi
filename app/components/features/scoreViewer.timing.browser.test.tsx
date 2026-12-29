@@ -468,11 +468,51 @@ const ends = (pitch: number, index = 0) => {
     const mark = bar(pitch, index);
     return [mark.getAttribute("data-hold-start"), mark.getAttribute("data-hold-end")];
 };
-const width = (pitch: number) =>
-    bar(pitch).querySelector<SVGRectElement>("rect[fill=currentColor]")!.width.baseVal.value;
+const progress = (pitch: number) => bar(pitch).querySelectorAll("stop")[2]!.offset.baseVal;
 const bass = { pitch: pitch("C", 4), value: "half" as const };
 
 describe("key duration on the score", () => {
+    it("uses one bar, solid for matching results and split for a different release", async () => {
+        const { advance, key } = await mount();
+        toggle(m.hold_bars_toggle);
+        await advance();
+        click(m.action_practice);
+        const strip = (pitch: number) => {
+            const group = bar(pitch);
+            expect(group.querySelectorAll("rect")).toHaveLength(1);
+            expect(group.querySelector("path, circle, line, polygon")).toBeNull();
+            return group.querySelector("rect")!;
+        };
+        const idle = strip(72).getAttribute("fill");
+        expect(bar(72).querySelector("linearGradient")).toBeNull();
+        key("q");
+        await advance(500);
+        expect(ends(72)).toEqual(["on-time", null]);
+        expect(bar(72).querySelectorAll("stop")[1]!.getAttribute("stop-opacity")).not.toBe("1");
+        key("q", false);
+        expect(strip(72).getAttribute("fill")).toBe("var(--score-played)");
+        expect(bar(72).querySelector("linearGradient")).toBeNull();
+        await advance(170);
+        key("w");
+        await advance(330);
+        key("w", false);
+        const split = bar(74).querySelector("linearGradient")!;
+        expect(strip(74).getAttribute("fill")).toBe(`url(#${split.id})`);
+        expect(
+            [...split.querySelectorAll("stop")].map((stop) => [
+                stop.offset.baseVal,
+                stop.getAttribute("stop-color"),
+            ]),
+        ).toEqual([
+            [0.5, "var(--score-long)"],
+            [0.5, "var(--score-played)"],
+        ]);
+        click(m.action_restart);
+        expect(strip(72).getAttribute("fill")).toBe(idle);
+        expect(strip(74).getAttribute("fill")).toBe(idle);
+        expect(split.isConnected).toBe(false);
+    });
+
     it("drains the piano key at the same written end as its bar after a late attack", async () => {
         testPrefsStore.save({
             ...testPrefsStore.load(),
@@ -594,27 +634,26 @@ describe("key duration on the score", () => {
         await advance();
         click(m.action_practice);
         key("q");
-        const initial = width(72);
+        const initial = progress(72);
         await advance(320);
         expect(hold(72)).toBe("holding");
-        expect(width(72)).toBe(initial);
+        expect(progress(72)).toBe(initial);
         expect(moving()).toHaveLength(0);
         await advance(100);
         expect(hold(72)).toBe("ready");
         expect(ends(72)).toEqual(["on-time", null]);
-        const ready = width(72);
+        const ready = progress(72);
         expect(ready).toBeGreaterThan(initial);
         await advance(150);
-        expect(width(72)).toBe(ready);
+        expect(progress(72)).toBe(ready);
         await advance(50);
         expect(hold(72)).toBe("long");
-        const full = width(72);
+        expect(progress(72)).toBeGreaterThan(ready);
+        expect(ends(72)).toEqual(["on-time", null]);
         key("q", false);
         expect(hold(72)).toBe("long");
         expect(ends(72)).toEqual(["on-time", "late"]);
-        // The final mark still gives the measured length.
-        expect(width(72)).toBeGreaterThan(ready);
-        expect(width(72)).toBeLessThan(full);
+        expect(bar(72).querySelectorAll("stop")).toHaveLength(2);
     });
 
     it("keeps an early left-hand release separate from an on-time right-hand beat", async () => {
@@ -643,9 +682,9 @@ describe("key duration on the score", () => {
         key("q");
         await advance(240);
         expect(hold(60)).toBe("holding");
-        const initial = width(60);
+        const initial = progress(60);
         await advance(260);
-        expect(width(60)).toBeGreaterThan(initial);
+        expect(progress(60)).toBeGreaterThan(initial);
         key("z", false);
         key("q", false);
         key("w");

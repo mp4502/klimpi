@@ -4,13 +4,13 @@
 - date: 2026-12-29
   entries:
     - body: |-
-        **Check both ends of each note.** Turn on **Hold bars** to see when
-        you pressed on the left and when you released on the right. An orange
-        triangle points left for early, a green dot means on time and a blue
-        triangle points right for late. You can start late and still lift
-        on time, even with the pedal down.
+        **One bar for each note.** Turn on **Hold bars** to see your press
+        on the left and your release on the right. Lift when the right half
+        turns light green. Orange means early, green on time and blue late.
+        If you start late but lift on time, the left half is blue and the
+        right half is green.
       zh: |-
-        **按下和松开分别看**　打开「持键时长条」，左端看按下，右端看松开。橙色左三角表示偏早，绿色圆点表示准时，蓝色右三角表示偏晚。即使按晚了，按谱松开仍会得到绿色圆点。踩着延音踏板时也按手指松键的时刻判断。
+        **一根长条看按下和松开**　打开「持键时长条」，左半段显示按键时机，右半段变成浅绿色时松手。松键后，橙色表示偏早，绿色表示准时，蓝色表示偏晚。按晚了但准时松开，长条就会左蓝右绿。两次都准时，整条都是绿色。
     - body: |-
         **Early notes follow the upcoming beat.** In **Keep up**, an early
         eighth note after a quarter now uses the eighth note's timing window.

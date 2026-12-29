@@ -9,11 +9,10 @@ export type KeyTiming = "early" | "on-time" | "late";
 export type HoldMark = HoldFill & { start: KeyTiming; end: KeyTiming | null };
 export type HoldWindow = { at: number; dueMs: number; lengthMs: number; start: KeyTiming };
 
-// Leave some track beyond the target so that a late lift is visible.
-// The same limits draw the release band and judge the player's key-up.
+// Leave room for the live cue to show that a key is still down past its target.
 export const HOLD_TRACK = 1.35;
-export const RELEASE_FROM = 1 - STEADY_MARGIN;
-export const RELEASE_TO = 1 + STEADY_MARGIN;
+const RELEASE_FROM = 1 - STEADY_MARGIN;
+const RELEASE_TO = 1 + STEADY_MARGIN;
 
 // The head uses the beat dot's tolerance. At a free start the first key
 // sets the beat, so the other pitches have a quarter note as reference.
@@ -59,8 +58,8 @@ export function holdMark(
           : state === "long"
             ? "late"
             : "on-time";
-    // Keep the lift signal under reduced motion. A real release always
-    // shows the player's position on the track.
+    // Only step the live cue under reduced motion. A release retains
+    // the measured fraction for the note.
     const fraction =
         reduced && !released
             ? state === "holding"
