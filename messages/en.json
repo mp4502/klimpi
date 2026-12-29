@@ -446,7 +446,7 @@
     "beat_dots_toggle": "Beat dots",
     "beat_dots_hint": "Follow the dots above the staff. The largest marks the first beat. Green means in time, orange a little off and red further off.",
     "hold_bars_toggle": "Hold bars",
-    "hold_bars_hint": "Hold each key until its bar reaches the green band. Orange means you released early, green on time and blue late. Microphone input can't measure releases.",
+    "hold_bars_hint": "The left mark shows when you pressed and the right when you released. Orange ◀︎ means early, green ● on time and blue ▶︎ late. Lift in the green band. These marks are unavailable with a microphone.",
     "highway_label": "Upcoming notes falling onto the keys",
     "bar_numbers_toggle": "Bar numbers",
     "bar_numbers_hint": "Numbers the first bar of each row, so a passage is easy to find. Turn it off for a cleaner staff.",

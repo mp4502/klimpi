@@ -3,7 +3,7 @@
 
 import type { Note, OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 import { useEffect, useMemo } from "react";
-import { type Accuracy, beatKey, landBeat } from "../../core/beatDots";
+import { type Accuracy, type BeatTarget, beatKey, landBeat } from "../../core/beatDots";
 import type { Hand } from "../../core/matcher";
 import type { Onset } from "../../core/rhythm";
 import type { SlurSpan } from "../../core/slur";
@@ -37,7 +37,7 @@ export function useScoreTiming(
         const holds = playedHolds((note, fill) => view?.paintHold(note, fill));
         const ratings = new Map<number, Accuracy>();
         let recent: Onset[] = [];
-        let scale = 1;
+        let chord: { notes: readonly Note[]; target: BeatTarget } | null = null;
         let wave: { whole: number; at: number; quarterMs: number } | null = null;
         let frame: SchedulerHandle | null = null;
         let rewind: RepeatSpan | undefined;
@@ -80,7 +80,7 @@ export function useScoreTiming(
             view?.rest();
             wave = null;
             recent = [];
-            scale = 1;
+            chord = null;
             rewind = undefined;
         }
         function clear(span?: RepeatSpan & { early?: Note[] }) {
@@ -97,7 +97,7 @@ export function useScoreTiming(
                 }
             }
         }
-        const attack: ScoreAttack = (hit) => {
+        const attack = (hit: Parameters<ScoreAttack>[0]) => {
             const config = options.current;
             if (!config.beatDots && !config.holdBars) {
                 return;
@@ -105,25 +105,26 @@ export function useScoreTiming(
             if (rewind) {
                 clear(rewind);
             }
-            if (hit.first) {
+            // Keep up can interleave early, current and late chords. Its
+            // clock identifies the actual beat for each finger. In free
+            // practice keep the first finger's prediction for the group.
+            if (hit.first || "dueMs" in hit.time || chord?.notes !== hit.notes) {
                 const result = landBeat(recent, hit.time, hit.at, config.fixedTempo);
-                recent = result.recent;
-                scale = result.scale;
-                if (config.beatDots && result.rating) {
+                chord = { notes: hit.notes, target: result.target };
+                if (hit.first) recent = result.recent;
+                if (hit.first && config.beatDots && result.rating) {
                     const key = beatKey(hit.whole);
                     ratings.set(key, result.rating);
                     view?.paint(key, result.rating);
                 }
-                if ("elapsedMs" in hit.time) {
-                    pulse(hit.whole, hit.quarterMs * scale);
+                if (hit.first && "elapsedMs" in hit.time) {
+                    pulse(hit.whole, hit.quarterMs * result.scale);
                 }
             }
-            if (config.holdBars) {
-                holds.start(hit, scale, config.slurs);
-                if (frame === null) {
-                    tick();
-                }
-            }
+            if (!config.holdBars) return;
+            const timing = holds.start(hit, chord.target, config.slurs, config.reduced);
+            if (timing && frame === null) tick();
+            return timing;
         };
         return {
             attack,

@@ -323,7 +323,7 @@
     "beat_dots_toggle": "Body rytmu",
     "beat_dots_hint": "Sleduj bodky nad notovou osnovou. Najväčšia označuje prvú dobu v takte. Zelená znamená presný rytmus, oranžová malú odchýlku a červená väčšiu.",
     "hold_bars_toggle": "Dĺžka držania klávesov",
-    "hold_bars_hint": "Drž kláves, kým prúžok nedosiahne zelené pásmo. Oranžová znamená príliš skoré, zelená správne a modrá príliš neskoré uvoľnenie. Mikrofón uvoľnenie klávesu nemeria.",
+    "hold_bars_hint": "Vľavo vidíš stlačenie klávesu, vpravo jeho uvoľnenie. Oranžová ◀︎ znamená priskoro, zelená ● načas a modrá ▶︎ neskoro. Pusť kláves v zelenej zóne. Pri hre cez mikrofón sa značky nezobrazujú.",
     "highway_label": "Nadchádzajúce noty padajúce na klávesy",
     "bar_numbers_toggle": "Čísla taktov",
     "bar_numbers_hint": "Očísluje prvý takt každého riadka, aby ste ľahko našli hocijakú pasáž. Vypnite to pre čistejšiu osnovu.",

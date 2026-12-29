@@ -116,6 +116,29 @@ describe("ScoreViewer on a phone", () => {
         expect(container.querySelector("[data-pitch-hint]")).toBeNull();
     });
 
+    it("visually separates neighbouring ends even in a full bar of eighths", async () => {
+        testPrefsStore.save({ ...testPrefsStore.load(), holdBars: true });
+        const phrase = generateDrill(
+            { ...DEFAULT_DRILL, rhythm: "eighths", bars: 1, beatsPerBar: 4, low: 72, high: 79 },
+            () => 0,
+        );
+        const { container } = mount(phrase, { beatsPerBar: 4 });
+        fireEvent.click(await awaitReady());
+        const bars = container.querySelectorAll("[data-hold-pitch]");
+        expect(bars).toHaveLength(8);
+        let last: DOMRect | undefined;
+        for (const bar of bars) {
+            const ends = bar.querySelectorAll("path");
+            expect(ends).toHaveLength(2);
+            const start = ends[0]!.getBoundingClientRect();
+            const end = ends[1]!.getBoundingClientRect();
+            expect(start.width).toBeGreaterThan(0);
+            expect(end.left).toBeGreaterThan(start.right);
+            if (last) expect(start.left - last.right).toBeGreaterThan(start.width * 0.75);
+            last = end;
+        }
+    });
+
     it("keeps the staff and touch keys usable with both timing guides on", async () => {
         testPrefsStore.save({
             ...testPrefsStore.load(),
@@ -139,8 +162,14 @@ describe("ScoreViewer on a phone", () => {
         expect(layer.querySelectorAll('[data-beat="down"]')).toHaveLength(1);
         fireEvent.pointerDown(key, { pointerType: "touch", pointerId: 1 });
         expect(container.querySelector('[data-hold="holding"]')).toBeTruthy();
+        const first = layer.querySelector('[data-hold-start="on-time"]')!;
+        expect(first.hasAttribute("data-hold-end")).toBe(false);
         fireEvent.pointerUp(key, { pointerType: "touch", pointerId: 1 });
         expect(container.querySelector('[data-hold="short"]')).toBeTruthy();
+        expect(first.getAttribute("data-hold-end")).toBe("early");
+        const [down, up] = first.querySelectorAll("path");
+        expect(down!.getBoundingClientRect().right).toBeLessThan(up!.getBoundingClientRect().left);
+        expect(down!.getAttribute("d")).not.toBe(up!.getAttribute("d"));
     });
 
     it("opens the Runs view from the resting action row", async () => {

@@ -43,6 +43,24 @@ describe("useHoldIndicator", () => {
         expect(scheduler.pending().frames).toBe(0);
     });
 
+    it("shares a written start and never revives a key whose deadline has passed", () => {
+        const { scheduler, result } = harness();
+        paint(scheduler, 300);
+        act(() =>
+            result.current.begin([
+                { note: 60, startMs: 100, durationMs: 500 },
+                { note: 64, startMs: 400, durationMs: 200 },
+            ]),
+        );
+        expect(result.current.holds.get().get(60)).toBeCloseTo(0.6);
+        expect(result.current.holds.get().get(64)).toBe(1);
+        paint(scheduler, 300);
+        expect(result.current.holds.get().size).toBe(0);
+        act(() => result.current.begin([{ note: 60, startMs: 100, durationMs: 500 }]));
+        expect(result.current.holds.get().size).toBe(0);
+        expect(scheduler.pending().frames).toBe(0);
+    });
+
     it("arms a fill per pitch of a chord", () => {
         const { result } = harness();
         act(() =>

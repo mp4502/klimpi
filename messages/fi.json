@@ -313,7 +313,7 @@
     "beat_dots_toggle": "Iskupisteet",
     "beat_dots_hint": "Seuraa pisteitä viivaston yllä. Suurin piste merkitsee tahdin ensimmäistä iskua. Vihreä kertoo tarkasta ajoituksesta, oranssi pienestä ja punainen suuremmasta poikkeamasta.",
     "hold_bars_toggle": "Koskettimen painallusaika",
-    "hold_bars_hint": "Pidä kosketin pohjassa, kunnes palkki saavuttaa vihreän alueen. Oranssi tarkoittaa liian aikaista, vihreä oikea-aikaista ja sininen liian myöhäistä vapautusta. Mikrofoni ei mittaa vapautusta.",
+    "hold_bars_hint": "Vasen merkki näyttää painalluksen, oikea vapautuksen. Oranssi ◀︎ tarkoittaa liian aikaisin, vihreä ● ajallaan ja sininen ▶︎ liian myöhään. Nosta sormi vihreällä alueella. Merkit eivät näy mikrofonia käytettäessä.",
     "highway_label": "Tulevat nuotit putoamassa koskettimille",
     "bar_numbers_toggle": "Tahtinumerot",
     "bar_numbers_hint": "Numeroi kunkin rivin ensimmäisen tahdin, jotta kohta on helppo löytää. Sammuta se siistimpää viivastoa varten.",

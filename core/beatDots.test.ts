@@ -31,6 +31,27 @@ describe("pulse and note timing", () => {
         expect(landBeat(c.recent, { dueMs: 2000, intervalMs: 200 }, 1910).rating).toBe("near");
     });
 
+    it("freezes both ends to the pace before this key and starts afresh after a pause", () => {
+        const a = landBeat([], { elapsedMs: 0 }, 100);
+        expect(a.target).toEqual({ dueMs: 100, intervalMs: null, pace: 1 });
+        const b = landBeat(a.recent, { elapsedMs: 500 }, 850);
+        const c = landBeat(b.recent, { elapsedMs: 1000 }, 1350);
+        // Two intervals of 750 and 500 ms give the next beat a 625 ms interval.
+        const d = landBeat(c.recent, { elapsedMs: 1500 }, 2210);
+        expect(d.target).toEqual({ dueMs: 1975, intervalMs: 625, pace: 1.25 });
+        expect(d.scale).not.toBe(d.target.pace);
+        expect(landBeat(c.recent, { elapsedMs: 1500 }, 2210, true).target).toEqual({
+            dueMs: 1850,
+            intervalMs: 500,
+            pace: 1,
+        });
+        expect(landBeat(c.recent, { elapsedMs: 1500 }, 9000).target).toEqual({
+            dueMs: 9000,
+            intervalMs: null,
+            pace: 1,
+        });
+    });
+
     const four = { start: 1, length: 1, beats: 4, beatType: 4 };
     it("follows uneven spacing, deduplicates hands and retains offbeat attacks", () => {
         const dots = barDots(

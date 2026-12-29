@@ -8,6 +8,7 @@ import { useScheduler } from "../contexts/services";
 import type { SchedulerHandle } from "../ports/scheduler";
 
 const EMPTY: ReadonlyMap<number, number> = new Map();
+type KeyGuide = { note: number; durationMs: number; startMs?: number };
 
 // The fills, as something to subscribe to rather than something to hold.
 //
@@ -36,7 +37,7 @@ export type HoldFeed = {
 // it gets them without the other twenty hearing about it.
 export function useHoldIndicator(): {
     holds: HoldFeed;
-    begin: (holds: Iterable<{ note: number; durationMs: number }>) => void;
+    begin: (holds: Iterable<KeyGuide>) => void;
     clear: () => void;
 } {
     const scheduler = useScheduler();
@@ -89,20 +90,28 @@ export function useHoldIndicator(): {
     }, [publish]);
 
     const begin = useCallback(
-        (holds: Iterable<{ note: number; durationMs: number }>) => {
+        (holds: Iterable<KeyGuide>) => {
             const now = schedulerRef.current.now();
             let armed = false;
             // Each key carries its own written length: two hands rarely hold for the
             // same time, and one figure for the whole position drains a quaver's fill
             // at the whole note's pace beside it.
-            for (const { note, durationMs } of holds) {
-                if (!(durationMs > 0)) {
+            for (const { note, durationMs, startMs = now } of holds) {
+                if (!(durationMs > 0 && Number.isFinite(startMs + durationMs))) {
                     continue;
                 }
-                holdsRef.current = beginHold(holdsRef.current, note, now, durationMs);
+                holdsRef.current = beginHold(holdsRef.current, note, startMs, durationMs);
                 armed = true;
             }
             if (!armed) {
+                return;
+            }
+            // A late strike can arrive after its written end, even when
+            // it replaces a key that still had a fill.
+            holdsRef.current = pruneHolds(holdsRef.current, now);
+            if (!holdsRef.current.length) {
+                stopFrame();
+                publish(EMPTY);
                 return;
             }
             publish(holdFractionsByNote(holdsRef.current, now));
@@ -110,7 +119,7 @@ export function useHoldIndicator(): {
                 frameRef.current = schedulerRef.current.frame(tick);
             }
         },
-        [tick, publish],
+        [tick, publish, stopFrame],
     );
 
     const clear = useCallback(() => {

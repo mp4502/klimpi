@@ -313,7 +313,7 @@
     "beat_dots_toggle": "Punkter for taktslag",
     "beat_dots_hint": "Følg prikkerne over noderne. Den største viser første slag i takten. Grøn betyder i takt, orange lidt ved siden af og rød længere fra slaget.",
     "hold_bars_toggle": "Tangenthjælp til varighed",
-    "hold_bars_hint": "Hold tangenten nede, indtil bjælken når det grønne felt. Orange betyder, at du slap for tidligt, grøn i tide og blå for sent. Mikrofonen måler ikke, hvornår du slipper.",
+    "hold_bars_hint": "Venstre mærke viser, hvornår du trykker, og højre, hvornår du slipper. Orange ◀︎ betyder for tidligt, grøn ● i takt og blå ▶︎ for sent. Slip i det grønne felt. Mærkerne vises ikke med mikrofon.",
     "highway_label": "Kommende noder, der falder ned på tangenterne",
     "bar_numbers_toggle": "Taktnumre",
     "bar_numbers_hint": "Nummererer den første takt i hver række, så en passage er nem at finde. Slå den fra for et renere nodesystem.",

@@ -2,26 +2,35 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Note } from "opensheetmusicdisplay";
+import type { BeatTarget } from "../../core/beatDots";
 import { lengthScaleOf } from "../../core/expression";
-import { HOLD_TRACK, type HoldFill, holdFill } from "../../core/holdBars";
+import { type HoldMark, holdMark, type HoldWindow, holdWindow } from "../../core/holdBars";
 import { MIC_DEVICE, type MidiNoteEvent } from "../../core/midi";
 import { type SlurSpan, slurredOnwardAt } from "../../core/slur";
 import type { RepeatSpan } from "./scoreColor";
 import { readScoreExpression } from "./scoreExpression";
 import type { ScoreAttack } from "./scoreTiming";
 
-type Key = { pitch: number; whole: number; at: number; targetMs: number };
+type Key = { pitch: number; whole: number; timing: HoldWindow };
 
 // A hold belongs to the written note that received the key, even after
 // the cursor or the other hand has moved on. Only live keys need a frame.
-export function playedHolds(paint: (note: Note, fill: HoldFill | null) => void) {
+export function playedHolds(paint: (note: Note, fill: HoldMark | null) => void) {
     const active = new Map<Note, Key>();
-    const results = new Map<Note, { whole: number; fill: HoldFill }>();
+    const results = new Map<Note, { whole: number; fill: HoldMark }>();
 
-    function start(hit: Parameters<ScoreAttack>[0], scale: number, slurs: readonly SlurSpan[]) {
+    function start(
+        hit: Parameters<ScoreAttack>[0],
+        target: BeatTarget,
+        slurs: readonly SlurSpan[],
+        reduced = false,
+    ) {
         if (hit.device === MIC_DEVICE) {
             return;
         }
+        // A single piano key can serve two written voices. Keep its guide
+        // lit to the longer end, while marking both voices independently.
+        let longest: HoldWindow | undefined;
         for (const note of hit.notes) {
             if (note.halfTone + 12 !== hit.pitch) {
                 continue;
@@ -31,14 +40,21 @@ export function playedHolds(paint: (note: Note, fill: HoldFill | null) => void) 
                 articulation: expression.articulation,
                 slurred: slurredOnwardAt(slurs, hit.whole, note.ParentStaff?.idInMusicSheet),
             });
-            const targetMs = expression.soundQuarters * length * hit.quarterMs * scale;
-            if (!expression.strike || !(targetMs > 0 && Number.isFinite(targetMs))) {
+            const timing = holdWindow(
+                target,
+                hit.at,
+                hit.quarterMs,
+                expression.soundQuarters * length,
+            );
+            if (!expression.strike || !timing) {
                 continue;
             }
             results.delete(note);
-            active.set(note, { pitch: hit.pitch, whole: hit.whole, at: hit.at, targetMs });
-            paint(note, holdFill(0, targetMs, false));
+            active.set(note, { pitch: hit.pitch, whole: hit.whole, timing });
+            paint(note, holdMark(timing, hit.at, false, reduced));
+            if (!longest || timing.lengthMs > longest.lengthMs) longest = timing;
         }
+        return longest;
     }
 
     function release(event: MidiNoteEvent) {
@@ -50,7 +66,7 @@ export function playedHolds(paint: (note: Note, fill: HoldFill | null) => void) 
             const fill =
                 event.cancelled || event.device === MIC_DEVICE
                     ? null
-                    : holdFill(event.timestamp - key.at, key.targetMs, true);
+                    : holdMark(key.timing, event.timestamp, true);
             if (fill) {
                 results.set(note, { whole: key.whole, fill });
             }
@@ -61,13 +77,7 @@ export function playedHolds(paint: (note: Note, fill: HoldFill | null) => void) 
     function advance(now: number, reduced = false) {
         let moving = false;
         for (const [note, key] of active) {
-            const fill = holdFill(Math.max(0, now - key.at), key.targetMs, false);
-            // Reduced motion still needs the signal to lift. Step straight
-            // to the target, then the end. Key-up always shows the actual time.
-            if (reduced && fill) {
-                fill.fraction =
-                    fill.state === "holding" ? 0 : fill.state === "ready" ? 1 / HOLD_TRACK : 1;
-            }
+            const fill = holdMark(key.timing, now, false, reduced);
             paint(note, fill);
             moving ||= !!fill && fill.fraction < 1;
         }

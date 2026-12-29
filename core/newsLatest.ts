@@ -14,6 +14,11 @@ export const LATEST_RELEASES: Release[] = [
         label: null,
         entries: [
             {
+                body: "**Check both ends of each note.** Turn on **Hold bars** to see when\nyou pressed on the left and when you released on the right. An orange\ntriangle points left for early, a green dot means on time and a blue\ntriangle points right for late. You can start late and still lift\non time, even with the pedal down.",
+                zh: "**按下和松开分别看**　打开「持键时长条」，左端看按下，右端看松开。橙色左三角表示偏早，绿色圆点表示准时，蓝色右三角表示偏晚。即使按晚了，按谱松开仍会得到绿色圆点。踩着延音踏板时也按手指松键的时刻判断。",
+                twip: true,
+            },
+            {
                 body: "**Early notes follow the upcoming beat.** In **Keep up**, an early\neighth note after a quarter now uses the eighth note's timing window.\nAll fingers in a chord keep the same target across the beat.",
                 zh: "**提前按键也按目标音判断**　跟拍时，四分音符后面紧接八分音符，提前弹出的八分音符会按自己的时值判断。同一和弦的各个音即使跨拍按下，也共用一个目标时刻。",
                 twip: true,

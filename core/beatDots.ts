@@ -9,33 +9,50 @@ export type Accuracy = "steady" | "near" | "far";
 // have closed or may open on the next tick. Free play supplies written time.
 export type AttackTime = { elapsedMs: number } | { dueMs: number; intervalMs: number };
 
+// A chord has one notated start and one pace. Capture both before the
+// strike can change the estimate used for the next chord.
+export type BeatTarget = { dueMs: number; intervalMs: number | null; pace: number };
+export const STEADY_MARGIN = 0.2;
+
 export function accuracy(errorMs: number, intervalMs: number): Accuracy | null {
     if (!(intervalMs > 0) || !Number.isFinite(errorMs)) {
         return null;
     }
     const deviation = Math.abs(errorMs) / intervalMs;
-    return deviation <= 0.2 ? "steady" : deviation <= 0.5 ? "near" : "far";
+    return deviation <= STEADY_MARGIN ? "steady" : deviation <= 0.5 ? "near" : "far";
 }
 
 // The first key of a chord is one arrival. Compare the new interval with the
 // pace *before* it arrived, so a pause cannot make itself look on time.
 export function landBeat(previous: readonly Onset[], time: AttackTime, at: number, fixed = false) {
     if ("dueMs" in time) {
-        return { recent: [], scale: 1, rating: accuracy(at - time.dueMs, time.intervalMs) };
+        return {
+            recent: [],
+            scale: 1,
+            rating: accuracy(at - time.dueMs, time.intervalMs),
+            target: { ...time, pace: 1 },
+        };
     }
     const onset = { targetMs: time.elapsedMs, playedMs: at };
     const recent = [...previous.slice(-5), onset];
     const gap = lastStruckGap(recent);
+    const anchor: BeatTarget = { dueMs: at, intervalMs: null, pace: 1 };
     if (!gap || gap.notated <= 0 || gap.played < 0) {
-        return { recent: [onset], scale: 1, rating: null };
+        return { recent: [onset], scale: 1, rating: null, target: anchor };
     }
-    const expected = gap.notated * (!fixed && previous.length >= 3 ? tempoScale(previous) : 1);
+    const pace = !fixed && previous.length >= 3 ? tempoScale(previous) : 1;
+    const expected = gap.notated * pace;
     const rating = accuracy(gap.played - expected, expected);
     // Keep a long interruption out of the estimate for the next phrase.
     if (gap.played > Math.max(4000, 4 * expected)) {
-        return { recent: [onset], scale: 1, rating };
+        return { recent: [onset], scale: 1, rating, target: anchor };
     }
-    return { recent, scale: !fixed && recent.length >= 3 ? tempoScale(recent) : 1, rating };
+    return {
+        recent,
+        scale: !fixed && recent.length >= 3 ? tempoScale(recent) : 1,
+        rating,
+        target: { dueMs: at - gap.played + expected, intervalMs: expected, pace },
+    };
 }
 
 export type BeatAnchor = { whole: number; x: number; attack: boolean };

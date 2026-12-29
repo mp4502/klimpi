@@ -692,8 +692,18 @@ function usePlaySessionValue({
     const prefetchSamples = useSamplePrefetch({ getOsmd, marks });
     prefetchSamplesRef.current = prefetchSamples;
 
+    const timedKeyHints = holdBars && !micListening;
     const matcher = useScoreMatcher(getOsmd, {
-        onAttack: timing.attack,
+        onAttack: (hit) => {
+            const target = timing.attack(hit);
+            // Start each finger's countdown with its bar, even before the
+            // rest of a chord lands. A late start leaves less time to hold.
+            if (timedKeyHints && aids.noteHints === "always" && target) {
+                holdIndicator.begin([
+                    { note: hit.pitch, startMs: target.dueMs, durationMs: target.lengthMs },
+                ]);
+            }
+        },
         onStrike: played.strike,
         onPartial: played.partial,
         tempo: readTempo,
@@ -787,7 +797,7 @@ function usePlaySessionValue({
             // Show how long to keep holding, but only in the full-guidance hint mode
             // — the same beginner crutch the pre-highlight belongs to. A sight-reader
             // who dialled hints down gets no afterglow.
-            if (aids.noteHints === "always") {
+            if (aids.noteHints === "always" && !timedKeyHints) {
                 holdIndicator.begin(
                     info.pitches.map((note, index) => ({
                         note,

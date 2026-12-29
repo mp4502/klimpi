@@ -318,7 +318,7 @@
     "beat_dots_toggle": "Točkice za ritam",
     "beat_dots_hint": "Prati točkice iznad crtovlja. Najveća označava prvu dobu u taktu. Zelena znači da sviraš u ritmu, narančasta malo odstupanje, a crvena veće.",
     "hold_bars_toggle": "Trajanje pritiska",
-    "hold_bars_hint": "Drži tipku dok traka ne dođe do zelenog područja. Narančasta znači da si tipku otpustio prerano, zelena na vrijeme, a plava prekasno. Mikrofon ne mjeri otpuštanje tipki.",
+    "hold_bars_hint": "Lijeva oznaka pokazuje pritisak tipke, a desna otpuštanje. Narančasta ◀︎ znači prerano, zelena ● na vrijeme, a plava ▶︎ prekasno. Otpusti tipku u zelenom području. Uz mikrofon nema oznaka.",
     "highway_label": "Nadolazeće note padaju na tipke",
     "bar_numbers_toggle": "Brojevi taktova",
     "bar_numbers_hint": "Označava brojem prvi takt svakog reda, da lako pronađeš dio. Isključi za čišće crtovlje.",

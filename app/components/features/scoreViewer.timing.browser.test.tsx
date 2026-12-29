@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildScore } from "../../../core/musicxmlBuild";
 import { browserStore } from "../../adapters/browserStore";
-import { fakeMidi } from "../../adapters/fakeMidi";
+import { fakeMidi, fakeMidiInput } from "../../adapters/fakeMidi";
 import { MidiProvider } from "../../contexts/midi";
 import { ServicesProvider } from "../../contexts/services";
 import { m } from "../../paraglide/messages.js";
@@ -27,12 +27,12 @@ const quarters = buildScore({
     treble: [c, d, c, d],
 });
 
-async function mount(xml = quarters, id = "timing") {
+async function mount(xml = quarters, id = "timing", midi = fakeMidi()) {
     const scheduler = fakeScheduler();
     vi.spyOn(Element.prototype, "requestFullscreen").mockResolvedValue(undefined);
     render(
         <MemoryRouter>
-            <ServicesProvider services={{ midi: fakeMidi(), scheduler }}>
+            <ServicesProvider services={{ midi, scheduler }}>
                 <MidiProvider>
                     <ScoreViewer
                         id={id}
@@ -464,11 +464,125 @@ describe("beat dots on the engraved page", () => {
 const bar = (pitch: number, index = 0) =>
     document.querySelectorAll<SVGGElement>(`[data-hold-pitch="${pitch}"]`)[index]!;
 const hold = (pitch: number, index = 0) => bar(pitch, index).getAttribute("data-hold");
+const ends = (pitch: number, index = 0) => {
+    const mark = bar(pitch, index);
+    return [mark.getAttribute("data-hold-start"), mark.getAttribute("data-hold-end")];
+};
 const width = (pitch: number) =>
     bar(pitch).querySelector<SVGRectElement>("rect[fill=currentColor]")!.width.baseVal.value;
 const bass = { pitch: pitch("C", 4), value: "half" as const };
 
 describe("key duration on the score", () => {
+    it("drains the piano key at the same written end as its bar after a late attack", async () => {
+        testPrefsStore.save({
+            ...testPrefsStore.load(),
+            noteHints: "always",
+            scoreComparison: "keys",
+            holdBars: true,
+        });
+        const { advance, key } = await mount();
+        await advance();
+        click(m.action_practice);
+        const fill = () =>
+            screen.getByLabelText("D 5").querySelector<HTMLElement>("span[style*=height]");
+        key("q");
+        await advance(500);
+        key("q", false);
+        await advance(170);
+        key("w");
+        expect(ends(74)).toEqual(["late", null]);
+        expect(fill()?.style.height).toBe("66%");
+        await advance(330);
+        expect(hold(74)).toBe("ready");
+        expect(fill()).toBeNull();
+        key("w", false);
+        expect(ends(74)).toEqual(["late", "on-time"]);
+    });
+
+    it("uses the physical MIDI key up even while the sustain pedal stays down", async () => {
+        const input = fakeMidiInput();
+        const { advance } = await mount(
+            quarters,
+            "pedal",
+            fakeMidi({ inputs: [input], permission: "granted" }),
+        );
+        toggle(m.hold_bars_toggle);
+        await advance();
+        click(m.action_practice);
+        act(() => input.emit([0xb0, 64, 127], 0));
+        act(() => input.emit([0x90, 72, 85], 0));
+        expect(ends(72)).toEqual(["on-time", null]);
+        await advance(300);
+        act(() => input.emit([0x80, 72, 0], 300));
+        expect(ends(72)).toEqual(["on-time", "early"]);
+        await advance(500);
+        act(() => input.emit([0xb0, 64, 0], 800));
+        expect(ends(72)).toEqual(["on-time", "early"]);
+    });
+
+    it("separates a late attack from its release even with the beat dots off", async () => {
+        const { advance, key } = await mount();
+        toggle(m.hold_bars_toggle);
+        await advance();
+        click(m.action_practice);
+        key("q");
+        await advance(500);
+        key("q", false);
+        expect(ends(72)).toEqual(["on-time", "on-time"]);
+        await advance(170);
+        key("w");
+        expect(ends(74)).toEqual(["late", null]);
+        await advance(330);
+        expect(hold(74)).toBe("ready");
+        expect(ends(74)).toEqual(["late", null]);
+        key("w", false);
+        expect(ends(74)).toEqual(["late", "on-time"]);
+        expect(majorDots()).toHaveLength(0);
+        click(m.action_restart);
+        expect(ends(74)).toEqual([null, null]);
+    });
+
+    it("keeps the release on the clock when both ends shift by the same amount", async () => {
+        const { advance, key } = await mount();
+        toggle(m.hold_bars_toggle);
+        choose(m.run_pace_label, m.keep_up_toggle);
+        await advance();
+        click(m.action_practice);
+        await advance(2170);
+        key("q");
+        await advance(500);
+        key("q", false);
+        expect(ends(72)).toEqual(["late", "late"]);
+        key("w");
+        await advance(330);
+        key("w", false);
+        expect(ends(74)).toEqual(["late", "on-time"]);
+        expect(ends(72)).toEqual(["late", "late"]);
+    });
+
+    it("judges an early eighth against its own beat and its written end", async () => {
+        const { advance, key } = await mount(
+            buildScore({
+                title: "Shorter beat",
+                beatsPerBar: 4,
+                fifths: 0,
+                treble: [c, { ...d, value: "eighth" }, { ...c, value: "eighth" }, c, d],
+            }),
+        );
+        toggle(m.hold_bars_toggle);
+        toggle(m.beat_dots_toggle);
+        choose(m.run_pace_label, m.keep_up_toggle);
+        await advance();
+        click(m.action_practice);
+        await advance(2425);
+        key("w");
+        expect(ends(74)).toEqual(["early", null]);
+        expect(ratings()[1]).toBe("near");
+        await advance(325);
+        key("w", false);
+        expect(ends(74)).toEqual(["early", "on-time"]);
+    });
+
     it("shows the release cue without an animated fill or wave under reduced motion", async () => {
         const matchMedia = window.matchMedia.bind(window);
         vi.spyOn(window, "matchMedia").mockImplementation((query) =>
@@ -487,6 +601,7 @@ describe("key duration on the score", () => {
         expect(moving()).toHaveLength(0);
         await advance(100);
         expect(hold(72)).toBe("ready");
+        expect(ends(72)).toEqual(["on-time", null]);
         const ready = width(72);
         expect(ready).toBeGreaterThan(initial);
         await advance(150);
@@ -496,6 +611,7 @@ describe("key duration on the score", () => {
         const full = width(72);
         key("q", false);
         expect(hold(72)).toBe("long");
+        expect(ends(72)).toEqual(["on-time", "late"]);
         // The final mark still gives the measured length.
         expect(width(72)).toBeGreaterThan(ready);
         expect(width(72)).toBeLessThan(full);
@@ -536,6 +652,9 @@ describe("key duration on the score", () => {
         expect(hold(60)).toBe("short");
         expect(hold(72)).toBe("ready");
         expect(hold(74)).toBe("holding");
+        expect(ends(60)).toEqual(["on-time", "early"]);
+        expect(ends(72)).toEqual(["on-time", "on-time"]);
+        expect(ends(74)).toEqual(["on-time", null]);
         expect(ratings()).toEqual([null, "steady", null, null]);
         await advance(700);
         key("w", false);
@@ -544,7 +663,7 @@ describe("key duration on the score", () => {
         expect(ratings()[1]).toBe("steady");
     });
 
-    it("starts each pitch of a rolled chord at its own attack and finishes after the last key-up", async () => {
+    it("uses the same beat for a spread chord but judges each finger through the last key-up", async () => {
         const xml = buildScore({
             title: "One chord",
             beatsPerBar: 2,
@@ -566,10 +685,16 @@ describe("key duration on the score", () => {
         key("e");
         await advance(300);
         key("t");
-        await advance(1000);
+        await advance(350);
         key("e", false);
+        expect(ends(72)).toEqual(["on-time", "early"]);
+        expect(ends(76)).toEqual(["late", "on-time"]);
+        expect(ends(79)).toEqual(["late", null]);
+        await advance(650);
         key("t", false);
-        expect([hold(72), hold(76), hold(79)]).toEqual(["short", "long", "ready"]);
+        // G was held for the exact written second, but both edges were 650 ms late.
+        expect(ends(79)).toEqual(["late", "late"]);
+        expect([hold(72), hold(76), hold(79)]).toEqual(["short", "ready", "long"]);
     });
 
     it("drops unfinished keys on stop, restart and blur", async () => {
@@ -581,6 +706,7 @@ describe("key duration on the score", () => {
         await advance(100);
         act(() => window.dispatchEvent(new Event("blur")));
         expect(hold(72)).toBeNull();
+        expect(ends(72)).toEqual([null, null]);
         key("w");
         expect(hold(74)).toBe("holding");
         click(m.action_restart);
@@ -604,6 +730,7 @@ describe("key duration on the score", () => {
         await advance(800);
         key("w", false);
         expect(hold(74, 1)).toBe("long");
+        expect(ends(74, 1)).toEqual(["on-time", "late"]);
         expect(hold(74)).toBeNull();
     });
 });

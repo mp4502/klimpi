@@ -176,13 +176,20 @@ With **Keep up** they follow the clock. An early strike uses the upcoming
 beat's timing window, even when the note values change. The dots leave
 your grade unchanged.
 
-**Hold bars** show when to lift each finger. Hold a key until its bar reaches
-the green band. An early release leaves an orange bar, a release within 20% of
-the target leaves a green one, and a late release leaves a blue one. Chords
-stack from high to low. Tied notes share a bar, and the target follows the
-written articulation. The bars measure key presses, including with the sustain
-pedal down. Microphone input gives no release feedback. With reduced motion,
-the dots stay still and the bar turns green when it's time to lift.
+**Hold bars** show each finger's press on the left and release on the right.
+An orange triangle pointing left means early, a green dot means on time and
+a blue triangle pointing right means late. The right ring stays open until
+you lift the key, even with the sustain pedal down. Aim to lift as the bar
+enters the green band. With reduced motion the bar changes colour in steps.
+
+Both ends follow the same beat. If you start late, you can still lift on time.
+The press allows 20% of the beat interval either way. The release allows
+20% of the note's sounding length around its written end. At your own pace
+the first key sets the start, then the bars follow your recent tempo.
+With **Keep up** they follow the clock. A chord shares a start, with separate
+bars from high to low. Ties share a bar and articulation changes the target
+length. The on-screen key countdown follows the same end. Hold bars leave
+your grade unchanged. Microphone input gives no hold marks.
 
 Turn on either guide independently of **Compare with the score**. The guides
 use the staff and remember your notes highway setting for when you turn them off.
