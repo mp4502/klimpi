@@ -8,6 +8,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 Klimpi has no version numbers and no release days — every change goes live the moment
 it's ready. This is what's changed, newest first, in plain terms.
 
+## 29 December 2026
+
+**Early notes follow the upcoming beat.** In **Keep up**, an early
+eighth note after a quarter now uses the eighth note's timing window.
+All fingers in a chord keep the same target across the beat.
+
 ## 26 December 2026
 
 **Build speed with two clean passes.** The tempo trainer adds 5 BPM

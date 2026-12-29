@@ -172,7 +172,9 @@ The largest dot marks the downbeat, medium dots mark beats and note attacks, and
 small dots fill the gaps where space allows. In practice a green dot means your
 timing was within 20%, orange within 50% and red further out. At your own pace,
 the first note sets the starting point and the dots adapt to your recent tempo.
-With **Keep up** they follow the clock. The dots leave your grade unchanged.
+With **Keep up** they follow the clock. An early strike uses the upcoming
+beat's timing window, even when the note values change. The dots leave
+your grade unchanged.
 
 **Hold bars** show when to lift each finger. Hold a key until its bar reaches
 the green band. An early release leaves an orange bar, a release within 20% of

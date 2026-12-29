@@ -351,6 +351,44 @@ describe("useKeepUp", () => {
         expect(result.current.expected).toEqual([]);
     });
 
+    it("uses the upcoming chord's own window for every finger across an early entry", () => {
+        const osmd = fakeOsmd([
+            [{ midi: 60 }],
+            [
+                { midi: 62, quarters: 0.5 },
+                { midi: 65, quarters: 0.5 },
+            ],
+        ]);
+        const onAttack = vi.fn();
+        let dial = 120;
+        const { result } = renderHook(() =>
+            useKeepUp({
+                getOsmd: () => osmd,
+                synth: { playNote: () => {}, silenceStrikes: () => {} },
+                tempo: () => dial,
+                beatsPerBar: 1,
+                centerCursor: () => {},
+                markPainted: () => {},
+                onFinish: () => {},
+                onAttack,
+            }),
+        );
+        const start = performance.now();
+        act(() => result.current.start({ hand: "both", guideNotes: false, accompany: false }));
+        act(() => vi.advanceTimersByTime(925));
+        act(() => result.current.registerNote(62, performance.now()));
+        // A dial change can slow the transport, but the first finger already has a target.
+        dial = 90;
+        act(() => vi.advanceTimersByTime(110));
+        act(() => result.current.registerNote(65, performance.now()));
+        const target = { time: { dueMs: start + 1000, intervalMs: 250 }, quarterMs: 500 };
+        expect(onAttack.mock.calls).toMatchObject([
+            [{ ...target, pitch: 62, first: true }],
+            [{ ...target, pitch: 65, first: false }],
+        ]);
+        act(() => result.current.stop());
+    });
+
     it("reports early, on-time, wrong and late keys immediately against the same chord", () => {
         const osmd = fakeOsmd([[{ midi: 60 }], [{ midi: 62 }, { midi: 65 }, { midi: 69 }]]);
         const before = vi.fn<ScoreStrike>();

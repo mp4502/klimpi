@@ -1,6 +1,15 @@
 # SPDX-FileCopyrightText: The Klimpi Authors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
+- date: 2026-12-29
+  entries:
+    - body: |-
+        **Early notes follow the upcoming beat.** In **Keep up**, an early
+        eighth note after a quarter now uses the eighth note's timing window.
+        All fingers in a chord keep the same target across the beat.
+      zh: |-
+        **提前按键也按目标音判断**　跟拍时，四分音符后面紧接八分音符，提前弹出的八分音符会按自己的时值判断。同一和弦的各个音即使跨拍按下，也共用一个目标时刻。
+
 - date: 2026-12-26
   entries:
     - body: |-

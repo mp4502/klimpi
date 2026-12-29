@@ -365,6 +365,14 @@ export function useKeepUp({
             }
         };
 
+        const dwellAt = (index: number, dial: number) =>
+            subStepAdvanceMs(
+                steps,
+                index,
+                effectiveTempo(dial, steps[index]!.bpm, startBpm),
+                (at) => steps[at]?.stretch ?? 1,
+            );
+
         // Open a collected step: feed its expected pitches to the reducer — only
         // the practised hand's, exactly as self-paced practice does, or a
         // hands-separate run would demand the other hand's notes too and every step
@@ -394,17 +402,19 @@ export function useKeepUp({
                 }
             }
             const at = scheduler.now();
-            // The scorer and its early / late targets share a single clock
-            // sample. Keep the opening time with the beat when it closes.
+            // The first finger sets the target for this chord. If it arrived
+            // early, keep that same target across the tick and any dial change.
+            const prior = beatsRef.current;
+            const started = stateRef.current.early.length ? prior.next : undefined;
             beatsRef.current = {
-                closing: beatsRef.current.open,
-                open: { ...written[step]!, dueMs: at, quarterMs, intervalMs: dwellMs },
+                closing: prior.open,
+                open: started ?? { ...written[step]!, dueMs: at, quarterMs, intervalMs: dwellMs },
                 next: next
                     ? {
                           ...written[step + 1]!,
                           dueMs: at + dwellMs,
                           quarterMs: quarter(next),
-                          intervalMs: dwellMs,
+                          intervalMs: dwellAt(step + 1, dial),
                       }
                     : undefined,
             };
@@ -491,12 +501,7 @@ export function useKeepUp({
             // The same sub-step rule Listen keeps time by: the graces ahead of a beat and
             // the beat itself last, together, what the position is written to last.
             const dial = tempo();
-            const dwell = subStepAdvanceMs(
-                steps,
-                step,
-                effectiveTempo(dial, current.bpm, startBpm),
-                (at) => steps[at]?.stretch ?? 1,
-            );
+            const dwell = dwellAt(step, dial);
             openStep(current, dwell, dial);
             publishPartialRef.current();
             // Mirror the reducer's position onto the visual cursor, in lock-step
