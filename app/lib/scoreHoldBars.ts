@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Note, OpenSheetMusicDisplay } from "opensheetmusicdisplay";
-import type { HoldMark, KeyTiming } from "../../core/holdBars";
+import { type HoldMark, type KeyTiming, PRESS_TICK, RELEASE_TICK } from "../../core/holdBars";
 import { glyph } from "./scoreGlyph";
 
 const MAX_SPACE = 3.6;
@@ -31,10 +31,14 @@ type Column = { x: number; notes: Note[] };
 type Bar = {
     group: SVGGElement;
     track: SVGRectElement;
-    shade?: ReturnType<typeof shadeBar>;
+    press: SVGLineElement;
+    release: SVGLineElement;
+    width: number;
+    ink?: ReturnType<typeof inkInterval>;
     last?: HoldMark | null;
 };
 
+const INK = "var(--score-ink)";
 const COLOUR: Record<KeyTiming, string> = {
     early: "var(--score-near)",
     "on-time": "var(--score-played)",
@@ -42,35 +46,32 @@ const COLOUR: Record<KeyTiming, string> = {
 };
 let nextGradient = 0;
 
-function stop(offset: number, colour: string, opacity = 1) {
-    return glyph("stop", { offset, "stop-color": colour, "stop-opacity": opacity });
+function tick(x: number, row: number, width: number) {
+    return glyph("line", {
+        x1: x,
+        x2: x,
+        y1: -0.45 * row,
+        y2: 0.45 * row,
+        stroke: INK,
+        "stroke-width": Math.min(0.25 * row, 0.12 * width),
+    });
 }
 
-// Each key has just one rounded rectangle. Coincident stops give its two
-// halves a clean join, even on a tightly spaced chord. Blank bars and
-// matching results use a solid fill.
-function shadeBar({ group, track }: Bar, mark: HoldMark | null) {
-    track.setAttribute("opacity", mark ? "1" : "0.16");
-    if (!mark || mark.start === mark.end) {
-        track.setAttribute("fill", mark ? COLOUR[mark.start] : "var(--score-ink)");
-        return;
-    }
+// The outer stops keep the track visible. The two inner stops share one
+// colour and move with the played interval. The reference ticks never move.
+function inkInterval(group: SVGGElement, track: SVGRectElement) {
     const id = `klimpi-hold-${++nextGradient}`;
     const gradient = glyph("linearGradient", { id });
-    gradient.append(stop(0.5, COLOUR[mark.start]));
+    const background = () => glyph("stop", { "stop-color": INK, "stop-opacity": 0.16 });
+    const before = background();
+    const after = background();
+    const first = glyph("stop", { "stop-opacity": 0.55 });
+    const last = glyph("stop", { "stop-opacity": 0.55 });
+    gradient.append(before, first, last, after);
     group.append(gradient);
     track.setAttribute("fill", `url(#${id})`);
-    if (mark.end) {
-        gradient.append(stop(0.5, COLOUR[mark.end]));
-        return { gradient };
-    }
-
-    // While the key is down the right half is only a cue. Its colour
-    // follows the live state, and only these two offsets move per frame.
-    const edge = stop(0.5, "currentColor", 0.55);
-    const rest = stop(0.5, "currentColor", 0.16);
-    gradient.append(stop(0.5, "currentColor", 0.55), edge, rest);
-    return { gradient, edge, rest };
+    track.removeAttribute("opacity");
+    return { gradient, before, first, last, after };
 }
 
 // Each staff has its own track. A left-hand minim keeps its full column
@@ -92,7 +93,7 @@ export function holdMarks() {
             const width = Math.min(7 * space, gap - gutter);
             const x = column.x - 0.42 * space;
             const row = Math.min(0.7, (MAX_SPACE - 0.45) / notes.length) * space;
-            const height = row * 0.6;
+            const height = row * 0.52;
             for (const [index, note] of notes.entries()) {
                 const y = roof - 0.42 * space - row * (notes.length - index - 0.5);
                 const group = glyph("g", {
@@ -104,11 +105,13 @@ export function holdMarks() {
                     width,
                     height,
                     rx: height / 2,
-                    fill: "var(--score-ink)",
+                    fill: INK,
                     opacity: 0.16,
                 });
-                group.append(track);
-                bars.set(note, { group, track });
+                const press = tick(width * PRESS_TICK, row, width);
+                const release = tick(width * RELEASE_TICK, row, width);
+                group.append(track, press, release);
+                bars.set(note, { group, track, press, release, width });
                 layer.append(group);
             }
         }
@@ -116,24 +119,56 @@ export function holdMarks() {
     function paint(note: Note, mark: HoldMark | null) {
         const bar = bars.get(note);
         if (!bar) return;
-        const { group, last } = bar;
-        const changed = last?.start !== mark?.start || last?.end !== mark?.end;
-        if (changed) {
-            if (mark) group.setAttribute("data-hold-start", mark.start);
-            else group.removeAttribute("data-hold-start");
-            if (mark?.end) group.setAttribute("data-hold-end", mark.end);
+        const { group, track, last } = bar;
+        if (!mark) {
+            if (!last) return;
+            bar.ink?.gradient.remove();
+            bar.ink = undefined;
+            track.setAttribute("fill", INK);
+            track.setAttribute("opacity", "0.16");
+            group.removeAttribute("data-hold");
+            group.removeAttribute("data-hold-start");
+            group.removeAttribute("data-hold-end");
+            bar.press.setAttribute("stroke", INK);
+            bar.release.setAttribute("stroke", INK);
+            bar.last = null;
+            return;
+        }
+
+        bar.ink ??= inkInterval(group, track);
+        const ink = bar.ink;
+        if (last?.state !== mark.state) group.setAttribute("data-hold", mark.state);
+        if (last?.start !== mark.start) {
+            group.setAttribute("data-hold-start", mark.start);
+            bar.press.setAttribute("stroke", COLOUR[mark.start]);
+        }
+        if (last?.end !== mark.end) {
+            if (mark.end) group.setAttribute("data-hold-end", mark.end);
             else group.removeAttribute("data-hold-end");
-            bar.shade?.gradient.remove();
-            bar.shade = shadeBar(bar, mark);
+            bar.release.setAttribute("stroke", mark.end ? COLOUR[mark.end] : INK);
         }
-        if (last?.state !== mark?.state) {
-            if (mark) group.setAttribute("data-hold", mark.state);
-            else group.removeAttribute("data-hold");
+        if (last?.start !== mark.start || last?.end !== mark.end) {
+            // Live colour cues the lift. Once released, different verdicts
+            // stay on their own ticks with a neutral interval between them.
+            const colour = !mark.end
+                ? "currentColor"
+                : mark.start === mark.end
+                  ? COLOUR[mark.end]
+                  : INK;
+            ink.first.setAttribute("stop-color", colour);
+            ink.last.setAttribute("stop-color", colour);
         }
-        if (mark && bar.shade?.edge && (changed || last?.fraction !== mark.fraction)) {
-            const offset = String(0.5 + mark.fraction / 2);
-            bar.shade.edge.setAttribute("offset", offset);
-            bar.shade.rest.setAttribute("offset", offset);
+        // A tap or a completely clipped hold still gets a sliver of ink.
+        const min = Math.min(1.5 / bar.width, 0.15);
+        const from = Math.min(mark.from, 1 - min);
+        if (last?.from !== mark.from) {
+            ink.before.setAttribute("offset", String(from));
+            ink.first.setAttribute("offset", String(from));
+        }
+        if (last?.to !== mark.to || last?.from !== mark.from) {
+            const to = String(Math.max(from + min, mark.to));
+            ink.last.setAttribute("offset", to);
+            ink.after.setAttribute("offset", to);
         }
         bar.last = mark;
     }

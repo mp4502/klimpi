@@ -10,11 +10,10 @@ it's ready. This is what's changed, newest first, in plain terms.
 
 ## 29 December 2026
 
-**One bar for each note.** Turn on **Hold bars** to see your press
-on the left and your release on the right. Lift when the right half
-turns light green. Orange means early, green on time and blue late.
-If you start late but lift on time, the left half is blue and the
-right half is green.
+**Two timing targets on one bar.** Turn on **Hold bars** and aim
+to press at the first tick and lift at the second. The filled span
+shows when you actually held the key. Each tick turns orange for
+early, green for on time or blue for late.
 
 **Early notes follow the upcoming beat.** In **Keep up**, an early
 eighth note after a quarter now uses the eighth note's timing window.

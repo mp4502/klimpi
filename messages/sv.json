@@ -313,7 +313,7 @@
     "beat_dots_toggle": "Taktpunkter",
     "beat_dots_hint": "Följ prickarna ovanför noterna. Den största visar första slaget i takten. Grönt betyder i takt, orange en liten avvikelse och rött en större.",
     "hold_bars_toggle": "Tonlängd",
-    "hold_bars_hint": "Vänster halva visar när du tryckte och höger halva när du släppte. Släpp när höger halva blir ljusgrön. Orange betyder för tidigt, grönt i tid och blått för sent. Med mikrofon bedöms inte hur länge du håller tangenten nere.",
+    "hold_bars_hint": "Tryck ner tangenten vid det första strecket och släpp den vid det andra. Fyllningen visar när du höll tangenten nere. Ett orange streck betyder för tidigt, ett grönt i tid och ett blått för sent. Med mikrofon bedöms inte hur länge du håller tangenten nere.",
     "highway_label": "Kommande noter faller ner på tangenterna",
     "bar_numbers_toggle": "Taktnummer",
     "bar_numbers_hint": "Numrerar första takten på varje rad, så att en passage är lätt att hitta. Stäng av för ett renare notsystem.",

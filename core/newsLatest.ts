@@ -14,8 +14,8 @@ export const LATEST_RELEASES: Release[] = [
         label: null,
         entries: [
             {
-                body: "**One bar for each note.** Turn on **Hold bars** to see your press\non the left and your release on the right. Lift when the right half\nturns light green. Orange means early, green on time and blue late.\nIf you start late but lift on time, the left half is blue and the\nright half is green.",
-                zh: "**一根长条看按下和松开**　打开「持键时长条」，左半段显示按键时机，右半段变成浅绿色时松手。松键后，橙色表示偏早，绿色表示准时，蓝色表示偏晚。按晚了但准时松开，长条就会左蓝右绿。两次都准时，整条都是绿色。",
+                body: "**Two timing targets on one bar.** Turn on **Hold bars** and aim\nto press at the first tick and lift at the second. The filled span\nshows when you actually held the key. Each tick turns orange for\nearly, green for on time or blue for late.",
+                zh: "**一根长条，两条刻线**　打开「持键时长条」，第一条刻线表示应按下的时刻，第二条表示应松开的时刻。填色部分是你实际按住的时间。按下和松开都晚了相同的时间，填色部分就会整体右移。两条刻线分别用橙色、绿色和蓝色表示偏早、准时和偏晚。",
                 twip: true,
             },
             {

@@ -313,7 +313,7 @@
     "beat_dots_toggle": "Pikat e ritmit",
     "beat_dots_hint": "Ndiq pikat mbi pentagram. Më e madhja tregon kohën e parë të masës. E gjelbra tregon se je në ritëm, portokallia një devijim të vogël dhe e kuqja një devijim më të madh.",
     "hold_bars_toggle": "Shiritat e kohëzgjatjes",
-    "hold_bars_hint": "Gjysma e majtë tregon kur e shtype tastin dhe e djathta kur e lëshove. Lëshoje kur gjysma e djathtë të bëhet e gjelbër e çelët. Portokallia do të thotë herët, e gjelbra në kohë dhe bluja vonë. Me mikrofon nuk vlerësohet sa gjatë e mban tastin.",
+    "hold_bars_hint": "Shtype tastin te vija e parë dhe lëshoje te e dyta. Pjesa e ngjyrosur tregon kur e mbajte tastin të shtypur. Vija portokalli do të thotë herët, e gjelbra në kohë dhe bluja vonë. Me mikrofon nuk vlerësohet kohëzgjatja e shtypjes.",
     "highway_label": "Nota që vijnë duke rënë mbi tastet",
     "bar_numbers_toggle": "Numrat e takteve",
     "bar_numbers_hint": "Numëron taktin e parë të çdo rreshti, që një pasazh të gjendet lehtë. Fike për një pentagram më të pastër.",

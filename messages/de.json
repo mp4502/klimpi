@@ -313,7 +313,7 @@
     "beat_dots_toggle": "Taktpunkte",
     "beat_dots_hint": "Folge den Punkten über den Noten. Der größte markiert den ersten Schlag im Takt. Grün bedeutet im Takt, Orange eine kleine Abweichung und Rot eine größere.",
     "hold_bars_toggle": "Haltedauer",
-    "hold_bars_hint": "Die linke Hälfte zeigt den Anschlag, die rechte das Loslassen. Lass die Taste los, wenn die rechte Hälfte hellgrün wird. Orange bedeutet zu früh, Grün im Takt und Blau zu spät. Bei Mikrofoneingabe wird die Haltedauer nicht bewertet.",
+    "hold_bars_hint": "Drücke die Taste am ersten Strich und lass sie am zweiten los. Die Füllung zeigt, wann du die Taste gedrückt gehalten hast. Ein orangefarbener Strich bedeutet zu früh, ein grüner im Takt und ein blauer zu spät. Bei Mikrofoneingabe wird die Haltedauer nicht bewertet.",
     "highway_label": "Kommende Noten, die auf die Tasten herabfallen",
     "bar_numbers_toggle": "Taktnummern",
     "bar_numbers_hint": "Nummeriert den ersten Takt jeder Zeile, damit eine Passage leicht zu finden ist. Schalte es aus für eine aufgeräumtere Notenzeile.",

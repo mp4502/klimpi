@@ -79,7 +79,7 @@ export function playedHolds(paint: (note: Note, fill: HoldMark | null) => void) 
         for (const [note, key] of active) {
             const fill = holdMark(key.timing, now, false, reduced);
             paint(note, fill);
-            moving ||= !!fill && fill.fraction < 1;
+            moving ||= !!fill && fill.to < 1;
         }
         return moving;
     }

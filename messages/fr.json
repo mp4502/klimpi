@@ -318,7 +318,7 @@
     "beat_dots_toggle": "Points de pulsation",
     "beat_dots_hint": "Suis les points au-dessus de la portée. Le plus gros marque le premier temps de la mesure. Le vert indique une attaque en rythme, l’orange un léger décalage et le rouge un décalage plus important.",
     "hold_bars_toggle": "Barres de durée",
-    "hold_bars_hint": "La moitié gauche indique quand tu as appuyé sur la touche, la droite quand tu l’as relâchée. Relâche dès que la moitié droite devient vert clair. Orange signifie trop tôt, vert à temps et bleu trop tard. Avec le micro, la durée d’appui n’est pas évaluée.",
+    "hold_bars_hint": "Appuie au premier trait et relâche au second. La partie colorée montre quand tu as maintenu la touche enfoncée. Chaque trait devient orange si tu joues trop tôt, vert si tu es à temps et bleu si tu joues trop tard. Avec le micro, la durée d’appui n’est pas évaluée.",
     "highway_label": "Notes à venir tombant sur les touches",
     "bar_numbers_toggle": "Numéros de mesure",
     "bar_numbers_hint": "Numérote la première mesure de chaque ligne, pour retrouver un passage facilement. Désactivez pour une portée plus épurée.",

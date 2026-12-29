@@ -3,7 +3,7 @@
 
 import type { Note } from "opensheetmusicdisplay";
 import { describe, expect, it, vi } from "vitest";
-import { HOLD_TRACK } from "../../core/holdBars";
+import { PRESS_TICK, RELEASE_TICK } from "../../core/holdBars";
 import { MIC_DEVICE, type MidiNoteEvent } from "../../core/midi";
 import { playedHolds } from "./playedHolds";
 
@@ -73,21 +73,24 @@ describe("played holds", () => {
         expect(holds.advance(300, true)).toBe(true);
         expect(paint).toHaveBeenLastCalledWith(key, {
             state: "holding",
-            fraction: 0,
+            from: PRESS_TICK,
+            to: PRESS_TICK,
             start: "on-time",
             end: null,
         });
         holds.redraw(525, true);
         expect(paint).toHaveBeenLastCalledWith(key, {
             state: "ready",
-            fraction: 1 / HOLD_TRACK,
+            from: PRESS_TICK,
+            to: RELEASE_TICK,
             start: "on-time",
             end: null,
         });
         expect(holds.advance(720, true)).toBe(false);
         expect(paint).toHaveBeenLastCalledWith(key, {
             state: "long",
-            fraction: 1,
+            from: PRESS_TICK,
+            to: 1,
             start: "on-time",
             end: null,
         });
@@ -95,7 +98,8 @@ describe("played holds", () => {
         holds.redraw(1000, true);
         expect(paint).toHaveBeenLastCalledWith(key, {
             state: "long",
-            fraction: 1.25 / HOLD_TRACK,
+            from: PRESS_TICK,
+            to: expect.closeTo(0.95),
             start: "on-time",
             end: "late",
         });

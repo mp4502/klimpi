@@ -176,11 +176,13 @@ With **Keep up** they follow the clock. An early strike uses the upcoming
 beat's timing window, even when the note values change. The dots leave
 your grade unchanged.
 
-**Hold bars** give each note one bar. The left half shows when you pressed
-the key. Lift when the right half turns light green. The right half shows
-your release in full colour once you lift, even with the sustain pedal down.
-Orange means early, green on time and blue late. If both ends are on time,
-the whole bar is green. With reduced motion the cue changes in steps.
+**Hold bars** show two fixed ticks on a single timeline above each note.
+Aim to press at the first tick and lift at the second. The filled span
+starts where you pressed and ends where you lifted, even with the sustain
+pedal down. If you press and lift equally late, the span shifts right.
+Each tick turns orange for early, green for on time or blue for late.
+The second tick waits for your release. While you hold, the fill turns
+green when it's time to lift. With reduced motion the cue changes in steps.
 
 Both ends follow the same beat. If you start late, you can still lift on time.
 The press allows 20% of the beat interval either way. The release allows

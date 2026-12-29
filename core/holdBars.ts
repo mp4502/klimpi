@@ -4,15 +4,30 @@
 import { type BeatTarget, STEADY_MARGIN } from "./beatDots";
 
 export type HoldState = "holding" | "short" | "ready" | "long";
-export type HoldFill = { state: HoldState; fraction: number };
 export type KeyTiming = "early" | "on-time" | "late";
-export type HoldMark = HoldFill & { start: KeyTiming; end: KeyTiming | null };
-export type HoldWindow = { at: number; dueMs: number; lengthMs: number; start: KeyTiming };
+export type HoldMark = {
+    state: HoldState;
+    start: KeyTiming;
+    end: KeyTiming | null;
+    // Fractions of the full track. The right edge advances until release.
+    from: number;
+    to: number;
+};
+export type HoldWindow = {
+    at: number;
+    dueMs: number;
+    lengthMs: number;
+    start: KeyTiming;
+    from: number;
+};
 
-// Leave room for the live cue to show that a key is still down past its target.
-export const HOLD_TRACK = 1.35;
-const RELEASE_FROM = 1 - STEADY_MARGIN;
-const RELEASE_TO = 1 + STEADY_MARGIN;
+// Reserve equal space before the written press and after the written lift.
+// Both edges use this same scale. Clipping is only for display.
+export const PRESS_TICK = 0.2;
+export const RELEASE_TICK = 1 - PRESS_TICK;
+function position(ratio: number) {
+    return Math.min(1, Math.max(0, PRESS_TICK + ratio * (RELEASE_TICK - PRESS_TICK)));
+}
 
 // The head uses the beat dot's tolerance. At a free start the first key
 // sets the beat, so the other pitches have a quarter note as reference.
@@ -36,21 +51,29 @@ export function holdWindow(
     }
     const offset = (at - dueMs) / interval;
     const start = offset < -STEADY_MARGIN ? "early" : offset > STEADY_MARGIN ? "late" : "on-time";
-    return { at, dueMs, lengthMs, start };
+    return { at, dueMs, lengthMs, start, from: position((at - dueMs) / lengthMs) };
 }
 
-// Key-down cannot move the release window. A key up before the beat is
-// early, while one preceding its own key down is a stale event.
+// A key can legitimately lift before its beat, but never before its press.
+// A live frame can lag the input, so it must not draw a backwards interval.
 export function holdMark(
     timing: HoldWindow,
     now: number,
     released: boolean,
     reduced = false,
 ): HoldMark | null {
-    if (!Number.isFinite(now) || (released && now < timing.at)) return null;
-    const fill = holdFill(Math.max(0, now - timing.dueMs), timing.lengthMs, released);
-    if (!fill) return null;
-    const { state } = fill;
+    const { at, dueMs, lengthMs, start, from } = timing;
+    if (!Number.isFinite(now) || (released && now < at)) return null;
+    const ratio = (Math.max(now, at) - dueMs) / lengthMs;
+    if (!Number.isFinite(ratio)) return null;
+    const state =
+        ratio < 1 - STEADY_MARGIN
+            ? released
+                ? "short"
+                : "holding"
+            : ratio <= 1 + STEADY_MARGIN
+              ? "ready"
+              : "long";
     const end = !released
         ? null
         : state === "short"
@@ -58,31 +81,11 @@ export function holdMark(
           : state === "long"
             ? "late"
             : "on-time";
-    // Only step the live cue under reduced motion. A release retains
-    // the measured fraction for the note.
-    const fraction =
-        reduced && !released
-            ? state === "holding"
-                ? 0
-                : state === "ready"
-                  ? 1 / HOLD_TRACK
-                  : 1
-            : fill.fraction;
-    return { state, fraction, start: timing.start, end };
-}
 
-export function holdFill(elapsedMs: number, targetMs: number, released: boolean): HoldFill | null {
-    if (!(targetMs > 0 && elapsedMs >= 0 && Number.isFinite(targetMs + elapsedMs))) {
-        return null;
+    // Step the live cue only. Key-up always restores the actual interval.
+    let to = position(ratio);
+    if (reduced && !released) {
+        to = state === "holding" ? from : state === "ready" ? Math.max(from, RELEASE_TICK) : 1;
     }
-    const ratio = elapsedMs / targetMs;
-    const state =
-        ratio < RELEASE_FROM
-            ? released
-                ? "short"
-                : "holding"
-            : ratio <= RELEASE_TO
-              ? "ready"
-              : "long";
-    return { state, fraction: Math.min(1, ratio / HOLD_TRACK) };
+    return { state, start, end, from, to };
 }

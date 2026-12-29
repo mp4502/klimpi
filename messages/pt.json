@@ -318,7 +318,7 @@
     "beat_dots_toggle": "Pontos de pulsação",
     "beat_dots_hint": "Segue os pontos acima da pauta. O maior marca o primeiro tempo do compasso. Verde significa a tempo, laranja indica um pequeno desvio e vermelho um desvio maior.",
     "hold_bars_toggle": "Barras de duração",
-    "hold_bars_hint": "A metade esquerda mostra quando premiste a tecla e a direita quando a soltaste. Solta a tecla quando a metade direita ficar verde-clara. Laranja significa cedo demais, verde a tempo e azul tarde demais. Com o microfone não se avalia a duração da pressão na tecla.",
+    "hold_bars_hint": "Pressiona a tecla no primeiro traço e solta-a no segundo. O preenchimento mostra quando mantiveste a tecla premida. Cada traço fica laranja se te adiantaste, verde se acertaste no tempo ou azul se te atrasaste. Com o microfone, a duração da pressão não é avaliada.",
     "highway_label": "Notas que aí vêm a cair sobre as teclas",
     "bar_numbers_toggle": "Números de compasso",
     "bar_numbers_hint": "Numera o primeiro compasso de cada linha, para uma passagem ser fácil de encontrar. Desligue para uma pauta mais limpa.",

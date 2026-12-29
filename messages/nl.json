@@ -313,7 +313,7 @@
     "beat_dots_toggle": "Maatpunten",
     "beat_dots_hint": "Volg de stippen boven de notenbalk. De grootste geeft de eerste tel van de maat aan. Groen betekent op tijd, oranje iets ernaast en rood verder ernaast.",
     "hold_bars_toggle": "Balkjes voor toetsduur",
-    "hold_bars_hint": "Links zie je wanneer je de toets indrukte, rechts wanneer je losliet. Laat los zodra de rechterhelft lichtgroen wordt. Oranje betekent te vroeg, groen op tijd en blauw te laat. Met de microfoon wordt de duur van de aanslag niet beoordeeld.",
+    "hold_bars_hint": "Druk de toets in bij het eerste streepje en laat los bij het tweede. Het ingekleurde deel laat zien wanneer je de toets ingedrukt hield. Elk streepje wordt oranje als je te vroeg bent, groen als je op tijd bent en blauw als je te laat bent. Met een microfoon wordt de duur van de aanslag niet beoordeeld.",
     "highway_label": "Komende noten die op de toetsen vallen",
     "bar_numbers_toggle": "Maatnummers",
     "bar_numbers_hint": "Nummert de eerste maat van elke rij, zodat je een passage makkelijk terugvindt. Zet het uit voor een strakkere notenbalk.",

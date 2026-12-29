@@ -323,7 +323,7 @@
     "beat_dots_toggle": "Punkty rytmu",
     "beat_dots_hint": "Śledź kropki nad pięciolinią. Największa oznacza pierwszą miarę taktu. Zielony oznacza grę w rytmie, pomarańczowy małe odchylenie, a czerwony większe.",
     "hold_bars_toggle": "Paski długości dźwięku",
-    "hold_bars_hint": "Lewa połowa pokazuje moment naciśnięcia klawisza, prawa jego zwolnienia. Puść klawisz, gdy prawa połowa zmieni kolor na jasnozielony. Pomarańczowy oznacza za wcześnie, zielony w porę, a niebieski za późno. Z mikrofonem czas przytrzymania klawisza nie jest oceniany.",
+    "hold_bars_hint": "Naciśnij klawisz przy pierwszej kresce i puść przy drugiej. Wypełnienie pokazuje, kiedy klawisz był wciśnięty. Pomarańczowa kreska oznacza za wcześnie, zielona w punkt, a niebieska za późno. Przy korzystaniu z mikrofonu czas przytrzymania nie jest oceniany.",
     "highway_label": "Nadchodzące nuty spadające na klawisze",
     "bar_numbers_toggle": "Numery taktów",
     "bar_numbers_hint": "Numeruje pierwszy takt każdego wiersza, żeby łatwo znaleźć fragment. Wyłącz dla czystszej pięciolinii.",

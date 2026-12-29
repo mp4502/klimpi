@@ -468,49 +468,77 @@ const ends = (pitch: number, index = 0) => {
     const mark = bar(pitch, index);
     return [mark.getAttribute("data-hold-start"), mark.getAttribute("data-hold-end")];
 };
-const progress = (pitch: number) => bar(pitch).querySelectorAll("stop")[2]!.offset.baseVal;
+const interval = (pitch: number) => {
+    const stops = bar(pitch).querySelectorAll("stop");
+    return [stops[1]!.offset.baseVal, stops[2]!.offset.baseVal] as const;
+};
+const progress = (pitch: number) => interval(pitch)[1];
 const bass = { pitch: pitch("C", 4), value: "half" as const };
 
 describe("key duration on the score", () => {
-    it("uses one bar, solid for matching results and split for a different release", async () => {
+    it("keeps both target ticks fixed while the played interval moves along a single bar", async () => {
         const { advance, key } = await mount();
         toggle(m.hold_bars_toggle);
         await advance();
         click(m.action_practice);
-        const strip = (pitch: number) => {
-            const group = bar(pitch);
-            expect(group.querySelectorAll("rect")).toHaveLength(1);
-            expect(group.querySelector("path, circle, line, polygon")).toBeNull();
-            return group.querySelector("rect")!;
-        };
-        const idle = strip(72).getAttribute("fill");
-        expect(bar(72).querySelector("linearGradient")).toBeNull();
+        const strip = bar(74);
+        expect(strip.querySelectorAll("rect")).toHaveLength(1);
+        expect(strip.querySelector("path, circle, polygon")).toBeNull();
+        const track = strip.querySelector("rect")!;
+        const guides = [...strip.querySelectorAll("line")];
+        expect(guides).toHaveLength(2);
+        const positions = () =>
+            guides.map((tick) => tick.x1.baseVal.value / track.width.baseVal.value);
+        const targets = positions();
+        expect(targets[0]).toBeCloseTo(0.2);
+        expect(targets[1]).toBeCloseTo(0.8);
+        const ink = () => guides.map((tick) => tick.getAttribute("stroke"));
+        const idle = ink();
+        expect(strip.querySelector("linearGradient")).toBeNull();
+
         key("q");
         await advance(500);
-        expect(ends(72)).toEqual(["on-time", null]);
-        expect(bar(72).querySelectorAll("stop")[1]!.getAttribute("stop-opacity")).not.toBe("1");
         key("q", false);
-        expect(strip(72).getAttribute("fill")).toBe("var(--score-played)");
-        expect(bar(72).querySelector("linearGradient")).toBeNull();
-        await advance(170);
+        expect(interval(72)[0]).toBeCloseTo(targets[0]!);
+        expect(interval(72)[1]).toBeCloseTo(targets[1]!);
+        await advance(150);
         key("w");
-        await advance(330);
+        expect(positions()).toEqual(targets);
+        expect(ink()).toEqual(["var(--score-long)", idle[1]]);
+        await advance(350);
+        expect(ends(74)).toEqual(["late", null]);
+        expect(ink()[1]).toBe(idle[1]);
+        const live = interval(74);
+        expect(live[0]).toBeCloseTo(0.38);
+        expect(live[1]).toBeCloseTo(targets[1]!);
         key("w", false);
-        const split = bar(74).querySelector("linearGradient")!;
-        expect(strip(74).getAttribute("fill")).toBe(`url(#${split.id})`);
-        expect(
-            [...split.querySelectorAll("stop")].map((stop) => [
-                stop.offset.baseVal,
-                stop.getAttribute("stop-color"),
-            ]),
-        ).toEqual([
-            [0.5, "var(--score-long)"],
-            [0.5, "var(--score-played)"],
-        ]);
+        expect(interval(74)).toEqual(live);
+        expect(ink()).toEqual(["var(--score-long)", "var(--score-played)"]);
+        expect(positions()).toEqual(targets);
+        expect([...strip.querySelectorAll("line")]).toEqual(guides);
+
         click(m.action_restart);
-        expect(strip(72).getAttribute("fill")).toBe(idle);
-        expect(strip(74).getAttribute("fill")).toBe(idle);
-        expect(split.isConnected).toBe(false);
+        expect(ink()).toEqual(idle);
+        expect(positions()).toEqual(targets);
+        expect(strip.querySelector("linearGradient")).toBeNull();
+    });
+
+    it("shows a press before the first tick and a lift past the second on the same scale", async () => {
+        const { advance, key } = await mount();
+        toggle(m.hold_bars_toggle);
+        await advance();
+        click(m.action_practice);
+        key("q");
+        await advance(250);
+        key("q", false);
+        await advance(125);
+        key("w");
+        await advance(750);
+        key("w", false);
+        expect(ends(74)).toEqual(["early", "late"]);
+        expect(interval(74)[0]).toBeCloseTo(0.05);
+        expect(interval(74)[1]).toBeCloseTo(0.95);
+        expect(interval(72)[1]).toBeCloseTo(0.5);
     });
 
     it("drains the piano key at the same written end as its bar after a late attack", async () => {
@@ -650,10 +678,14 @@ describe("key duration on the score", () => {
         expect(hold(72)).toBe("long");
         expect(progress(72)).toBeGreaterThan(ready);
         expect(ends(72)).toEqual(["on-time", null]);
+        const lift = bar(72).querySelectorAll("line")[1]!;
+        expect(lift.getAttribute("stroke")).toBe("var(--score-ink)");
+        expect(getComputedStyle(lift).opacity).toBe("1");
         key("q", false);
         expect(hold(72)).toBe("long");
         expect(ends(72)).toEqual(["on-time", "late"]);
-        expect(bar(72).querySelectorAll("stop")).toHaveLength(2);
+        expect(lift.getAttribute("stroke")).toBe("var(--score-long)");
+        expect(progress(72)).toBeCloseTo(0.2 + (620 / 500) * 0.6);
     });
 
     it("keeps an early left-hand release separate from an on-time right-hand beat", async () => {

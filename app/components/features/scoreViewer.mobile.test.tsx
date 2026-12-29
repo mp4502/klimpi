@@ -129,10 +129,16 @@ describe("ScoreViewer on a phone", () => {
         let last: DOMRect | undefined;
         for (const bar of bars) {
             expect(bar.querySelectorAll("rect")).toHaveLength(1);
-            expect(bar.querySelector("path, line, circle, polygon")).toBeNull();
+            expect(bar.querySelector("path, circle, polygon")).toBeNull();
+            const ticks = [...bar.querySelectorAll("line")];
+            expect(ticks).toHaveLength(2);
             const track = bar.querySelector("rect")!.getBoundingClientRect();
             expect(track.height).toBeGreaterThan(0);
             expect(track.width).toBeGreaterThan(track.height * 2);
+            const [press, lift] = ticks.map((tick) => tick.getBoundingClientRect().left);
+            expect(press!).toBeGreaterThan(track.left);
+            expect(lift!).toBeGreaterThan(press!);
+            expect(lift!).toBeLessThan(track.right);
             if (last) expect(track.left - last.right).toBeGreaterThan(track.height);
             last = track;
         }
@@ -169,13 +175,14 @@ describe("ScoreViewer on a phone", () => {
         expect(container.querySelector('[data-hold="short"]')).toBeTruthy();
         expect(first.getAttribute("data-hold-end")).toBe("early");
         expect(first.querySelectorAll("rect")).toHaveLength(1);
-        expect(first.querySelector("path, line, circle, polygon")).toBeNull();
+        expect(first.querySelector("path, circle, polygon")).toBeNull();
         expect(first.querySelector("rect")).toBe(track);
         expect(track.getBoundingClientRect().left).toBeCloseTo(original.left);
         expect(track.getBoundingClientRect().width).toBeCloseTo(original.width);
-        expect(
-            [...first.querySelectorAll("stop")].map((s) => s.getAttribute("stop-color")),
-        ).toEqual(["var(--score-played)", "var(--score-near)"]);
+        expect([...first.querySelectorAll("line")].map((s) => s.getAttribute("stroke"))).toEqual([
+            "var(--score-played)",
+            "var(--score-near)",
+        ]);
     });
 
     it("opens the Runs view from the resting action row", async () => {

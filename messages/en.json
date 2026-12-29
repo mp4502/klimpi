@@ -446,7 +446,7 @@
     "beat_dots_toggle": "Beat dots",
     "beat_dots_hint": "Follow the dots above the staff. The largest marks the first beat. Green means in time, orange a little off and red further off.",
     "hold_bars_toggle": "Hold bars",
-    "hold_bars_hint": "The left half shows when you pressed, the right half when you released. Lift when the right half turns light green. Orange means early, green on time and blue late. Hold feedback is unavailable with a microphone.",
+    "hold_bars_hint": "Press at the first tick and lift at the second. The fill shows when you held the key. Each tick turns orange for early, green for on time or blue for late. Hold feedback is unavailable with a microphone.",
     "highway_label": "Upcoming notes falling onto the keys",
     "bar_numbers_toggle": "Bar numbers",
     "bar_numbers_hint": "Numbers the first bar of each row, so a passage is easy to find. Turn it off for a cleaner staff.",

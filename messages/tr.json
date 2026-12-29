@@ -313,7 +313,7 @@
     "beat_dots_toggle": "Vuruş noktaları",
     "beat_dots_hint": "Porte üzerindeki noktaları takip et. En büyük nokta ölçünün ilk vuruşunu gösterir. Yeşil tam zamanında, turuncu biraz sapma, kırmızı ise daha fazla sapma anlamına gelir.",
     "hold_bars_toggle": "Tuş süresi çubukları",
-    "hold_bars_hint": "Sol yarı tuşa ne zaman bastığını, sağ yarı ne zaman bıraktığını gösterir. Sağ yarı açık yeşile dönünce tuşu bırak. Turuncu erken, yeşil zamanında, mavi geç demektir. Mikrofonla çalarken tuşa basılı tutma süresi değerlendirilmez.",
+    "hold_bars_hint": "İlk çizgide tuşa bas, ikinci çizgide bırak. Renkli bölüm tuşu ne zaman basılı tuttuğunu gösterir. Her çizgi erken çaldığında turuncu, zamanında çaldığında yeşil, geç çaldığında mavi olur. Mikrofon kullanırken tuşu basılı tutma süresi değerlendirilmez.",
     "highway_label": "Tuşların üzerine düşen yaklaşan notalar",
     "bar_numbers_toggle": "Ölçü numaraları",
     "bar_numbers_hint": "Bir geçişi bulmak kolay olsun diye her satırın ilk ölçüsünü numaralandırır. Daha temiz bir porte için kapat.",
