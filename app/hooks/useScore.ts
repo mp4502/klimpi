@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useServices } from "../contexts/services";
 import { resolveScore, type Score } from "../lib/catalog";
+import { resolveRemoteScore } from "../lib/resolvePiece";
 import { useAsyncEffect } from "./useAsyncEffect";
 
 // Resolve a score id across every source, the way the play page does. Bundled and
@@ -32,25 +33,11 @@ export function useScore(scoreId: string, attempt = 0): Score | null | undefined
                 return;
             }
             setScore(undefined);
-            (async () => {
-                const fromExercises = await exercises.resolve(scoreId);
-                if (fromExercises !== null && fromExercises !== "unavailable") {
-                    if (alive()) {
-                        setScore(fromExercises);
-                    }
-                    return;
-                }
-                const fromSongs = await songs.resolve(scoreId);
-                const found =
-                    fromSongs !== null && fromSongs !== "unavailable"
-                        ? fromSongs
-                        : fromExercises === "unavailable" || fromSongs === "unavailable"
-                          ? ("unavailable" as const)
-                          : null;
+            resolveRemoteScore(scoreId, exercises, songs).then((found) => {
                 if (alive()) {
                     setScore(found);
                 }
-            })();
+            });
         },
         [scoreId, songs, exercises, store, attempt],
     );
