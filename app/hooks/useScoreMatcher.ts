@@ -6,7 +6,13 @@ import type { Note, OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 import { useCallback, useRef, useState } from "react";
 import { NOMINAL_BPM, type Position, quartersMs, writtenOnsetsMs } from "../../core/elapsed";
 import { graceOnsetsMs } from "../../core/grace";
+import {
+    type PassageOnset,
+    type PassagePerformance,
+    passageTiming,
+} from "../../core/passagePerformance";
 import { pedalledAt } from "../../core/pedal";
+import { maxOf, minOf } from "../../core/stats";
 
 // How many notes the practised hand has to play at the cursor. Only whether a position is
 // worth stopping at is asked here, so it needs neither dynamics nor timing: seeking is
@@ -409,6 +415,9 @@ export type CorrectInfo = {
 export function useScoreMatcher(
     getOsmd: () => OpenSheetMusicDisplay | null,
     options: {
+        // One practice passage. Finishing it returns its own tally, without a
+        // whole-piece completion or another lap.
+        passage?: { from: number; to: number };
         onStrike?: ScoreStrike;
         onAttack?: ScoreAttack;
         onPartial?: (chords: readonly PartialChord[]) => void;
@@ -464,7 +473,7 @@ export function useScoreMatcher(
     const [missedHere, setMissedHere] = useState(false);
     const [lastWrong, setLastWrong] = useState<{ note: number; seq: number } | null>(null);
     const [range, setRange] = useState<{ from: number; to: number } | null>(null);
-    const [complete, setComplete] = useState(false);
+    const [completion, setCompletion] = useState<"piece" | PassagePerformance | null>(null);
     // The 0-based bar the current position sits in, so a focus view can show the
     // current bars without re-deriving the position from the run count.
     const [bar, setBar] = useState(0);
@@ -500,7 +509,9 @@ export function useScoreMatcher(
     // last position rewinds to its first for another pass, and the run never completes
     // (a drill has no end to grade). Held with the run's steps so a lap can restart
     // the reducer without re-collecting the score.
-    const runLoopRef = useRef(false);
+    // Only a planned passage gathers timing here. Every start, including a
+    // restart on the same bars, owns a different buffer.
+    const runModeRef = useRef<"piece" | "loop" | { onsets: PassageOnset[] }>("piece");
     const runStepsRef = useRef<MatchStep[]>([]);
     // Where the run's first step sits among the whole piece's steps, so relative
     // reducer indices translate to the engraved note they belong to.
@@ -523,7 +534,7 @@ export function useScoreMatcher(
     // is for the moment something else takes the surface, when the completion no longer
     // describes anything on it.
     const reset = useCallback(() => {
-        setComplete(false);
+        setCompletion(null);
     }, []);
 
     // The lookahead for a surface that walks the music without grading it — Listen. The
@@ -561,9 +572,15 @@ export function useScoreMatcher(
             }
             const hand = optionsRef.current.hand ?? "both";
             if (previewRef.current === null || previewRef.current.hand !== hand) {
+                const all = collectMatchSteps(osmd, hand, optionsRef.current.marks);
+                const passage = optionsRef.current.passage;
                 previewRef.current = {
                     hand,
-                    steps: collectMatchSteps(osmd, hand, optionsRef.current.marks),
+                    steps: passage
+                        ? all.filter(
+                              (step) => step.bar >= passage.from - 1 && step.bar < passage.to,
+                          )
+                        : all,
                     at: -1,
                     whole: Number.NEGATIVE_INFINITY,
                 };
@@ -619,7 +636,7 @@ export function useScoreMatcher(
 
     const start = useCallback(
         // `loop` — a 1-based inclusive bar range — overrides the resume point: the run
-        // plays only that section and laps it until stopped. `fromOrdinal` is the cursor
+        // plays only that section, once or on repeat. `fromOrdinal` is the cursor
         // position the resume point was read at, which names the pass through a repeat
         // that a printed onset cannot; without it the first pass printed there is taken.
         (
@@ -656,9 +673,11 @@ export function useScoreMatcher(
             // Which of the whole piece's steps the run is over, by index into `all`: a
             // section loop over repeated bars keeps both passes, which is not one
             // contiguous slice, so each step's place in the piece is kept beside it.
-            const indices = loop
+            const passage = optionsRef.current.passage;
+            const section = passage ?? loop;
+            const indices = section
                 ? all.flatMap((step, index) =>
-                      step.bar >= loop.from - 1 && step.bar <= loop.to - 1 ? [index] : [],
+                      step.bar >= section.from - 1 && step.bar < section.to ? [index] : [],
                   )
                 : startIndex < 0
                   ? []
@@ -678,7 +697,7 @@ export function useScoreMatcher(
             // rather than on the same bar of the first.
             seekToOrdinal(osmd.cursor, steps[0]!.position);
             osmd.cursor.show();
-            runLoopRef.current = loop !== null;
+            runModeRef.current = passage ? { onsets: [] } : loop ? "loop" : "piece";
             runStepsRef.current = steps;
             runIndicesRef.current = indices;
             runNotesRef.current = notes.length ? indices.map((index) => notes[index]!) : [];
@@ -695,7 +714,7 @@ export function useScoreMatcher(
             setWrong(0);
             setMissed(0);
             setMissedHere(false);
-            setComplete(false);
+            setCompletion(null);
             setRange(stepRange(steps));
             setPracticing(true);
         },
@@ -720,6 +739,7 @@ export function useScoreMatcher(
             );
             stateRef.current = next;
             const ratio = dialRatio();
+            const mode = runModeRef.current;
             for (const event of events) {
                 // A forgiving skip can clear two steps with one key. Only the
                 // step the player actually struck owns the held key.
@@ -763,6 +783,17 @@ export function useScoreMatcher(
                 if (event.kind !== "cleared") {
                     continue;
                 }
+                // The played clock starts at the first attack of a chord.
+                // A forgiving skip borrows the next strike's time and a
+                // grace note shares its principal's beat. Neither sets pace.
+                if (typeof mode === "object" && !event.skipped && event.step.advancesCursor) {
+                    const playedMs = minOf(event.arrivals, timestamp);
+                    mode.onsets.push({
+                        targetMs: event.step.elapsedMs / ratio,
+                        playedMs,
+                        spreadMs: maxOf(event.arrivals, timestamp) - playedMs,
+                    });
+                }
                 // The surface paints the cleared position under the cursor, so the cursor
                 // has to be on it. It is walked in step with the run, but anything that
                 // walks the score in between — a relayout's prefetch, a collection — leaves
@@ -792,12 +823,19 @@ export function useScoreMatcher(
                     staffTimes: staffArrivals(event),
                     pitchTimes: event.arrivals,
                 });
+                // A synchronous stop or restart in the callback invalidates
+                // the old passage before any completion can be published.
+                if (
+                    typeof mode === "object" &&
+                    (!practicingRef.current || stateRef.current !== next)
+                )
+                    return;
                 // The step the run goes on to, when there is one.
                 const following = runStepsRef.current[event.ordinal + 1];
                 // Mirror the reducer's advance onto the visual cursor — unless the step
                 // just cleared was an ornament, which is printed on the very note it
                 // decorates, so the cursor has not left that note yet.
-                if (event.step.advancesCursor) {
+                if (event.step.advancesCursor && (following || typeof mode !== "object")) {
                     advanceCursor(osmd, runHandRef.current);
                     // The score's next position and the run's next step differ where a
                     // section loop keeps both passes of a repeat and skips the bars printed
@@ -828,7 +866,7 @@ export function useScoreMatcher(
                 optionsRef.current.onPass?.();
                 if (!practicingRef.current || stateRef.current !== next) return;
             }
-            if (next.complete && runLoopRef.current) {
+            if (next.complete && mode === "loop") {
                 // Lap the section: rewind the reducer and the cursor to the range's
                 // first position and keep going. The run stays open — a drill has no
                 // completion to grade — and the per-lap progress count starts over.
@@ -847,10 +885,26 @@ export function useScoreMatcher(
             }
             publish(next);
             if (next.complete) {
+                if (
+                    typeof mode === "object" &&
+                    (!practicingRef.current || stateRef.current !== next)
+                )
+                    return;
                 osmd.cursor.hide();
                 practicingRef.current = false;
                 runNotesRef.current = [];
-                setComplete(true);
+                // Include the final key and any simultaneous skip in one
+                // snapshot. React's counters still describe the previous key.
+                setCompletion(
+                    typeof mode === "object"
+                        ? {
+                              wrong: next.wrong,
+                              missed: next.missed,
+                              total: next.steps.length,
+                              ...passageTiming(mode.onsets),
+                          }
+                        : "piece",
+                );
                 setPracticing(false);
             }
         },
@@ -868,7 +922,8 @@ export function useScoreMatcher(
         missedHere,
         lastWrong,
         range,
-        complete,
+        complete: completion === "piece",
+        sectionResult: completion === "piece" ? null : completion,
         bar,
         start,
         stop,

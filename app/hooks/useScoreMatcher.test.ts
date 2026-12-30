@@ -480,6 +480,149 @@ describe("useScoreMatcher", () => {
         expect(result.current.done).toBe(1);
     });
 
+    it("ends a planned passage once and reports the final skip without grading the piece", () => {
+        const onLap = vi.fn();
+        const { result, shown } = render([[60], [62], [64], [65], [67], [69]], {
+            passage: { from: 2, to: 2 },
+            forgiving: true,
+            onLap,
+        });
+        act(() => result.current.start());
+        expect(result.current.expected).toEqual([67]);
+        act(() => result.current.registerNote(61));
+        expect(result.current.sectionResult).toBeNull();
+        act(() => result.current.registerNote(69));
+        expect(result.current.sectionResult).toEqual({
+            wrong: 1,
+            missed: 1,
+            total: 2,
+            pauses: 0,
+            longestPauseMs: 0,
+            fluency: null,
+        });
+        expect(result.current.complete).toBe(false);
+        expect(result.current.practicing).toBe(false);
+        expect(shown()).toBe(false);
+        expect(onLap).not.toHaveBeenCalled();
+
+        act(() => result.current.start());
+        act(() => result.current.registerNote(67));
+        act(() => result.current.stop());
+        act(() => result.current.registerNote(69));
+        expect(result.current.sectionResult).toBeNull();
+    });
+
+    it("leaves an all-rest passage without a result", () => {
+        const { result } = render([[60], [], [], [], []], { passage: { from: 2, to: 2 } });
+        act(() => result.current.start());
+        expect(result.current.sectionResult).toBeNull();
+        expect(result.current.practicing).toBe(false);
+    });
+
+    it("includes the last attack and preserves the same result until the next start", () => {
+        const { result, rerender } = render([[60], [62], [64], [65]], {
+            passage: { from: 1, to: 1 },
+        });
+        act(() => {
+            result.current.start();
+            result.current.registerNote(60, 1000);
+            result.current.registerNote(62, 1500);
+            result.current.registerNote(64, 2000);
+            result.current.registerNote(72, 2500);
+            result.current.registerNote(72, 2700);
+            result.current.registerNote(65, 5000);
+        });
+        const first = result.current.sectionResult;
+        expect(first).toEqual({
+            wrong: 2,
+            missed: 0,
+            total: 4,
+            pauses: 1,
+            longestPauseMs: 2500,
+            fluency: 67,
+        });
+        act(() => result.current.registerNote(66, 8000));
+        act(() => result.current.stop());
+        rerender({ opts: { passage: { from: 1, to: 1 }, tempo: 130 } });
+        expect(result.current.sectionResult).toBe(first);
+        act(() => result.current.start());
+        expect(result.current.sectionResult).toBeNull();
+        act(() => {
+            result.current.registerNote(60, 9100);
+            result.current.registerNote(62, 12300);
+            result.current.stop();
+            result.current.start();
+            result.current.registerNote(60, 15000);
+            result.current.registerNote(62, 16000);
+            result.current.registerNote(64, 17000);
+            result.current.registerNote(65, 18000);
+        });
+        expect(result.current.sectionResult).toEqual({
+            wrong: 0,
+            missed: 0,
+            total: 4,
+            pauses: 0,
+            longestPauseMs: 0,
+            fluency: 100,
+        });
+        act(() => result.current.reset());
+        expect(result.current.sectionResult).toBeNull();
+    });
+
+    it("times the played hand across rests, the silent hand and a forgiving skip", () => {
+        const { result } = render([[60], [], [{ midi: 48, staff: 1 }], [62], [64], [65]], {
+            passage: { from: 1, to: 2 },
+            hand: "right",
+            forgiving: true,
+        });
+        act(() => {
+            result.current.start();
+            result.current.registerNote(60, 5000);
+            result.current.registerNote(62, 11000);
+            result.current.registerNote(65, 15000);
+        });
+        expect(result.current.sectionResult).toEqual({
+            wrong: 0,
+            missed: 1,
+            total: 4,
+            pauses: 0,
+            longestPauseMs: 0,
+            fluency: 100,
+        });
+    });
+
+    it("times a chord from its first pitch even when the last key is delayed", () => {
+        const { result } = render([[60], [62], [64, 67]], { passage: { from: 1, to: 1 } });
+        act(() => {
+            result.current.start();
+            result.current.registerNote(60, 1000);
+            result.current.registerNote(62, 1500);
+            result.current.registerNote(67, 2000);
+            result.current.registerNote(67, 3500);
+            result.current.registerNote(64, 4000);
+        });
+        expect(result.current.sectionResult).toEqual({
+            wrong: 0,
+            missed: 0,
+            total: 3,
+            pauses: 1,
+            longestPauseMs: 2000,
+            fluency: 50,
+        });
+    });
+
+    it("cannot finish a passage from a final callback which stopped the run", () => {
+        const onCorrect = vi.fn();
+        const { result } = render([[60]], { passage: { from: 1, to: 1 }, onCorrect });
+        onCorrect.mockImplementation(() => result.current.stop());
+        act(() => {
+            result.current.start();
+            result.current.registerNote(60, 500);
+        });
+        expect(result.current.sectionResult).toBeNull();
+        expect(result.current.practicing).toBe(false);
+    });
+
     it("freezes the tempo at start so a later change doesn't rescale note times", () => {
         const onCorrect = vi.fn();
         const { result, rerender } = render([[60], [62]], { onCorrect, tempo: 100 });
