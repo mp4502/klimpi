@@ -2021,5 +2021,10 @@
     "exercise_form_broken": "brutte akkorder",
     "moved_notice": "Klimpi bor nå på {host}. Alt du har spilt ligger i denne nettleseren og flytter ikke med av seg selv — en sikkerhetskopi tar det med.",
     "moved_backup": "Ta fremgangen din med",
-    "moved_new_home": "Gå til {host}"
+    "moved_new_home": "Gå til {host}",
+    "plan_title": "Daglig øving i deler",
+    "plan_choose": "Velg stykker å øve på",
+    "plan_add": "Legg til i planen ({count})",
+    "plan_added": "Allerede i planen",
+    "plan_load_failed": "Kunne ikke åpne disse notene. Prøv igjen eller fjern avmerkingen."
 }

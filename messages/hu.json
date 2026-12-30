@@ -2021,5 +2021,10 @@
     "exercise_form_broken": "felbontott akkordok",
     "moved_notice": "A Klimpi új helye: {host}. Amit eddig játszottál, ebben a böngészőben van elmentve, és magától nem jön át — egy mentés viszi magával.",
     "moved_backup": "Vidd magaddal a haladásodat",
-    "moved_new_home": "Tovább a {host} oldalra"
+    "moved_new_home": "Tovább a {host} oldalra",
+    "plan_title": "Napi gyakorlás szakaszonként",
+    "plan_choose": "Gyakorlandó darabok kiválasztása",
+    "plan_add": "Hozzáadás a tervhez ({count})",
+    "plan_added": "Már a tervben van",
+    "plan_load_failed": "Ezeket a kottákat nem sikerült megnyitni. Próbáld újra, vagy töröld a kijelölésüket."
 }

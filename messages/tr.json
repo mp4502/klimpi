@@ -2021,5 +2021,10 @@
     "exercise_form_broken": "kırık akorlar",
     "moved_notice": "Klimpi artık {host} adresinde. Çaldığın her şey bu tarayıcıda kayıtlı ve kendi başına taşınmıyor — bir yedek onu yanında götürür.",
     "moved_backup": "İlerlemeni yanında götür",
-    "moved_new_home": "{host} adresine git"
+    "moved_new_home": "{host} adresine git",
+    "plan_title": "Bölümler hâlinde günlük çalışma",
+    "plan_choose": "Çalışacağın parçaları seç",
+    "plan_add": "Plana ekle ({count})",
+    "plan_added": "Zaten planda",
+    "plan_load_failed": "Bu notalar açılamadı. Tekrar dene veya seçimlerini kaldır."
 }

@@ -7,9 +7,11 @@ import { NO_QUERY, useHydrated } from "../hooks/useHydrated";
 import { Show } from "../components/features/conditional";
 import { MusicFilters } from "../components/features/musicFilters";
 import { MusicRow } from "../components/features/musicRow";
+import { PlanPicker } from "../components/features/planPicker";
 import { ScoreBackup } from "../components/features/scoreBackup";
 import { ScoreImport } from "../components/features/scoreImport";
 import { Button } from "../components/ui/button";
+import { CalendarIcon } from "../components/ui/icons";
 import { linkClasses } from "../components/ui/classes";
 import { SegmentedControl } from "../components/ui/segmentedControl";
 import { dueCount } from "../../core/music";
@@ -57,6 +59,17 @@ export default function MusicRoute() {
     // then left comes back to the list it was opened from.
     const param = searchParams.get("tab");
     const tab: MusicTab = param === "manage" ? "manage" : param === "people" ? "people" : "search";
+    const choosing = tab === "search" && searchParams.get("plan") === "1";
+    const setChoosing = (enabled: boolean) =>
+        setSearchParams(
+            (prev) => {
+                const next = new URLSearchParams(prev);
+                if (enabled) next.set("plan", "1");
+                else next.delete("plan");
+                return next;
+            },
+            { replace: true, preventScrollReset: true },
+        );
     const setTab = (next: MusicTab) =>
         setSearchParams(
             (prev) => {
@@ -92,18 +105,33 @@ export default function MusicRoute() {
 
     return (
         <main className="mx-auto max-w-3xl space-y-8 p-6 font-sans">
-            <PageHeader title={m.music_title()} hint={m.music_intro()} />
-
-            <SegmentedControl
-                options={[
-                    { id: "search", label: m.music_tab_search() },
-                    { id: "people", label: m.music_tab_people() },
-                    { id: "manage", label: m.music_tab_manage() },
-                ]}
-                value={tab}
-                onChange={setTab}
-                label={m.music_tabs_label()}
+            <PageHeader
+                title={choosing ? m.plan_choose() : m.music_title()}
+                eyebrow={choosing ? m.plan_title() : undefined}
+                hint={choosing ? undefined : m.music_intro()}
+                actions={
+                    tab === "search" &&
+                    !choosing && (
+                        <Button onClick={() => setChoosing(true)}>
+                            <CalendarIcon className="h-5 w-5" />
+                            {m.plan_choose()}
+                        </Button>
+                    )
+                }
             />
+
+            {!choosing && (
+                <SegmentedControl
+                    options={[
+                        { id: "search", label: m.music_tab_search() },
+                        { id: "people", label: m.music_tab_people() },
+                        { id: "manage", label: m.music_tab_manage() },
+                    ]}
+                    value={tab}
+                    onChange={setTab}
+                    label={m.music_tabs_label()}
+                />
+            )}
 
             {/* One search box for two lists: the same words find a piece or the person
                 who wrote it, which is how somebody actually looks for music. */}
@@ -180,13 +208,20 @@ export default function MusicRoute() {
                         {m.scores_count({ count: matches.length })}
                     </p>
 
+                    {choosing && (
+                        <PlanPicker
+                            rows={loaded ? matches.slice(0, visible) : []}
+                            colored={prefs.colorNotes}
+                            onCancel={() => setChoosing(false)}
+                        />
+                    )}
                     {!loaded ? (
                         <div className="h-64" aria-hidden="true" />
                     ) : (
                         <>
                             {matches.length === 0 ? (
                                 <p className="text-sm text-muted">{m.scores_empty()}</p>
-                            ) : (
+                            ) : choosing ? null : (
                                 <ul className="divide-y divide-line-faint">
                                     {matches.slice(0, visible).map((item) => {
                                         const entry = mastery[item.id];
@@ -227,7 +262,7 @@ export default function MusicRoute() {
                             {/* The shelves, as pages rather than as filter state. A
                                 filter lives in this page's memory; a shelf has an
                                 address, so it can be linked to, shared, and found. */}
-                            <HubLinks />
+                            {!choosing && <HubLinks />}
                         </>
                     )}
                 </>

@@ -2021,5 +2021,10 @@
     "exercise_form_broken": "gebroken akkoorden",
     "moved_notice": "Klimpi woont nu op {host}. Alles wat je hebt gespeeld staat in deze browser en verhuist niet van zichzelf — een back-up neemt het mee.",
     "moved_backup": "Neem je voortgang mee",
-    "moved_new_home": "Naar {host}"
+    "moved_new_home": "Naar {host}",
+    "plan_title": "Dagelijks in delen oefenen",
+    "plan_choose": "Kies stukken om te oefenen",
+    "plan_add": "Toevoegen aan het plan ({count})",
+    "plan_added": "Staat al in je plan",
+    "plan_load_failed": "Deze partituren konden niet worden geopend. Probeer het opnieuw of vink ze uit."
 }

@@ -2021,5 +2021,10 @@
     "exercise_form_broken": "brutna ackord",
     "moved_notice": "Klimpi bor nu på {host}. Allt du har spelat sparas i den här webbläsaren och följer inte med av sig själv — en säkerhetskopia tar det med.",
     "moved_backup": "Ta med dina framsteg",
-    "moved_new_home": "Gå till {host}"
+    "moved_new_home": "Gå till {host}",
+    "plan_title": "Daglig övning i avsnitt",
+    "plan_choose": "Välj stycken att öva på",
+    "plan_add": "Lägg till i planen ({count})",
+    "plan_added": "Finns redan i planen",
+    "plan_load_failed": "Det gick inte att öppna de här noterna. Försök igen eller avmarkera dem."
 }

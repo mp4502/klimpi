@@ -2060,5 +2060,10 @@
     "exercise_form_broken": "accords brisés",
     "moved_notice": "Klimpi habite maintenant {host}. Tout ce que tu as joué est enregistré dans ce navigateur et ne suit pas tout seul — une sauvegarde l’emporte avec toi.",
     "moved_backup": "Emporte ta progression",
-    "moved_new_home": "Aller sur {host}"
+    "moved_new_home": "Aller sur {host}",
+    "plan_title": "Pratique quotidienne par passages",
+    "plan_choose": "Choisir les morceaux à travailler",
+    "plan_add": "Ajouter au programme ({count})",
+    "plan_added": "Déjà au programme",
+    "plan_load_failed": "Impossible d’ouvrir ces partitions. Réessaie ou décoche-les."
 }

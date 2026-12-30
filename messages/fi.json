@@ -2021,5 +2021,10 @@
     "exercise_form_broken": "murretut soinnut",
     "moved_notice": "Klimpi asuu nyt osoitteessa {host}. Kaikki soittamasi on tallessa tässä selaimessa eikä siirry itsestään — varmuuskopio ottaa sen mukaan.",
     "moved_backup": "Ota edistymisesi mukaan",
-    "moved_new_home": "Siirry osoitteeseen {host}"
+    "moved_new_home": "Siirry osoitteeseen {host}",
+    "plan_title": "Päivittäinen harjoittelu osissa",
+    "plan_choose": "Valitse harjoiteltavat kappaleet",
+    "plan_add": "Lisää suunnitelmaan ({count})",
+    "plan_added": "Jo suunnitelmassa",
+    "plan_load_failed": "Näitä nuotteja ei voitu avata. Yritä uudelleen tai poista valinnat."
 }

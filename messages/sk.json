@@ -2099,5 +2099,10 @@
     "exercise_form_broken": "rozložené akordy",
     "moved_notice": "Klimpi teraz žije na {host}. Tvoj pokrok je uložený v tomto prehliadači a sám sa nepresťahuje — záloha ho vezme s sebou.",
     "moved_backup": "Vezmi si svoj pokrok s sebou",
-    "moved_new_home": "Prejsť na {host}"
+    "moved_new_home": "Prejsť na {host}",
+    "plan_title": "Denné cvičenie po úsekoch",
+    "plan_choose": "Vybrať skladby na cvičenie",
+    "plan_add": "Pridať do plánu ({count})",
+    "plan_added": "Už je v pláne",
+    "plan_load_failed": "Tieto noty sa nepodarilo otvoriť. Skús to znova alebo zruš ich výber."
 }

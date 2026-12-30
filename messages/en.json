@@ -2021,5 +2021,10 @@
     "exercise_form_broken": "broken chords",
     "moved_notice": "Klimpi now lives at {host}. Everything you’ve played is saved in this browser and doesn’t travel on its own — a backup carries it over.",
     "moved_backup": "Take your progress with you",
-    "moved_new_home": "Go to {host}"
+    "moved_new_home": "Go to {host}",
+    "plan_title": "Daily practice in sections",
+    "plan_choose": "Choose pieces to practise",
+    "plan_add": "Add to plan ({count})",
+    "plan_added": "Already in your plan",
+    "plan_load_failed": "These scores couldn’t be opened. Try again or untick them."
 }

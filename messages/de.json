@@ -2021,5 +2021,10 @@
     "exercise_form_broken": "gebrochene Akkorde",
     "moved_notice": "Klimpi wohnt jetzt unter {host}. Alles, was du gespielt hast, liegt in diesem Browser und zieht nicht von allein mit — eine Sicherung nimmt es mit.",
     "moved_backup": "Nimm deinen Fortschritt mit",
-    "moved_new_home": "Zu {host}"
+    "moved_new_home": "Zu {host}",
+    "plan_title": "Täglich in Abschnitten üben",
+    "plan_choose": "Stücke zum Üben auswählen",
+    "plan_add": "Zum Plan hinzufügen ({count})",
+    "plan_added": "Schon im Plan",
+    "plan_load_failed": "Diese Noten konnten nicht geöffnet werden. Versuche es noch einmal oder wähle die Stücke ab."
 }

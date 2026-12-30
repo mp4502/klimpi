@@ -2099,5 +2099,10 @@
     "exercise_form_broken": "akordy rozłożone",
     "moved_notice": "Klimpi mieszka teraz pod adresem {host}. Twoje postępy są zapisane w tej przeglądarce i same się nie przenoszą — kopia zabierze je ze sobą.",
     "moved_backup": "Zabierz swoje postępy",
-    "moved_new_home": "Przejdź na {host}"
+    "moved_new_home": "Przejdź na {host}",
+    "plan_title": "Codzienne ćwiczenia fragmentami",
+    "plan_choose": "Wybierz utwory do ćwiczenia",
+    "plan_add": "Dodaj do planu ({count})",
+    "plan_added": "Już w planie",
+    "plan_load_failed": "Nie udało się otworzyć tych nut. Spróbuj ponownie lub odznacz te utwory."
 }

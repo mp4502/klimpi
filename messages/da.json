@@ -2021,5 +2021,10 @@
     "exercise_form_broken": "brudte akkorder",
     "moved_notice": "Klimpi bor nu på {host}. Alt, du har spillet, ligger i denne browser og flytter ikke med af sig selv — en sikkerhedskopi tager det med.",
     "moved_backup": "Tag dine fremskridt med",
-    "moved_new_home": "Gå til {host}"
+    "moved_new_home": "Gå til {host}",
+    "plan_title": "Daglig øvning i mindre afsnit",
+    "plan_choose": "Vælg stykker at øve",
+    "plan_add": "Føj til planen ({count})",
+    "plan_added": "Allerede i planen",
+    "plan_load_failed": "Disse noder kunne ikke åbnes. Prøv igen, eller fjern fluebenene."
 }

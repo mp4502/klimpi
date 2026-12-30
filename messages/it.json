@@ -2060,5 +2060,10 @@
     "exercise_form_broken": "accordi spezzati",
     "moved_notice": "Klimpi ora abita su {host}. Tutto quello che hai suonato è salvato in questo browser e non viaggia da solo: un backup lo porta con te.",
     "moved_backup": "Porta con te i tuoi progressi",
-    "moved_new_home": "Vai su {host}"
+    "moved_new_home": "Vai su {host}",
+    "plan_title": "Pratica quotidiana a sezioni",
+    "plan_choose": "Scegli i brani da studiare",
+    "plan_add": "Aggiungi al piano ({count})",
+    "plan_added": "Già nel piano",
+    "plan_load_failed": "Impossibile aprire questi spartiti. Riprova o deselezionali."
 }

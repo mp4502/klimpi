@@ -2060,5 +2060,10 @@
     "exercise_form_broken": "razloženi akordi",
     "moved_notice": "Klimpi sada živi na {host}. Tvoj napredak je sačuvan u ovom pregledniku i sam se ne seli — sigurnosna kopija ga nosi sa sobom.",
     "moved_backup": "Ponesi svoj napredak",
-    "moved_new_home": "Idi na {host}"
+    "moved_new_home": "Idi na {host}",
+    "plan_title": "Svakodnevno vježbanje po dijelovima",
+    "plan_choose": "Odaberi skladbe za vježbu",
+    "plan_add": "Dodaj u plan ({count})",
+    "plan_added": "Već je u planu",
+    "plan_load_failed": "Ove se note ne mogu otvoriti. Pokušaj ponovno ili poništi njihov odabir."
 }

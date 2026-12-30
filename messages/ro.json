@@ -2060,5 +2060,10 @@
     "exercise_form_broken": "acorduri arpegiate",
     "moved_notice": "Klimpi stă acum la {host}. Tot ce ai cântat este salvat în acest browser și nu se mută singur — o copie îl ia cu tine.",
     "moved_backup": "Ia-ți progresul cu tine",
-    "moved_new_home": "Mergi la {host}"
+    "moved_new_home": "Mergi la {host}",
+    "plan_title": "Exercițiu zilnic pe fragmente",
+    "plan_choose": "Alege piesele de exersat",
+    "plan_add": "Adaugă în plan ({count})",
+    "plan_added": "Deja în plan",
+    "plan_load_failed": "Aceste partituri nu au putut fi deschise. Încearcă din nou sau debifează-le."
 }
