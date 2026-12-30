@@ -151,6 +151,44 @@ describe("the day's sections", () => {
         expect(services.practicePlan.load()[0]?.sections[0]).toMatchObject({ to: 4, interval: 7 });
     });
 
+    it("links to the next passage today, counts the piece once and offers only the latest undo", async () => {
+        const { services } = renderWithServices(
+            <MemoryRouter>
+                <PracticePlan known={known} />
+            </MemoryRouter>,
+        );
+        const plan = services.practicePlan;
+        const today = todayKey(new Date());
+        const rate = (stage: number) =>
+            plan.change(plan.load()[0]!, today, {
+                stage,
+                rating: "auto",
+                hand: "both",
+                hands: ["both"],
+                result,
+            });
+        await act(async () => {
+            await plan.add([first, second]);
+            await rate(1);
+            await rate(1);
+        });
+        const row = within(screen.getAllByRole("listitem")[0]!);
+        expect(screen.getByText(m.plan_progress({ done: 1, total: 2 }))).toBeTruthy();
+        expect(row.getByText(m.fingering_bars({ from: 5, to: 8, total: 9 }))).toBeTruthy();
+        expect(row.getAllByRole("link")[0]?.getAttribute("href")).toContain("loop=5-8");
+        expect(row.getByRole("button", { name: m.plan_undo() })).toBeTruthy();
+        await act(async () => {
+            await rate(2);
+        });
+        expect(row.getByRole("link").getAttribute("href")).toContain("loop=5-8");
+        expect(row.getByText(m.plan_streak())).toBeTruthy();
+        fireEvent.click(row.getByRole("button", { name: m.plan_undo() }));
+        await waitFor(() => expect(row.queryByText(m.plan_streak())).toBeNull());
+        expect(row.queryByRole("button", { name: m.plan_undo() })).toBeNull();
+        expect(plan.load()[0]!.sections.map((section) => section.to)).toEqual([4]);
+        expect(plan.load()[1]?.sections).toEqual([]);
+    });
+
     it("does not advance at midnight after a hard passage, keeping the other piece in place", async () => {
         vi.setSystemTime(new Date(2026, 11, 31, 23, 59));
         const scheduler = fakeScheduler();

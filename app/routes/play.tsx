@@ -52,7 +52,7 @@ warmEngraver();
 import { m } from "../paraglide/messages.js";
 import { getLocale } from "../paraglide/runtime.js";
 import type { Route } from "./+types/play";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 import { readPlayOptions } from "../../core/playOptions";
 
 // Which pieces have a card of their own, for the layout to stand its site-wide card
@@ -145,11 +145,12 @@ export function meta({ params }: Route.MetaArgs) {
 // tempo asked for on one piece must not carry into the next.
 export default function PlayRoute({ params }: Route.ComponentProps) {
     const [searchParams] = useSearchParams();
-    // A new assignment can change just the hand on the same bars. Its matcher
-    // and rating must start fresh, even when navigating within the same piece.
+    const location = useLocation();
+    // Following a link starts a new assignment. Automatically turning to the
+    // next passage replaces the address but keeps the same full-screen root.
     const plan = searchParams.get("plan") === "1";
     const key = plan
-        ? `${params.scoreId}?plan=${searchParams.get("loop")}&hands=${searchParams.get("hands")}`
+        ? `${params.scoreId}?plan=${location.state?.planSession ?? location.key}`
         : params.scoreId;
     return <PlayPage key={key} scoreId={params.scoreId} plan={plan} />;
 }
@@ -163,7 +164,8 @@ function PlayPage({ scoreId, plan }: { scoreId: string; plan: boolean }) {
     const score = resolved === "unavailable" ? undefined : resolved;
     // ?tab=runs opens straight onto your saved runs, so a recording can be linked to —
     // the shelf's list of takes points here.
-    const [searchParams] = useSearchParams();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const location = useLocation();
     const [mode, setMode] = useState<PlayMode>(
         searchParams.get("tab") === "runs" ? "runs" : "play",
     );
@@ -306,6 +308,19 @@ function PlayPage({ scoreId, plan }: { scoreId: string; plan: boolean }) {
                         license={licenseLine(attribution) || undefined}
                         options={plannedRange ? { ...options, loop: plannedRange } : options}
                         plan={!!plannedRange}
+                        onPlanPassage={({ from, to, hands, step }) => {
+                            const next = new URLSearchParams(searchParams);
+                            next.set("loop", `${from}-${to}`);
+                            next.set("hands", hands[step]!);
+                            setSearchParams(next, {
+                                replace: true,
+                                preventScrollReset: true,
+                                state: {
+                                    ...location.state,
+                                    planSession: location.state?.planSession ?? location.key,
+                                },
+                            });
+                        }}
                         initialTempo={score.tempo}
                         beatsPerBar={score.beatsPerBar}
                         canShareGhost

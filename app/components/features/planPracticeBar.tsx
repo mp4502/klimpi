@@ -7,6 +7,7 @@ import type { Hand } from "../../../core/matcher";
 import { planHands } from "../../../core/planHands";
 import {
     dayPlan,
+    nextPassage,
     PLAN_FLUENCY_TARGET,
     passageTask,
     type PlanPiece,
@@ -22,6 +23,7 @@ import { linkClasses } from "../ui/classes";
 import { localizedHref } from "../ui/href";
 import { LocalizedLink as Link } from "../ui/localizedLink";
 import {
+    passageBars,
     passageSummary,
     PlanDone,
     PlanError,
@@ -83,6 +85,9 @@ function Passage({
     const { stage, hands, step } = task;
     const target = hands[step];
     const current = activeHand === target;
+    // Exit during a save, a manual skip or a retry can finish the old
+    // passage off stage. Offer its successor without restarting playback.
+    const following = task.done && !task.review ? nextPassage(piece, today) : undefined;
     const resize = async (length: number) => {
         if (await change({ length })) {
             const to = task.from + length - 1;
@@ -101,8 +106,9 @@ function Passage({
                 )}
             </div>
             {feedback && !recording && <PerformanceReport feedback={feedback} />}
-            {showProgress && (task.tried || task.streak) && (
-                <PlanDone task={task} bars={piece.bars} />
+            {showProgress && (task.tried || task.streak) && <PlanDone task={task} />}
+            {showProgress && task.done && !task.review && !following && (
+                <p className="font-medium text-success">{m.plan_finished()}</p>
             )}
             {!task.done && !task.review && current && !task.streak && !feedback && (
                 <p className="text-sm text-muted">{m.plan_clear_hint()}</p>
@@ -122,13 +128,22 @@ function Passage({
                             {m.plan_skip_rest()}
                         </Button>
                     )}
-                    {next && (
+                    {following ? (
                         <Link
-                            to={next}
-                            className={buttonClasses(task.done ? "primary" : "secondary")}
+                            to={planHref(piece.id, following)}
+                            className={buttonClasses("primary")}
                         >
-                            {m.plan_next()}
+                            {m.plan_revisit()} · {passageBars(following, piece.bars)}
                         </Link>
+                    ) : (
+                        next && (
+                            <Link
+                                to={next}
+                                className={buttonClasses(task.done ? "primary" : "secondary")}
+                            >
+                                {m.plan_next()}
+                            </Link>
+                        )
                     )}
                     {task.canUndo && (
                         <Button variant="ghost" disabled={saving} onClick={() => void undo()}>

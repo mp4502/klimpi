@@ -13,7 +13,15 @@ import { noteWords } from "../ui/noteWords";
 import { BumpValue } from "../ui/stepper";
 import { ToggleIconButton } from "../ui/toggleIconButton";
 import { Button, IconButton } from "../ui/button";
-import { CloseIcon, FingersIcon, PlayIcon, RotateIcon, SpeakerIcon, StopIcon } from "../ui/icons";
+import {
+    CloseIcon,
+    FingersIcon,
+    NotesIcon,
+    PlayIcon,
+    RotateIcon,
+    SpeakerIcon,
+    StopIcon,
+} from "../ui/icons";
 import { FullScreen, Show } from "./conditional";
 import { planHandLabel, PlanRunProgress } from "./planSection";
 import { usePlayPiece, usePlayShell, usePlaySetup, usePlayRun } from "./playSession";
@@ -251,9 +259,18 @@ export function PlayTransport() {
                             }
                         />
                         {/* Keep the note count outside the live region. */}
-                        <span className="min-w-[6ch] text-center text-xs tabular-nums text-muted sm:text-sm">
-                            {matcher.done}/{matcher.total}
-                        </span>
+                        {available && matcher.total > 0 && (
+                            <span
+                                role="progressbar"
+                                aria-label={m.practice_notes_played()}
+                                aria-valuenow={matcher.done}
+                                aria-valuemax={matcher.total}
+                                className="inline-flex min-w-[6ch] items-center justify-center gap-1 text-xs tabular-nums text-muted sm:text-sm"
+                            >
+                                <NotesIcon className="h-3.5 w-3.5" />
+                                {matcher.done}/{matcher.total}
+                            </span>
+                        )}
                     </div>
                 )}
             </FullScreen>

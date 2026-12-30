@@ -80,7 +80,10 @@ describe("the daily practice plan", () => {
 
     it("leaves a missed piece on its pending bars, resizes only the new section and trims the tail", () => {
         const started = master(first, day, run(1, clean));
-        expect(dayPlan(started, day).tasks).toMatchObject([{ done: true, from: 1, to: 4 }]);
+        expect(dayPlan(started, day).tasks).toMatchObject([
+            { done: false, from: 5, to: 8 },
+            { done: true, from: 1, to: 4 },
+        ]);
         expect(dayPlan(started, "2027-01-03").tasks).toMatchObject([{ from: 5, to: 8 }]);
         const resized = edit(started, tomorrow, { length: 6 });
         expect(dayPlan(resized, tomorrow).tasks).toMatchObject([{ stage: 2, from: 5, to: 10 }]);
@@ -95,6 +98,74 @@ describe("the daily practice plan", () => {
             nextReview: "2027-01-07",
         });
         expect(dayPlan(all, "2027-01-07").tasks).toMatchObject([{ review: true, from: 1, to: 4 }]);
+    });
+
+    it("can finish a piece today without sharing a streak, undo or review between passages", () => {
+        const right = run(1, clean, "right", ["right"]);
+        const left = run(2, clean, "left", ["left"]);
+        const piece = { ...first, handMap: "rrrrllllbbb" };
+        const one = master(piece, day, right);
+        const pending = edit(one, day, left);
+        expect(dayPlan(pending, day).tasks).toMatchObject([
+            { from: 5, to: 8, stage: 2, step: 0, streak: true },
+        ]);
+        expect(changePlan([pending], pending, day, { stage: 1, rating: "undo" })).toBeNull();
+        const two = edit(pending, day, left);
+        expect(dayPlan(two, day).tasks[0]).toMatchObject({
+            from: 9,
+            to: 11,
+            stage: 3,
+            step: 0,
+            hands: both,
+            streak: false,
+        });
+        expect(edit(two, day, { stage: 2, rating: "undo" }).study).toEqual(pending.study);
+        const done = both.reduce((p, hand) => master(p, day, run(3, clean, hand, both)), two);
+        expect(dayPlan(done, day).tasks).toMatchObject([{ stage: 3, done: true }]);
+        expect(done.sections.map((s) => [s.to, s.on, s.interval])).toEqual([
+            [4, day, 7],
+            [8, day, 7],
+            [11, day, 7],
+        ]);
+        const due = shiftDay(day, 7);
+        expect(dayPlan(done, due).tasks).toMatchObject([{ stage: 1, review: true }]);
+        const reviewed = edit(done, due, right);
+        expect(dayPlan(reviewed, due).tasks).toMatchObject([
+            { stage: 1, review: true, done: true },
+        ]);
+        expect(dayPlan(reviewed, shiftDay(due, 1)).tasks[0]?.stage).toBe(2);
+    });
+
+    it("uses the rendered map for old plans and skips silent stretches in the same edit", () => {
+        const handMap = "ssss--------ll--";
+        const piece = { ...first, bars: handMap.length };
+        const once = edit(piece, day, run(1));
+        const next = edit(once, day, { ...run(1), handMap });
+        expect(readPlan(JSON.parse(JSON.stringify([next])))[0]?.handMap).toBe(handMap);
+        expect(next.sections.map((s) => [s.to, s.interval])).toEqual([
+            [4, 7],
+            [8, 0],
+            [12, 0],
+        ]);
+        expect(dayPlan(next, day).tasks).toMatchObject([
+            { from: 13, to: 16, hands: ["left"], step: 0 },
+            { from: 1, to: 4, canUndo: true },
+        ]);
+        expect(edit(next, day, { stage: 1, rating: "undo" })).toMatchObject({
+            sections: [],
+            study: once.study,
+        });
+        const tail = { ...first, handMap: "ssss-------" };
+        const all = master(tail, day, run(1));
+        expect(dayPlan(all, day)).toMatchObject({
+            end: 11,
+            tasks: [{ stage: 1, done: true, to: 4 }],
+        });
+        expect(dayPlan(all, shiftDay(day, 7)).tasks).toMatchObject([{ stage: 1, review: true }]);
+        expect(edit(all, day, { stage: 1, rating: "undo" }).sections).toEqual([]);
+        const stale = edit(tail, day, run(1));
+        for (const invalid of ["ssss", "ssssrrrrrrr", "ssss------x"])
+            expect(changePlan([stale], stale, day, { ...run(1), handMap: invalid })).toBeNull();
     });
 
     it.each([
@@ -158,7 +229,10 @@ describe("the daily practice plan", () => {
         const mastered = master(unfinished, "2027-01-02", together);
         expect(dayPlan(mastered, "2027-01-02")).toMatchObject({
             end: 4,
-            tasks: [{ stage: 1, done: true, step: 2 }],
+            tasks: [
+                { stage: 2, done: false, step: 0 },
+                { stage: 1, done: true, step: 2 },
+            ],
         });
         const undone = edit(mastered, "2027-01-02", { stage: 1, rating: "undo" });
         expect(dayPlan(undone, "2027-01-02")).toMatchObject({
@@ -190,7 +264,18 @@ describe("the daily practice plan", () => {
             tasks: [{ step: 0, hands: ["right"] }],
         });
         const two = master(one, tomorrow, run(2, clean, "right", ["right"]));
-        const enlarged = edit(two, "2027-01-02", { length: 4 });
+        expect(dayPlan(two, tomorrow).tasks[0]).toMatchObject({ from: 9, to: 10, step: 0 });
+        // Older plans can still open directly on a silent passage.
+        const beforeRests = { ...two, sections: two.sections.slice(0, 2) };
+        const manual = edit(beforeRests, tomorrow, { stage: 3, rating: "skip", hands: [] });
+        expect(dayPlan(manual, tomorrow).tasks).toMatchObject([
+            { stage: 4, from: 7, to: 8 },
+            { stage: 3, done: true, canUndo: true },
+        ]);
+        expect(edit(manual, tomorrow, { stage: 3, rating: "undo" }).sections).toEqual(
+            beforeRests.sections,
+        );
+        const enlarged = edit(beforeRests, "2027-01-02", { length: 4 });
         const skip = { stage: 3, rating: "skip", hands: [] } as const;
         expect(changePlan([one], one, tomorrow, { ...skip, stage: 2 })).toBeNull();
         const skipped = edit(enlarged, "2027-01-02", skip);
@@ -214,6 +299,7 @@ describe("the daily practice plan", () => {
         const rated = edit(fresh, due, run(1, stumble));
         expect(dayPlan(rated, due).tasks).toMatchObject([
             { review: true, done: true, due: "2027-01-08" },
+            { review: false, done: false, from: 7, to: 8 },
             { review: false, done: true, due: "2027-01-14" },
         ]);
         expect(edit(rated, due, { stage: 1, rating: "undo" })).toEqual(fresh);
@@ -240,7 +326,7 @@ describe("the daily practice plan", () => {
         const rating = run(1, stumble);
         expect(changePlan([started], first, day, rating)).toBeNull();
         expect(changePlan([started], started, day, rating)).toBeNull();
-        expect(changePlan([started], started, day, { length: 1 })).toBeNull();
+        expect(edit(started, day, { length: 1 }).sections).toEqual(started.sections);
         expect(changePlan([started], started, tomorrow, rating)).toBeNull();
         expect(changePlan([started], started, tomorrow, { stage: 1, rating: "undo" })).toBeNull();
         expect(changePlan([started], started, tomorrow, "remove")).toEqual([]);

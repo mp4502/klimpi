@@ -208,7 +208,10 @@ export function useOsmdScore(
     const colorNotesRef = useLatest(colorNotes);
     const guidesRef = useLatest({ beatDots, holdBars });
     const appliedSpace = useRef(0);
-    const [ready, setReady] = useState(false);
+    // A new focus is visible to the player before the reload effect runs.
+    // Never let that render start matching the previous engraving.
+    const [loadedFocus, setLoadedFocus] = useState<typeof focus>();
+    const ready = loadedFocus === focus;
     // Whether an in-place redraw is under way. A reading toggle changes what is drawn, and
     // redrawing a long piece takes long enough to notice — so the switch reports its new
     // position at once and this says the sheet is catching up, rather than the switch
@@ -355,8 +358,8 @@ export function useOsmdScore(
     // biome-ignore lint/correctness/useExhaustiveDependencies: onReload/onRendered run through refs
     useAsyncEffect(
         (alive) => {
-            setReady(false);
             let unwatch: (() => void) | undefined;
+            setLoadedFocus(undefined);
             setLoadError(false);
             paintedRef.current = false;
             onReloadRef.current();
@@ -461,7 +464,7 @@ export function useOsmdScore(
                         if (focus)
                             unwatch = watchFocusedResize(osmd, schedulerRef.current, noteScale);
                         onRenderedRef.current({ bars, freshPiece });
-                        setReady(true);
+                        setLoadedFocus(focus);
                         setRenderVersion((version) => version + 1);
                     });
                 })

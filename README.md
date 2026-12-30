@@ -497,15 +497,21 @@ restarts its hand practice. Earlier passages keep their boundaries.
 Press **Practice** once. Start with the right hand, then the left, then
 put them together. Klimpi skips hands that have no notes to play. A single
 staff has just one step. The top of the score shows the active hand and
-each hand's progress. Play at your own pace. Lift the last key and the
-cursor returns to the start of the passage. Begin again when you're ready.
+each hand's progress alongside the current bar range. Play at your own pace.
+Lift the last key to repeat the passage or move on when you're ready.
 
 Two consecutive complete passes with no wrong notes, misses or noticeable
 pauses and at least 80% fluency switch you to the next hand automatically.
 A stumble resets the count for the current hand. The last pass's feedback
-stays above the score while you try again. Completing the final hand opens
-the summary. You can exit at any time. Listening or stopping partway leaves
-your streak unchanged, and one successful pass carries over to another day.
+stays above the score while you try again. When the last hand is ready,
+the next passage opens automatically in full screen. A ten-bar piece at
+the default length takes you through bars 1–4, 5–8 and 9–10. Passages
+with only rests or held ties are skipped. The summary opens at the end
+of the piece.
+
+Exit whenever you like. Reopen the piece from **Today** to pick up at
+the current passage and hand. Listening or stopping partway leaves your
+streak unchanged, and one successful pass carries over to another day.
 You can undo the latest record on the day you played it.
 
 Steady, slow playing counts. Klimpi compares the time between notes with the
@@ -514,10 +520,10 @@ as long as expected counts as a pause if it adds at least one second. Taking
 a second or more to assemble a chord also counts. With fewer than two usable
 gaps, Klimpi skips the fluency threshold and still checks accuracy and chords.
 
-Once the last hand step is mastered, the next passage opens the following day.
-The first review comes seven days later. Each piece offers at most one new
-passage and its oldest due review each day. One complete review sets the next
-date. A difficult review comes back tomorrow, a minor stumble brings it back
+Each passage you master gets its own first review seven days later.
+**Today** offers the oldest due review for each piece, separate from
+your new passages. A review ends after one pass and sets the next date.
+A difficult review comes back tomorrow, a minor stumble brings it back
 in three days, and a smooth review triples the interval up to 180 days. The
 plan stays on this device and travels with your progress backup.
 

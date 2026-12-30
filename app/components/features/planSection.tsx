@@ -94,15 +94,14 @@ export function PlanRunProgress({
                     );
                 })}
             </ol>
-            <span className="text-center font-medium text-muted">
-                {result ? (
-                    <>
+            <span className="flex flex-wrap items-center justify-center gap-x-2 text-center font-medium text-muted">
+                <span className="text-body">{passageBars(task, bars)}</span>
+                {result && (
+                    <span>
                         {m.plan_last_pass()}
                         {lastHand && ` · ${lastHand}`} ·{" "}
                         <span>{passageSummary(result).headline}</span>
-                    </>
-                ) : (
-                    passageBars(task, bars)
+                    </span>
                 )}
             </span>
         </div>
@@ -160,7 +159,7 @@ export function PlanSection({ task, bars }: { task: PlanTask; bars: number }) {
     );
 }
 
-export function PlanDone({ task, bars }: { task: PlanTask; bars: number }) {
+export function PlanDone({ task }: { task: PlanTask }) {
     if (task.streak)
         return (
             <p role="status" className="text-sm font-medium text-success">
@@ -189,7 +188,6 @@ export function PlanDone({ task, bars }: { task: PlanTask; bars: number }) {
             {task.due && (
                 <span className="text-muted">{m.plan_next_review({ date: task.due })}</span>
             )}
-            {!task.review && task.to < bars && <span>{m.plan_tomorrow({ bar: task.to + 1 })}</span>}
         </p>
     );
 }

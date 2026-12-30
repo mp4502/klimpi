@@ -29,7 +29,7 @@ function PieceRow({
     const saving = status === "saving";
     const missing = known.isMissing(piece.id);
     const title = piece.title || piece.id;
-    const newEnd = tasks.find((task) => !task.review)?.to ?? end;
+    const newEnd = tasks.find((task) => !task.review && !task.done)?.to ?? end;
     return (
         <li className="space-y-2 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -96,9 +96,7 @@ function PieceRow({
                             >
                                 <div className="space-y-1">
                                     <PlanSection task={task} bars={piece.bars} />
-                                    {(task.tried || task.streak) && (
-                                        <PlanDone task={task} bars={piece.bars} />
-                                    )}
+                                    {(task.tried || task.streak) && <PlanDone task={task} />}
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2">
                                     {!task.done && !task.review && (

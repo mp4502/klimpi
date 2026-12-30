@@ -13,7 +13,8 @@ import {
     useSyncExternalStore,
 } from "react";
 import { beamsVisible } from "../../../core/beams";
-import { handStages, planEngraving } from "../../../core/planHands";
+import { handStages, planEngraving, readPlanScore } from "../../../core/planHands";
+import type { PlanTask } from "../../../core/practicePlan";
 import type { PlayOptions } from "../../../core/playOptions";
 import { type PracticeBars, practiceBars } from "../../../core/practiceHeat";
 import { type PracticeSuggestion, suggestPractice } from "../../../core/practiceSuggestion";
@@ -125,6 +126,7 @@ export type PlaySessionProps = {
     options?: PlayOptions;
     // A passage opened from today's practice plan.
     plan?: boolean;
+    onPlanPassage?: (task: PlanTask) => void;
     initialTempo?: number;
     beatsPerBar?: number;
     lockTempo?: boolean;
@@ -165,6 +167,7 @@ function usePlaySessionValue({
     onGraded,
     options,
     plan = false,
+    onPlanPassage,
     initialTempo,
     beatsPerBar,
     lockTempo,
@@ -212,9 +215,8 @@ function usePlaySessionValue({
     // toggle, and only ever meaningful with a loop set — there is no "just these
     // bars" without bars to mean.
     const [focusLoop, setFocusLoop] = useState(false);
-    // A plan opens a fixed passage from the very first engraving. A different
-    // assignment mounts a new session, even on the same piece.
-    const [plannedRange] = useState(plan ? options?.loop : undefined);
+    // A new passage can replace the engraving without leaving full screen.
+    const [plannedRange, setPlannedRange] = useState(plan ? options?.loop : undefined);
     const [passageHands, setPassageHands] = useState<readonly Hand[] | null>(null);
     // The range OSMD is actually drawing. Held as state rather than derived inline
     // because the loop is built from the rendered bar boxes and so cannot exist until
@@ -439,6 +441,10 @@ function usePlaySessionValue({
         () => (plan ? planEngraving(xmlCodec, xml) : xml),
         [plan, xml, xmlCodec],
     );
+    const handMap = useMemo(
+        () => (plan ? readPlanScore(xmlCodec, xml).handMap : undefined),
+        [plan, xmlCodec, xml],
+    );
     const score = useOsmdScore(containerRef, {
         xml: engravedXml,
         transpose,
@@ -462,16 +468,22 @@ function usePlaySessionValue({
         showFingerings: aids.showFingerings,
         scrollFollow,
         onReload: () => {
+            // During a planned turn the old matcher has already ended. Keep
+            // its completion and the queued inputs until the new bars load.
+            const turning = planPerformance.turning();
             if (plan) {
                 setPassageHands(null);
-                planPerformance.clear();
-                matcher.reset();
+                if (!turning) {
+                    planPerformance.clear();
+                    matcher.reset();
+                }
             }
             clearFeedback();
             setSuggestion(null);
             listenPlayback.stop();
             keepUp.stop();
-            stopSelfPaced();
+            if (turning) accompaniment.stop();
+            else stopSelfPaced();
             // The engraving the lookahead was read from is gone.
             matcher.resetPreview();
             // A run already on its way — a sight-read counting down before it begins —
@@ -498,7 +510,7 @@ function usePlaySessionValue({
                 const resume = plannedRange && planPerformance.savedHand(id, bars, plannedRange);
                 setHand(resume ?? openingHand);
                 loop.reseedWholeSong(bars);
-                const asked = options?.loop;
+                const asked = plannedRange ?? options?.loop;
                 if (asked && asked.from <= bars) {
                     // Switch the loop on FIRST: turning it on reseeds the range to the whole
                     // song, so setting the bars before that would be overwritten by the very
@@ -914,7 +926,19 @@ function usePlaySessionValue({
         setPedal: synth.setPedal,
     });
     const holdingNote = funnel.holding;
-    const planPerformance = usePlanPerformance(matcher.sectionResult, holdingNote, setHand);
+    const planPerformance = usePlanPerformance(
+        matcher.sectionResult,
+        holdingNote,
+        setHand,
+        handMap,
+        (task) => {
+            setPassageHands(null);
+            setPlannedRange({ from: task.from, to: task.to });
+            loop.setFrom(task.from);
+            loop.setTo(task.to);
+            onPlanPassage?.(task);
+        },
+    );
     const { progress: planProgress, stop: stopPlan } = planPerformance;
     function playKey(event: MidiNoteEvent) {
         // The previous chord's releases still belong to the original hand.
@@ -1546,8 +1570,15 @@ function usePlaySessionValue({
     // Apply the new hand to the score, duet and matcher before starting it.
     // A completed write can continue an open session, never re-open one.
     const continuePlan = useLatest(() => {
-        if (!plannedRange || listenPlayback.active() || keepUp.active() || matcher.active()) return;
-        const keys = planPerformance.advance();
+        if (
+            !plannedRange ||
+            !passageHands ||
+            listenPlayback.active() ||
+            keepUp.active() ||
+            matcher.active()
+        )
+            return;
+        const keys = planPerformance.advance(plannedRange, passageHands, activeHand);
         if (!keys) return;
         rewindPass();
         hidden.restore();
@@ -1564,15 +1595,10 @@ function usePlaySessionValue({
         for (const event of keys) playKey(event);
     });
     useEffect(() => {
-        if (
-            fullscreen &&
-            ready &&
-            planProgress &&
-            activeHand === planProgress.hands[planProgress.step]
-        ) {
-            continuePlan.current();
-        }
-    }, [fullscreen, ready, planProgress, activeHand]);
+        if (!fullscreen || !planProgress) return;
+        if (score.loadError) stopPlan();
+        else if (ready && passageHands) continuePlan.current();
+    }, [fullscreen, ready, planProgress, passageHands, score.loadError, stopPlan]);
 
     // The run's tempo re-referenced to the piece's own, so the results panel reads the
     // lagging hand at the same scale the share grid was built with.

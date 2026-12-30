@@ -1,6 +1,16 @@
 # SPDX-FileCopyrightText: The Klimpi Authors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
+- date: 2026-12-31
+  entries:
+    - body: |-
+        **Play straight through the piece.** In **Daily practice in sections**,
+        finish the last hand of a passage and the next bars appear automatically.
+        Follow the bar numbers above the score. Keep playing until the piece
+        ends, or exit and pick up at the same passage and hand later.
+      zh: |-
+        **分段练习，一次练到曲终**　在「每日分段练习」里，双手合练达标后，谱面会自动切到接下来的四小节。自己设过每段长度，就按设定的长度继续。谱面上方会显示当前小节范围。你可以随时退出，下次从同一段、同一只手接着练。
+
 - date: 2026-12-30
   entries:
     - body: |-

@@ -13,7 +13,13 @@ type Schedule = { on: string; interval: number };
 
 // Only a mastered passage (or an explicit skip of silent bars) commits an
 // endpoint. A hand in progress has no review interval or expiry.
-type Section = Schedule & { to: number; hands?: readonly Hand[]; previous?: Schedule };
+type Section = Schedule & {
+    to: number;
+    hands?: readonly Hand[];
+    previous?: Schedule;
+    // An automatic skip is part of the preceding pass, not a separate undo.
+    autoSkipped?: true;
+};
 type Study = {
     hands?: readonly Hand[];
     step: number;
@@ -40,6 +46,7 @@ export type PlanChange =
           rating: "auto";
           hand: Hand;
           hands: readonly Hand[];
+          handMap?: string;
           result: PassagePerformance;
       };
 export type PlanTask = {
@@ -158,6 +165,8 @@ function validPiece(value: unknown): value is PlanPiece {
             section.to > value.bars ||
             typeof section.on !== "string" ||
             (section.hands !== undefined && !validHands(section.hands)) ||
+            (section.autoSkipped !== undefined &&
+                (section.autoSkipped !== true || !end || section.hands?.length !== 0)) ||
             !(section.hands?.length === 0
                 ? section.interval === 0 && isDateKey(section.on) && section.previous === undefined
                 : validSchedule(section))
@@ -254,11 +263,39 @@ export function addToPlan(
     return next;
 }
 
-// Keep one new passage and at most one review per day. A completed hand
-// unlocks the next hand on these same bars, never another passage today.
+// The player only needs the first unfinished passage, regardless of how
+// many earlier passages are due for review or were completed today.
+export function nextPassage(piece: PlanPiece, today: string): PlanTask | undefined {
+    const end = piece.sections.at(-1)?.to ?? 0;
+    if (end >= piece.bars) return;
+    const { study } = piece;
+    const from = end + 1;
+    const to = end + Math.min(piece.length, piece.bars - end);
+    const tried = study?.rated?.on === today;
+    return {
+        stage: piece.sections.length + 1,
+        from,
+        to,
+        review: false,
+        done: false,
+        tried,
+        continuing: !!study,
+        streak: study?.rated?.streak === 1,
+        canUndo: tried && piece.before !== undefined,
+        hands: study?.hands ?? planHands(piece.handMap, from, to),
+        step: study?.step ?? 0,
+        passedHand: tried && study?.rated?.passed ? study.hands?.[study.step - 1] : undefined,
+        interval: 0,
+        due: null,
+    };
+}
+
+// Always offer the first unfinished passage. Keep today's most recent
+// completion available for its report and undo until the next pass is saved.
+// Reviews still have one independent slot per day.
 export function dayPlan(piece: PlanPiece, today: string) {
     let review: PlanTask | undefined;
-    let fresh: PlanTask | undefined;
+    let completed: PlanTask | undefined;
     let nextReview: string | null = null;
     let end = 0;
     for (const [index, section] of piece.sections.entries()) {
@@ -281,37 +318,19 @@ export function dayPlan(piece: PlanPiece, today: string) {
                 step: Math.max(0, hands.length - 1),
                 continuing: false,
                 streak: false,
-                canUndo: done && (isReview || piece.before !== undefined),
+                canUndo: done && (isReview || (!piece.study && piece.before !== undefined)),
             };
             if (isReview) review = task;
-            else fresh = task;
+            // Silent stretches immediately after a pass belong to that
+            // completion. Its report and undo still refer to the played bars.
+            else if (!section.autoSkipped) completed = task;
         }
         if (due && (!nextReview || due < nextReview)) nextReview = due;
         end = to;
     }
-    if (!fresh && end < piece.bars) {
-        const { study } = piece;
-        const from = end + 1;
-        const to = end + Math.min(piece.length, piece.bars - end);
-        const tried = study?.rated?.on === today;
-        fresh = {
-            stage: piece.sections.length + 1,
-            from,
-            to,
-            review: false,
-            done: false,
-            tried,
-            continuing: !!study,
-            streak: study?.rated?.streak === 1,
-            canUndo: tried && piece.before !== undefined,
-            hands: study?.hands ?? planHands(piece.handMap, from, to),
-            step: study?.step ?? 0,
-            passedHand: tried && study?.rated?.passed ? study.hands?.[study.step - 1] : undefined,
-            interval: 0,
-            due: null,
-        };
-    }
-    const tasks = [review, fresh].filter((task): task is PlanTask => !!task);
+    const tasks = [review, nextPassage(piece, today), !piece.study && completed].filter(
+        (task): task is PlanTask => !!task,
+    );
     return { tasks, nextReview, end };
 }
 
@@ -376,7 +395,12 @@ function applyRating(
             sections[slot] = { ...section, ...previous };
             return { ...piece, sections };
         }
-        if (prior) sections.pop();
+        // Undo the last pass and its silent tail together. Never remove a
+        // later playable passage, even if the system date moved backwards.
+        if (prior) {
+            if (sections.slice(slot + 1).some((s) => s.on !== today || !s.autoSkipped)) return null;
+            sections.splice(slot);
+        }
         return { ...piece, sections, study: piece.before ?? undefined, before: undefined };
     }
     if (offered.done || !validHands(change.hands)) return null;
@@ -411,7 +435,28 @@ function applyRating(
         interval: reviewInterval(task.interval, assessment),
         ...(prior ? { previous: { on: prior.on, interval: prior.interval } } : {}),
     };
-    return task.review ? { ...piece, sections } : { ...piece, sections, study: undefined, before };
+    if (task.review) return { ...piece, sections };
+
+    // Older plans have no hand map. Use the actual score when graduating
+    // from the first passage, including to decide which bars are silent.
+    const handMap = change.handMap ?? piece.handMap;
+    if (handMap !== undefined) {
+        if (
+            handMap.length !== piece.bars ||
+            !/^[brls-]+$/.test(handMap) ||
+            (piece.handMap !== undefined && piece.handMap !== handMap)
+        )
+            return null;
+        // Commit the whole transition under the same lock. Rests and tied
+        // continuations need neither a keystroke nor a review date.
+        for (let end = task.to; end < piece.bars; ) {
+            const to = Math.min(end + piece.length, piece.bars);
+            if (planHands(handMap, end + 1, to).length) break;
+            sections.push({ to, hands: [], on: today, interval: 0, autoSkipped: true });
+            end = to;
+        }
+    }
+    return { ...piece, handMap, sections, study: undefined, before };
 }
 
 // Match the piece on screen, preserving other tabs' work on other pieces.

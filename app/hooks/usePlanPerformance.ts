@@ -6,15 +6,22 @@ import { todayKey } from "../../core/daily";
 import type { Hand } from "../../core/matcher";
 import type { MidiNoteEvent } from "../../core/midi";
 import type { PassagePerformance } from "../../core/passagePerformance";
-import { passageTask, type PlanPiece, type PlanTask, samePlanPiece } from "../../core/practicePlan";
+import {
+    nextPassage,
+    passageTask,
+    type PlanPiece,
+    type PlanTask,
+    samePlanPiece,
+} from "../../core/practicePlan";
 import { usePracticePlanStore } from "../contexts/services";
+import { useLatest } from "./useLatest";
 
 type Attempt = { piece: PlanPiece; today: string; task: PlanTask };
 type Completion = Attempt & { result: PassagePerformance };
 type Status = "saving" | "saved" | "changed" | "failed";
 type Pass = {
     attempt: Attempt;
-    phase: "playing" | "releasing" | "saving" | "starting";
+    phase: "playing" | "releasing" | "saving" | "turning" | "starting";
     keys: MidiNoteEvent[];
 };
 
@@ -29,8 +36,11 @@ export function usePlanPerformance(
     result: PassagePerformance | null,
     holdingNote: boolean,
     setHand: (hand: Hand) => void,
+    handMap?: string,
+    openPassage?: (task: PlanTask) => void,
 ) {
     const store = usePracticePlanStore();
+    const open = useLatest(openPassage);
     const active = useRef<Pass | null>(null);
     const [progress, setProgress] = useState<Attempt | null>(null);
     const [record, setRecord] = useState<{ run: Completion; status: Status } | null>(null);
@@ -102,6 +112,14 @@ export function usePlanPerformance(
         return true;
     }
 
+    const isCurrent = useCallback(
+        ({ piece }: Attempt) => {
+            const found = store.load().find((entry) => entry.id === piece.id);
+            return !!found && samePlanPiece(found, piece);
+        },
+        [store],
+    );
+
     const save = useCallback(
         async (run: Completion, owner?: Pass) => {
             setRecord({ run, status: "saving" });
@@ -111,6 +129,7 @@ export function usePlanPerformance(
                 stage,
                 hand: hands[step]!,
                 hands,
+                handMap,
                 result,
                 rating: "auto",
             });
@@ -120,37 +139,58 @@ export function usePlanPerformance(
             if (!owner || active.current !== owner) return;
             const saved =
                 edit.status === "saved" ? edit.pieces.find((p) => p.id === piece.id) : undefined;
-            const next = saved && passageTask(saved, today, task, hands);
+            // Only new work runs through the piece. A scheduled review is
+            // one pass, even if there is also a new passage due today.
+            const next = saved && !task.review ? nextPassage(saved, today) : undefined;
             const hand = next?.hands[next.step];
-            if (!saved || !next || next.done || !hand) {
+            const turning = next && next.stage !== stage;
+            if (!saved || !next || !hand || (turning && !open.current)) {
                 stop();
                 return;
             }
             const attempt = { piece: saved, today, task: next };
-            active.current = { attempt, phase: "starting", keys: owner.keys };
+            if (turning && !isCurrent(attempt)) {
+                stop();
+                setRecord({ run, status: "changed" });
+                return;
+            }
+            active.current = { attempt, phase: turning ? "turning" : "starting", keys: owner.keys };
             setHand(hand);
             setProgress(attempt);
+            if (turning) {
+                setRecord(null);
+                open.current?.(next);
+            }
         },
-        [store, stop, setHand],
+        [store, stop, setHand, handMap, isCurrent],
     );
 
     useEffect(() => {
         const pass = active.current;
         if (!result || holdingNote || pass?.phase !== "releasing") return;
         pass.phase = "saving";
-        void save({ ...pass.attempt, result }, pass);
+        // New work can span midnight. Date it on the final lift, keeping
+        // the original piece snapshot for the locked write. A scheduled
+        // review and a manual retry stay bound to the day they were offered.
+        const { attempt } = pass;
+        const today = attempt.task.review ? attempt.today : todayKey(new Date());
+        void save({ ...attempt, today, result }, pass);
     }, [result, holdingNote, save]);
 
     // Claim a committed continuation once. A different tab can change the
     // assignment between the write and the render that applies its hand.
-    function advance() {
+    function advance(range: { from: number; to: number }, hands: readonly Hand[], hand: Hand) {
         const pass = active.current;
-        if (pass?.phase !== "starting" || pass.attempt !== progress) return;
-        const current = store.load().find((entry) => entry.id === progress.piece.id);
+        if ((pass?.phase !== "starting" && pass?.phase !== "turning") || pass.attempt !== progress)
+            return;
+        const { task } = progress;
         if (
-            !current ||
-            !samePlanPiece(current, progress.piece) ||
-            progress.today !== todayKey(new Date())
+            !isCurrent(progress) ||
+            task.from !== range.from ||
+            task.to !== range.to ||
+            task.hands[task.step] !== hand ||
+            task.hands.length !== hands.length ||
+            task.hands.some((value, index) => value !== hands[index])
         ) {
             stop();
             setRecord((value) => value && { ...value, status: "changed" });
@@ -168,6 +208,7 @@ export function usePlanPerformance(
         savedHand,
         lastStrike,
         defer,
+        turning: () => active.current?.phase === "turning",
         advance,
         stop,
         progress: progress?.task,
