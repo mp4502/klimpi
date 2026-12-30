@@ -913,6 +913,7 @@ export function useScoreMatcher(
 
     return {
         practicing,
+        active: () => practicingRef.current,
         expected,
         upcoming,
         done,

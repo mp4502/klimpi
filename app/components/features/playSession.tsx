@@ -18,6 +18,7 @@ import type { PlayOptions } from "../../../core/playOptions";
 import { type PracticeBars, practiceBars } from "../../../core/practiceHeat";
 import { type PracticeSuggestion, suggestPractice } from "../../../core/practiceSuggestion";
 import { gradedTally } from "../../../core/matcher";
+import type { MidiNoteEvent } from "../../../core/midi";
 import { runSettled, settleFinishedRun } from "../../../core/runEnd";
 import { tempoScale } from "../../../core/runOutcome";
 import { gradeOf } from "../../../core/scoreDifficulty";
@@ -338,6 +339,9 @@ function usePlaySessionValue({
     // A "play full screen" mode that strips everything down to one score and the keys.
     const { fullscreen, enter: enterFullscreen, exit: exitFullscreen } = useFullscreen(rootRef);
     const compact = narrowOrShort || fullscreen;
+    // A landscape phone needs both staves visible under the hand progress.
+    const short = useMediaQuery("(max-height: 480px)");
+    const shortPlan = plan && fullscreen && short;
     // In full screen the keyboard can be folded away, handing all the height to the
     // score — what a player on a real MIDI piano wants.
     const [folded, setFolded] = useState(false);
@@ -402,7 +406,8 @@ function usePlaySessionValue({
     // A link may open the piece with one hand already switched off — the "one hand at a
     // time" suggestion hands you the control rather than describing it. A single-staff
     // piece ignores it below, where activeHand is settled.
-    const [hand, setHand] = useState<Hand>(options?.hands ?? "both");
+    const openingHand = options?.hands ?? (plan ? "right" : "both");
+    const [hand, setHand] = useState<Hand>(openingHand);
 
     // The finished self-paced run's result — the grade and every surface derived from
     // it (per-note strip, share grid, tempo curve) plus the save verdict — owned as one
@@ -459,6 +464,7 @@ function usePlaySessionValue({
         onReload: () => {
             if (plan) {
                 setPassageHands(null);
+                planPerformance.clear();
                 matcher.reset();
             }
             clearFeedback();
@@ -489,7 +495,8 @@ function usePlaySessionValue({
             // when it asked for nothing — this runs after mount, so seeding the state alone
             // would be undone here the moment the score finished rendering.
             if (freshPiece) {
-                setHand(options?.hands ?? "both");
+                const resume = plannedRange && planPerformance.savedHand(id, bars, plannedRange);
+                setHand(resume ?? openingHand);
                 loop.reseedWholeSong(bars);
                 const asked = options?.loop;
                 if (asked && asked.from <= bars) {
@@ -522,8 +529,8 @@ function usePlaySessionValue({
     // where that hand rests start on the first playable stage. Everyone,
     // including the matcher and duet, reads the same effective hand.
     const activeHand: Hand = plan
-        ? options?.hands && passageHands?.includes(options.hands)
-            ? options.hands
+        ? passageHands?.includes(hand)
+            ? hand
             : (passageHands?.[0] ?? "both")
         : staffCount < 2
           ? "both"
@@ -737,6 +744,20 @@ function usePlaySessionValue({
     prefetchSamplesRef.current = prefetchSamples;
 
     const timedKeyHints = holdBars && !micListening;
+    // Give each pass a fresh clock and clear the previous ink in place.
+    // Rebuilding the engraving would move the keyboard under the player.
+    const rewindPass = () => {
+        stumbledRef.current.clear();
+        recorder.begin({
+            tempo: readTempo(),
+            partial: recorder.partial.current,
+            pedalDown: pedalHeld("sustain"),
+            at: scheduler.now(),
+        });
+        clearPaint();
+        played.clear();
+        timing.rewind();
+    };
     const matcher = useScoreMatcher(getOsmd, {
         passage: plannedRange,
         onAttack: (hit) => {
@@ -756,6 +777,10 @@ function usePlaySessionValue({
         marks,
         forgiving: aids.forgiving,
         onPass: () => {
+            if (plannedRange) {
+                planPerformance.lastStrike();
+                loopPractice.stop();
+            }
             if (!recorder.partial.current) finishPass(practiceBars(recorder.capture.current.notes));
         },
         // A loop coming round again clears what the last pass drew. Without it the second
@@ -772,18 +797,7 @@ function usePlaySessionValue({
         // are the next thing to read, so the drill gives them back.
         onLap: ({ index }) => {
             loopPractice.lap();
-            stumbledRef.current.clear();
-            // Each lap has its own recording clock. Keep a long drill bounded and
-            // avoid appending new zero-based onsets to the previous lap's capture.
-            recorder.begin({
-                tempo: readTempo(),
-                partial: recorder.partial.current,
-                pedalDown: pedalHeld("sustain"),
-                at: scheduler.now(),
-            });
-            clearPaint();
-            played.clear();
-            timing.rewind();
+            rewindPass();
             vanishing.rewind(index);
         },
         // A written repeat sends the reader back over bars they have already played, and
@@ -877,6 +891,7 @@ function usePlaySessionValue({
     // and under Listen when Listen is what took over. A run that reached its end rings
     // out instead: the other hand's closing notes are the end of the piece.
     const stopSelfPaced = ({ ringOut = false }: { ringOut?: boolean } = {}) => {
+        planPerformance.stop();
         if (!keepUp.active()) train({ type: "stop" });
         loopPractice.stop();
         if (!ringOut) {
@@ -899,19 +914,28 @@ function usePlaySessionValue({
         setPedal: synth.setPedal,
     });
     const holdingNote = funnel.holding;
-    const planPerformance = usePlanPerformance(matcher.sectionResult, holdingNote);
+    const planPerformance = usePlanPerformance(matcher.sectionResult, holdingNote, setHand);
+    const { progress: planProgress, stop: stopPlan } = planPerformance;
+    function playKey(event: MidiNoteEvent) {
+        // The previous chord's releases still belong to the original hand.
+        // A burst can finish another short passage, so replay buffered keys
+        // through this same boundary.
+        if (plannedRange && planPerformance.defer(event, funnel.isHeld(event.note))) return;
+        if (event.kind === "noteon") {
+            funnel.listener.onNoteOn(event);
+        } else {
+            played.release(event.note);
+            timing.release(event);
+            funnel.listener.onNoteOff(event);
+        }
+    }
     // The play surface: the computer keyboard is one of the three ways to play here,
     // so it takes the keys it needs while this is mounted.
     useMidiInput({
         ...funnel.listener,
         keys: true,
-        onNoteOff: (event) => {
-            // The provider emits the last release across all sources. Lift the
-            // wrong head immediately, even during a rest, after Stop or on mic.
-            played.release(event.note);
-            timing.release(event);
-            funnel.listener.onNoteOff(event);
-        },
+        onNoteOn: playKey,
+        onNoteOff: playKey,
     });
     // The funnel moves the engine's pedals as they change; a pedal already held when the
     // surface opens has no change left to send.
@@ -966,12 +990,10 @@ function usePlaySessionValue({
     // A practice run in progress holds the app-wide activity signal, so a
     // service-worker reload arriving mid-run waits until the run ends. The
     // effect cleanup ends it on finish, abort or unmount alike.
+    const practicing = matcher.practicing || !!planProgress;
     useEffect(() => {
-        if (!matcher.practicing) {
-            return;
-        }
-        return services.activity.begin();
-    }, [matcher.practicing, services.activity]);
+        if (practicing) return services.activity.begin();
+    }, [practicing, services.activity]);
 
     // The listening transport — Listen and take-replay share one cursor walk, one clock,
     // one stop. It reads the loop range and tempo live, marks the score as painted when its
@@ -1022,10 +1044,11 @@ function usePlaySessionValue({
     // is left alone — it makes no sound of its own and waits indefinitely, so there is
     // nothing to interrupt.
     const leavePlaySurface = useCallback(() => {
+        stopPlan();
         listenPlayback.stop();
         keepUp.stop();
         exitFullscreen();
-    }, [listenPlayback, keepUp, exitFullscreen]);
+    }, [listenPlayback, keepUp, exitFullscreen, stopPlan]);
 
     // Re-centre the treadmill as the matcher advances through the piece — the cursor
     // position isn't a value centerCursor reads, so depend on done/practicing to fire it.
@@ -1149,13 +1172,13 @@ function usePlaySessionValue({
     // Only for the run that is on the surface. Anything that takes the stage after a
     // finished run forgets its completion (endFinishedRun below); left standing, it would
     // close the full screen the next run had just opened.
-    // The passage ends on key-up too, but only a whole run can earn a grade or take.
+    // The plan owns the surface through the last key-up and the save between passes.
     const finished = matcher.complete || matcher.sectionResult !== null;
     useEffect(() => {
-        if (fullscreen && runSettled({ complete: finished, holdingNote })) {
+        if (fullscreen && !planProgress && runSettled({ complete: finished, holdingNote })) {
             exitFullscreen();
         }
-    }, [finished, fullscreen, holdingNote, exitFullscreen]);
+    }, [finished, fullscreen, holdingNote, exitFullscreen, planProgress]);
 
     // Ending a run when the surface goes quiet. The order is the logic — see useEndRun,
     // which also silences the module-singleton audio engine on unmount.
@@ -1187,7 +1210,7 @@ function usePlaySessionValue({
     // Each run commits to an instrument as it starts; the commitment is let go of once
     // nothing is playing, so between runs a note is the recorded piano whenever its
     // recording is there.
-    const running = listenPlayback.playing || keepUp.running || matcher.practicing;
+    const running = listenPlayback.playing || keepUp.running || practicing;
     useVoiceCommitment(running);
     useEffect(() => {
         if (!running) {
@@ -1465,6 +1488,7 @@ function usePlaySessionValue({
                 // Listen mid-repeat carries on over the pass that was playing.
                 fromOrdinal,
             );
+            if (plannedRange && !matcher.active()) stopSelfPaced();
         };
         // A sight-read gets its moment to take the piece in first — key, metre, shape —
         // exactly as a real sight-reading test does. Off the mode, the run starts now:
@@ -1512,13 +1536,43 @@ function usePlaySessionValue({
             aids.noteHints === "always" || (aids.noteHints === "miss" && matcher.missedHere);
         return helping ? matcher.expected : [];
     })();
-    // A run ending — stop, restart or completion all drop `practicing` — leaves no
-    // note left to hold, so drain any fills still shrinking.
+    // A planned pass waits for the last finger to lift. Let its duration
+    // guide finish with the key, then drain any fills before the next pass.
+    const showHolds = matcher.practicing || (!!planProgress && holdingNote);
     useEffect(() => {
-        if (!matcher.practicing) {
-            holdIndicator.clear();
+        if (!showHolds) holdIndicator.clear();
+    }, [showHolds, holdIndicator.clear]);
+
+    // Apply the new hand to the score, duet and matcher before starting it.
+    // A completed write can continue an open session, never re-open one.
+    const continuePlan = useLatest(() => {
+        if (!plannedRange || listenPlayback.active() || keepUp.active() || matcher.active()) return;
+        const keys = planPerformance.advance();
+        if (!keys) return;
+        rewindPass();
+        hidden.restore();
+        vanishing.restore();
+        hidden.conceal();
+        vanishing.arm();
+        accompaniment.prime(plannedRange);
+        loopPractice.begin({ looped: true, pieceId: ephemeral ? undefined : id });
+        matcher.start(0, plannedRange);
+        if (!matcher.active()) {
+            stopSelfPaced();
+            return;
         }
-    }, [matcher.practicing, holdIndicator.clear]);
+        for (const event of keys) playKey(event);
+    });
+    useEffect(() => {
+        if (
+            fullscreen &&
+            ready &&
+            planProgress &&
+            activeHand === planProgress.hands[planProgress.step]
+        ) {
+            continuePlan.current();
+        }
+    }, [fullscreen, ready, planProgress, activeHand]);
 
     // The run's tempo re-referenced to the piece's own, so the results panel reads the
     // lagging hand at the same scale the share grid was built with.
@@ -1610,6 +1664,7 @@ function usePlaySessionValue({
             gradePanelRef,
             fullscreen,
             compact,
+            shortPlan,
             leavePlaySurface,
             hideKeyboard,
             toggleKeyboard,
@@ -1630,6 +1685,7 @@ function usePlaySessionValue({
         [
             fullscreen,
             compact,
+            shortPlan,
             leavePlaySurface,
             hideKeyboard,
             toggleKeyboard,
@@ -1758,7 +1814,15 @@ function usePlaySessionValue({
     const run = {
         // Transports and the run.
         matcher,
+        planProgress,
         planFeedback: planPerformance.feedback,
+        clearPlanFeedback: () => {
+            planPerformance.clear();
+            matcher.reset();
+            const restored =
+                plannedRange && planPerformance.savedHand(id, measureCount, plannedRange);
+            if (restored) setHand(restored);
+        },
         keepUp,
         listenPlayback,
         ghostRace,
@@ -1862,7 +1926,7 @@ export function PlaySessionProvider({
                                 ref={shell.rootRef}
                                 className={
                                     shell.fullscreen
-                                        ? "fixed inset-0 z-50 flex flex-col gap-2 bg-surface p-3"
+                                        ? `fixed inset-0 z-50 flex flex-col bg-surface ${shell.shortPlan ? "gap-1 p-1" : "gap-2 p-3"}`
                                         : "space-y-3"
                                 }
                             >

@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { Link, MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { todayKey } from "../../core/daily";
+import { shiftDay } from "../../core/dateKey";
 import { DEFAULT_DRILL, generateDrill } from "../../core/drill";
 import type { Hand } from "../../core/matcher";
 import { buildScore } from "../../core/musicxmlBuild";
@@ -30,6 +31,23 @@ const id = "planned";
 const page = `/en/play/${id}`;
 const planBar = () => screen.findByRole("region", { name: m.plan_title() }, { timeout: 30000 });
 const practice = () => fireEvent.click(screen.getByRole("button", { name: m.action_practice() }));
+const progress = () => screen.getByRole("status", { name: m.plan_title() });
+
+async function expectStep(hand: string, counts: number[], notes = 1) {
+    await waitFor(() => {
+        const steps = progress();
+        expect(steps.querySelector('[aria-current="step"]')?.textContent).toContain(hand);
+        expect(
+            Array.from(steps.querySelectorAll("li"), (el) => el.lastElementChild?.textContent),
+        ).toEqual(counts.map((value) => `${value}/2`));
+        expect(screen.getByText(`0/${notes}`)).toBeTruthy();
+    });
+}
+
+async function exitPlan() {
+    fireEvent.click(screen.getByRole("button", { name: m.action_exit_fullscreen() }));
+    await planBar();
+}
 
 // One chord with two distinct pitches. Either pitch can finish its own
 // hand's run, and neither can finish the last stage alone.
@@ -57,7 +75,7 @@ async function playPhrase(
         beforeRelease,
     }: { wrong?: boolean; beforeRelease?: () => void | Promise<void> } = {},
 ) {
-    practice();
+    if (!screen.queryByRole("status", { name: m.plan_title() })) practice();
     await screen.findByText("0/4");
     const c = 72;
     await act(async () => {
@@ -72,7 +90,6 @@ async function playPhrase(
     });
     await beforeRelease?.();
     await act(async () => input.emit([0x80, c, 0], times[3] + 100));
-    await planBar();
 }
 
 async function openPlan(
@@ -82,12 +99,14 @@ async function openPlan(
         music,
         hand,
         melody = false,
+        review = false,
         input,
     }: {
         rests?: boolean;
         music?: string;
         hand?: Hand;
         melody?: boolean;
+        review?: boolean;
         input?: FakeMidiInput;
     } = {},
 ) {
@@ -119,6 +138,13 @@ async function openPlan(
         bundled: false,
     });
     await services.practicePlan.add([score]);
+    if (review) {
+        const section = { on: shiftDay(todayKey(new Date()), -7), to: bars, interval: 7 };
+        services.store.set(
+            "klimpi:practice-plan",
+            JSON.stringify([{ ...services.practicePlan.load()[0], sections: [section] }]),
+        );
+    }
     const props = { params: { scoreId: id } } as unknown as Route.ComponentProps;
     const url = `${page}?loop=1-${Math.min(4, bars)}&plan=1${hand ? `&hands=${hand}` : ""}`;
     render(
@@ -139,33 +165,289 @@ async function openPlan(
 }
 
 describe("a passage from today's plan", () => {
+    it("restarts four bars after a slip, keeps the first clean pass and stops after the second", async () => {
+        const input = fakeMidiInput();
+        const { services } = await openPlan(4, { input });
+        practice();
+        const pass = async (offset: number, wrong = false) => {
+            await screen.findByText("0/16");
+            await act(async () => {
+                for (let i = 0; i < 16; i++) {
+                    const at = offset + 500 * i;
+                    if (wrong && i === 2) {
+                        input.emit([0x90, 74, 80], at - 200);
+                        input.emit([0x80, 74, 0], at - 100);
+                    }
+                    input.emit([0x90, 72, 80], at);
+                    input.emit([0x80, 72, 0], at + 150);
+                }
+            });
+        };
+        await pass(1000, true);
+        await waitFor(() =>
+            expect(services.practicePlan.load()[0]?.study?.rated?.passed).toBe(false),
+        );
+        expect(screen.getByRole("button", { name: m.action_exit_fullscreen() })).toBeTruthy();
+        await pass(9000);
+        await waitFor(() => expect(services.practicePlan.load()[0]?.study?.rated?.streak).toBe(1));
+        await pass(17000);
+        await screen.findByText(m.plan_done());
+        expect(services.practiceLog.load()[0]?.notes).toBe(48);
+        expect(services.takes.list(id)).toEqual([]);
+        expect(Element.prototype.requestFullscreen).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the next note when MIDI releases and strikes again before a save settles", async () => {
+        const input = fakeMidiInput();
+        const { services } = await openPlan(1, { input });
+        practice();
+        await screen.findByText("0/4");
+        await act(async () => {
+            for (let n = 0; n < 8; n++) {
+                input.emit([0x90, 72, 80], 1000 + n * 500);
+                input.emit([0x80, 72, 0], 1100 + n * 500);
+            }
+        });
+        await screen.findByText(m.plan_done());
+        expect(services.practiceLog.load()[0]?.notes).toBe(8);
+    });
+
+    it("uses the current hand for every step in a single burst of MIDI input", async () => {
+        const input = fakeMidiInput();
+        const { services } = await openPlan(1, { input, music: chord });
+        practice();
+        await expectStep(m.hand_right(), [0, 0, 0]);
+        await act(async () => {
+            const passes = [[64], [64], [60], [60], [64, 60], [60, 64]];
+            for (const [i, notes] of passes.entries()) {
+                for (const note of notes) input.emit([0x90, note, 80], 1000 + i * 500);
+                for (const note of notes) input.emit([0x80, note, 0], 1300 + i * 500);
+            }
+        });
+        await screen.findByText(m.plan_done());
+        expect(services.practiceLog.load()[0]?.notes).toBe(6);
+        expect(services.practicePlan.load()[0]?.sections[0]?.hands).toEqual([
+            "right",
+            "left",
+            "both",
+        ]);
+    });
+
+    it("keeps the app busy while saving but an exit cancels the next pass and any buffered keys", async () => {
+        const input = fakeMidiInput();
+        const { services } = await openPlan(1, { input });
+        const gate = Promise.withResolvers<void>();
+        const plan = services.practicePlan;
+        const save = plan.commit;
+        const commit = vi.spyOn(plan, "commit").mockImplementationOnce(async (...args) => {
+            await gate.promise;
+            return save(...args);
+        });
+        await playPhrase(input, [1000, 1500, 2000, 2500]);
+        expect(commit).toHaveBeenCalledTimes(1);
+        expect(services.activity.active()).toBe(true);
+        await act(async () => {
+            input.emit([0x90, 72, 80], 3000);
+            input.emit([0x80, 72, 0], 3100);
+        });
+        await exitPlan();
+        await act(async () => gate.resolve());
+        await screen.findByText(m.plan_streak());
+        expect(services.activity.active()).toBe(false);
+        expect(screen.queryByRole("status", { name: m.plan_title() })).toBeNull();
+        practice();
+        await expectStep(m.drill_hands_one(), [1], 4);
+        await exitPlan();
+        expect(services.practiceLog.load()[0]?.notes).toBe(4);
+        expect(commit).toHaveBeenCalledTimes(1);
+    });
+
+    it("stops without advancing on a failed save and retries that result only", async () => {
+        const input = fakeMidiInput();
+        const { services } = await openPlan(1, { input });
+        const plan = services.practicePlan;
+        const commit = vi.spyOn(plan, "commit").mockResolvedValueOnce({ status: "failed" });
+        await playPhrase(input, [1000, 1500, 2000, 2500]);
+        await screen.findByText(m.storage_write_failed());
+        expect(plan.load()[0]?.study).toBeUndefined();
+        fireEvent.click(screen.getByRole("button", { name: m.play_retry() }));
+        await screen.findByText(m.plan_streak());
+        expect(commit).toHaveBeenCalledTimes(2);
+        expect(screen.queryByRole("status", { name: m.plan_title() })).toBeNull();
+        expect(services.practiceLog.load()[0]?.notes).toBe(4);
+    });
+
+    it("aborts on a keyboard blur instead of rating the last held note", async () => {
+        const { services } = await openPlan(1, { music: chord });
+        practice();
+        await expectStep(m.hand_right(), [0, 0, 0]);
+        fireEvent.keyDown(window, { key: "c", code: "KeyC" });
+        await screen.findByText("1/1");
+        fireEvent(window, new Event("blur"));
+        await planBar();
+        expect(services.practicePlan.load()[0]?.study).toBeUndefined();
+    });
+
+    it("keeps the MIDI piano active on blur but ignores an all-notes-off as a final lift", async () => {
+        const input = fakeMidiInput();
+        const { services } = await openPlan(1, { input });
+        const commit = vi.spyOn(services.practicePlan, "commit");
+        await playPhrase(input, [1000, 1500, 2000, 2500], {
+            beforeRelease() {
+                fireEvent(window, new Event("blur"));
+                expect(commit).not.toHaveBeenCalled();
+            },
+        });
+        await expectStep(m.drill_hands_one(), [1], 4);
+        await playPhrase(input, [3000, 3500, 4000, 4500], {
+            beforeRelease() {
+                act(() => input.emit([0xb0, 123, 0], 4550));
+            },
+        });
+        expect(commit).toHaveBeenCalledTimes(1);
+        await planBar();
+        expect(services.practicePlan.load()[0]?.sections).toHaveLength(0);
+    });
+
+    it("keeps a due review to a single performance even when the first pass is difficult", async () => {
+        const input = fakeMidiInput();
+        const { services } = await openPlan(1, { input, review: true });
+        await playPhrase(input, [1000, 1500, 2000, 2500], {
+            wrong: true,
+            beforeRelease() {
+                expect(progress().textContent).toContain(m.plan_review());
+                expect(progress().textContent).not.toContain("/2");
+            },
+        });
+        await screen.findByText(m.plan_done_review());
+        expect(services.practicePlan.load()[0]?.sections[0]?.interval).toBe(1);
+    });
+
+    it("accepts a left-hand pickup before the last right-hand release and resumes the saved hand", async () => {
+        const { services } = await openPlan(1, { music: chord, hand: "right" });
+        practice();
+        await expectStep(m.hand_right(), [0, 0, 0]);
+        strike("E 4");
+        await expectStep(m.hand_right(), [1, 0, 0]);
+        const right = screen.getByLabelText("E 4");
+        const left = screen.getByLabelText("C 4");
+        fireEvent.pointerDown(right, { pointerId: 1 });
+        fireEvent.pointerDown(left, { pointerId: 2 });
+        expect(services.practicePlan.load()[0]?.study?.step).toBe(0);
+        fireEvent.pointerUp(right, { pointerId: 1 });
+        await waitFor(() =>
+            expect(progress().querySelector('[aria-current="step"]')?.textContent).toContain(
+                m.hand_left(),
+            ),
+        );
+        expect(services.practicePlan.load()[0]?.study?.rated?.streak).toBeUndefined();
+        fireEvent.pointerUp(left, { pointerId: 2 });
+        await expectStep(m.hand_left(), [2, 1, 0]);
+        await exitPlan();
+
+        // The link still names another hand. The saved checkpoint wins.
+        fireEvent.click(screen.getByRole("link", { name: "Reopen" }));
+        await screen.findByText(m.plan_streak());
+        practice();
+        await expectStep(m.hand_left(), [2, 1, 0]);
+        strike("E 4");
+        strike("C 4");
+        await expectStep(m.hand_left(), [2, 0, 0]);
+        await exitPlan();
+        expect(screen.getByText(m.plan_advice_notes())).toBeTruthy();
+    });
+
+    it("restores the previous hand and streak after undoing a switch", async () => {
+        const { services } = await openPlan(1, { music: chord });
+        practice();
+        await expectStep(m.hand_right(), [0, 0, 0]);
+        strike("E 4");
+        await expectStep(m.hand_right(), [1, 0, 0]);
+        strike("E 4");
+        await expectStep(m.hand_left(), [2, 0, 0]);
+        await exitPlan();
+        fireEvent.click(screen.getByRole("button", { name: m.plan_undo() }));
+        await screen.findByText(m.plan_streak());
+        fireEvent.click(await screen.findByRole("button", { name: m.action_practice() }));
+        await expectStep(m.hand_right(), [1, 0, 0]);
+        strike("E 4");
+        await expectStep(m.hand_left(), [2, 0, 0]);
+        expect(services.practicePlan.load()[0]?.study?.step).toBe(1);
+    });
+
+    it("does not restart a saved pass when a second tab changes it before the hand switches", async () => {
+        const input = fakeMidiInput();
+        const { services } = await openPlan(1, { input });
+        const plan = services.practicePlan;
+        const save = plan.commit;
+        const commit = vi.spyOn(plan, "commit").mockImplementationOnce(async (...args) => {
+            const result = await save(...args);
+            if (result.status === "saved") {
+                await plan.change(result.pieces[0]!, args[1], { stage: 1, rating: "undo" });
+            }
+            return result;
+        });
+        await playPhrase(input, [1000, 1500, 2000, 2500]);
+        await screen.findByText(m.plan_changed());
+        expect(plan.load()[0]?.study).toBeUndefined();
+        expect(commit).toHaveBeenCalledTimes(1);
+    });
+
     it("starts an old link on the right, then matches left and both afresh on the very same bar", async () => {
-        const { services, audio } = await openPlan(1, { music: chord, melody: true });
+        const { services } = await openPlan(1, { music: chord, melody: true });
         reveal(m.run_group_practice_title);
         expect(screen.queryByRole("tablist", { name: m.hand_label() })).toBeNull();
         reveal(m.run_group_sheet_title);
         expect(screen.queryByRole("tablist", { name: m.reduction_label() })).toBeNull();
 
-        async function start(hand: string) {
-            await planBar();
+        practice();
+        await expectStep(m.hand_right(), [0, 0, 0]);
+        strike("C 4");
+        expect(screen.getByText("0/1")).toBeTruthy();
+        await exitPlan();
+        expect(services.practicePlan.load()[0]?.study).toBeUndefined();
+
+        practice();
+        await expectStep(m.hand_right(), [0, 0, 0]);
+        strike("E 4");
+        await expectStep(m.hand_right(), [1, 0, 0]);
+        strike("E 4");
+        await expectStep(m.hand_left(), [2, 0, 0]);
+        expect(progress().textContent).toContain(`${m.plan_last_pass()} · ${m.hand_right()}`);
+        strike("C 4");
+        await expectStep(m.hand_left(), [2, 1, 0]);
+        strike("C 4");
+        await expectStep(m.hand_both(), [2, 2, 0]);
+        strike("E 4");
+        expect(screen.getByText("0/1")).toBeTruthy();
+        strike("C 4");
+        await expectStep(m.hand_both(), [2, 2, 1]);
+        expect(services.practicePlan.load()[0]?.sections).toHaveLength(0);
+        strike("E 4");
+        strike("C 4");
+        await screen.findByText(m.plan_done());
+        expect(Element.prototype.requestFullscreen).toHaveBeenCalledTimes(2);
+        // A chord counts as one cleared group in the practice log.
+        expect(services.practiceLog.load()[0]?.notes).toBe(6);
+        expect(services.prefs.load().reduction).toBe("melody");
+
+        fireEvent.click(screen.getByRole("link", { name: "Ordinary" }));
+        await screen.findByRole("button", { name: m.run_group_sheet_title() });
+        reveal(m.run_group_sheet_title);
+        expect(chosen(m.reduction_label)).toBe(m.reduction_melody());
+    });
+
+    it("lets a player exit after switching hands and listen to just that part without rating it", async () => {
+        const { services, audio } = await openPlan(1, { music: chord, melody: true });
+        async function listenToNext(key: string, next: string, counts: number[], heard: number[]) {
             practice();
             await screen.findByText("0/1");
-            expect(screen.getByText(hand)).toBeTruthy();
-        }
-        async function repeat(hand: string) {
-            await screen.findByText(m.plan_streak());
-            expect(screen.queryByText(m.plan_done())).toBeNull();
-            expect(services.practicePlan.load()[0]?.sections).toHaveLength(0);
-            await start(hand);
-        }
-        async function next(hand: string, heard: number[]) {
-            const link = await screen.findByRole("link", { name: m.plan_hand_next({ hand }) });
-            expect(screen.queryByText(m.plan_done())).toBeNull();
-            expect(screen.queryByRole("button", { name: m.action_practice() })).toBeNull();
-            expect(screen.queryByRole("button", { name: m.action_listen() })).toBeNull();
-            fireEvent.click(link);
-            await screen.findByText(m.plan_clear_hint());
-            expect(screen.queryByText(m.plan_auto_title())).toBeNull();
+            strike(key);
+            await waitFor(() => expect(progress().textContent).toContain("1/2"));
+            await screen.findByText("0/1");
+            strike(key);
+            await expectStep(next, counts);
+            await exitPlan();
             const before = services.practicePlan.load();
             const at = audio.strikes.length;
             fireEvent.click(screen.getByRole("button", { name: m.action_listen() }));
@@ -177,38 +459,9 @@ describe("a passage from today's plan", () => {
                     .sort(),
             ).toEqual(heard);
             expect(services.practicePlan.load()).toBe(before);
-            expect(screen.queryByText(m.plan_auto_title())).toBeNull();
-            await start(hand);
         }
-
-        await start(m.hand_right());
-        strike("C 4");
-        expect(screen.getByText("0/1")).toBeTruthy();
-        fireEvent.click(screen.getByRole("button", { name: m.action_exit_fullscreen() }));
-        await planBar();
-        expect(services.practicePlan.load()[0]?.study).toBeUndefined();
-        await start(m.hand_right());
-        strike("E 4");
-        await repeat(m.hand_right());
-        strike("E 4");
-        await next(m.hand_left(), [60]);
-        strike("C 4");
-        await repeat(m.hand_left());
-        strike("C 4");
-        await next(m.hand_both(), [60, 64]);
-        strike("E 4");
-        expect(screen.getByText("0/1")).toBeTruthy();
-        strike("C 4");
-        await repeat(m.hand_both());
-        strike("E 4");
-        strike("C 4");
-        await screen.findByText(m.plan_done());
-        expect(services.prefs.load().reduction).toBe("melody");
-
-        fireEvent.click(screen.getByRole("link", { name: "Ordinary" }));
-        await screen.findByRole("button", { name: m.run_group_sheet_title() });
-        reveal(m.run_group_sheet_title);
-        expect(chosen(m.reduction_label)).toBe(m.reduction_melody());
+        await listenToNext("E 4", m.hand_left(), [2, 0, 0], [60]);
+        await listenToNext("C 4", m.hand_both(), [2, 2, 0], [60, 64]);
     });
 
     it.each([
@@ -223,13 +476,10 @@ describe("a passage from today's plan", () => {
             );
             await openPlan(1, { music, hand });
             practice();
-            await screen.findByText("0/1");
-            expect(screen.getByText(label())).toBeTruthy();
+            await expectStep(label(), [0]);
             strike(playable);
-            await screen.findByText(m.plan_streak());
+            await expectStep(label(), [1]);
             expect(screen.getByText(m.plan_short())).toBeTruthy();
-            practice();
-            await screen.findByText("0/1");
             strike(playable);
             await screen.findByText(m.plan_done());
         },
@@ -242,13 +492,20 @@ describe("a passage from today's plan", () => {
         const initial = plan.load();
         expect(screen.getByText(m.plan_clear_hint())).toBeTruthy();
         expect(screen.queryByText(m.plan_auto_title())).toBeNull();
+        practice();
+        await screen.findByText("0/4");
+        const highway = screen.getByRole("img", { name: m.highway_label() });
         await playPhrase(input, [1000, 2500, 4000, 5500], {
             beforeRelease() {
                 expect(screen.getByText(m.drill_hands_one())).toBeTruthy();
+                expect(highway.isConnected).toBe(true);
                 expect(screen.queryByRole("region", { name: m.plan_title() })).toBeNull();
                 expect(plan.load()).toBe(initial);
             },
         });
+        await expectStep(m.drill_hands_one(), [1], 4);
+        expect(highway.isConnected).toBe(true);
+        await exitPlan();
         await screen.findByText(m.plan_streak());
         expect(screen.getByText(m.plan_auto_title())).toBeTruthy();
         expect(screen.getByText(m.plan_flow({ percent: 100, target: 80 }))).toBeTruthy();
@@ -315,25 +572,28 @@ describe("a passage from today's plan", () => {
         const input = fakeMidiInput();
         const { services } = await openPlan(1, { input });
         await playPhrase(input, [1000, 1500, 2000, 2500]);
-        await screen.findByText(m.plan_streak());
+        await expectStep(m.drill_hands_one(), [1], 4);
         await playPhrase(input, [3000, 3500, 4000, 4500], { wrong: true });
-        await screen.findByText(m.plan_advice_notes());
+        await expectStep(m.drill_hands_one(), [0], 4);
         expect(screen.getByText(m.plan_accuracy({ wrong: 1, missed: 0 }))).toBeTruthy();
-        expect(screen.queryByText(m.plan_streak())).toBeNull();
         await playPhrase(input, [5000, 5500, 6000, 6500]);
-        await screen.findByText(m.plan_streak());
+        await expectStep(m.drill_hands_one(), [1], 4);
         await playPhrase(input, [7000, 7500, 10500, 11000]);
-        await screen.findByText(m.plan_advice_pause());
+        await expectStep(m.drill_hands_one(), [0], 4);
         expect(screen.getByText(m.plan_pauses({ count: 1, seconds: "2.5" }))).toBeTruthy();
-        expect(screen.queryByText(m.plan_streak())).toBeNull();
         expect(services.practicePlan.load()[0]?.sections).toHaveLength(0);
-        // This gap is uneven enough to affect fluency but is not a stop.
+        expect(Element.prototype.requestFullscreen).toHaveBeenCalledTimes(1);
+        await exitPlan();
+        expect(screen.getByText(m.plan_advice_pause())).toBeTruthy();
+
         await playPhrase(input, [12000, 12500, 13600, 14100]);
-        await screen.findByText(m.plan_advice_flow());
+        await expectStep(m.drill_hands_one(), [0], 4);
+        await exitPlan();
+        expect(screen.getByText(m.plan_advice_flow())).toBeTruthy();
         expect(screen.getByText(m.plan_no_pause())).toBeTruthy();
         expect(screen.queryByText(m.plan_streak())).toBeNull();
         await playPhrase(input, [15000, 15500, 16000, 16500]);
-        await screen.findByText(m.plan_streak());
+        await expectStep(m.drill_hands_one(), [1], 4);
         await playPhrase(input, [17000, 17500, 18000, 18500]);
         await screen.findByText(m.plan_done());
     });

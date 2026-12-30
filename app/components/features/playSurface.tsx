@@ -50,6 +50,7 @@ export function PlaySurface() {
         loop,
         matcher,
         planFeedback,
+        clearPlanFeedback,
         replayTake,
         runResult,
         suggestedPractice,
@@ -113,7 +114,7 @@ export function PlaySurface() {
                         activeHand={activeHand}
                         hands={passageHands}
                         feedback={planFeedback}
-                        clearFeedback={matcher.reset}
+                        clearFeedback={clearPlanFeedback}
                     >
                         <PlayTransport />
                     </PlanPracticeBar>

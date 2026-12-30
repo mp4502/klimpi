@@ -334,6 +334,23 @@ export function taskForHands(
     return { ...task, hands, step: 0 };
 }
 
+// Resolve the player and the visible progress from the same stored assignment.
+export function passageTask(
+    piece: PlanPiece,
+    today: string,
+    range: { from: number; to: number },
+    hands: readonly Hand[],
+) {
+    const offered = dayPlan(piece, today).tasks.find(
+        (task) => task.from === range.from && task.to === range.to,
+    );
+    return offered && taskForHands(piece, offered, hands);
+}
+
+export function samePlanPiece(current: PlanPiece, expected: PlanPiece) {
+    return current === expected || JSON.stringify(current) === JSON.stringify(expected);
+}
+
 export function planHref(id: string, { from, to, hands, step, review, done }: PlanTask): string {
     const hand = hands[step];
     const query = playOptionsQuery({ loop: { from, to } });
@@ -407,8 +424,7 @@ export function changePlan(
 ): PlanPiece[] | null {
     const index = pieces.findIndex((piece) => piece.id === expected.id);
     const current = pieces[index];
-    if (!current || (current !== expected && JSON.stringify(current) !== JSON.stringify(expected)))
-        return null;
+    if (!current || !samePlanPiece(current, expected)) return null;
     const next = [...pieces];
     if (change === "remove") {
         next.splice(index, 1);

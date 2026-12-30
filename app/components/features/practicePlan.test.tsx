@@ -45,9 +45,10 @@ function Session({
     sequence?: readonly Hand[];
 }) {
     const [performance, setPerformance] = useState<PassagePerformance | null>(null);
-    const { begin, feedback } = usePlanPerformance(performance, false);
+    const { begin, feedback, lastStrike, clear } = usePlanPerformance(performance, false, () => {});
     const play = (tally: PassagePerformance) => {
         begin(first.id, first.bars, loop, activeHand, sequence);
+        lastStrike();
         setPerformance({ ...tally });
     };
     return (
@@ -58,7 +59,10 @@ function Session({
             activeHand={activeHand}
             hands={sequence}
             feedback={feedback}
-            clearFeedback={() => setPerformance(null)}
+            clearFeedback={() => {
+                clear();
+                setPerformance(null);
+            }}
         >
             <button type="button" onClick={() => play(result)}>
                 Clean

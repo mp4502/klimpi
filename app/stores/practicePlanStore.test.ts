@@ -39,6 +39,24 @@ describe("saving today's plan", () => {
         expect(right.load()).toBe(right.load());
     });
 
+    it("returns the exact snapshot it saved even if another edit wins the next lock", async () => {
+        const kv = memoryStore();
+        const first = createPracticePlanStore(kv, withStorageLock);
+        await first.add([a]);
+        const day = todayKey(new Date());
+        const delayed = createPracticePlanStore(kv, async (_key, edit) => {
+            const saved = edit();
+            await first.change(first.load()[0]!, day, run);
+            return saved;
+        });
+        const saved = await delayed.commit(first.load()[0]!, day, run);
+        expect(saved).toMatchObject({
+            status: "saved",
+            pieces: [{ sections: [], study: { rated: { streak: 1 } } }],
+        });
+        expect(delayed.load()[0]?.sections).toHaveLength(1);
+    });
+
     it("takes the calendar day and plan snapshot after the lock is acquired", async () => {
         vi.useFakeTimers();
         vi.setSystemTime(new Date(2026, 11, 31, 23, 59));

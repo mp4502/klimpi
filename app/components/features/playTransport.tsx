@@ -15,8 +15,9 @@ import { ToggleIconButton } from "../ui/toggleIconButton";
 import { Button, IconButton } from "../ui/button";
 import { CloseIcon, FingersIcon, PlayIcon, RotateIcon, SpeakerIcon, StopIcon } from "../ui/icons";
 import { FullScreen, Show } from "./conditional";
-import { planHandLabel } from "./planSection";
+import { planHandLabel, PlanRunProgress } from "./planSection";
 import { usePlayPiece, usePlayShell, usePlaySetup, usePlayRun } from "./playSession";
+import { PlayKeyboardControls } from "./scoreCanvas";
 import { ScorePaperPicker } from "./scorePaperPicker";
 import { TEMPO_MIN } from "../../../core/playback";
 
@@ -90,8 +91,16 @@ function PitchFeedback() {
 // settings of its own. Every button drives a session action; the bar holds no state but
 // the tempo popover's.
 export function PlayTransport() {
-    const { ready, plan, passageHands } = usePlayPiece();
-    const { comparing, fingerStrip, leadAction, leavePlaySurface, setFingerStrip } = usePlayShell();
+    const { ready, plan, passageHands, measureCount } = usePlayPiece();
+    const {
+        comparing,
+        fingerStrip,
+        fullscreen,
+        leadAction,
+        leavePlaySurface,
+        setFingerStrip,
+        shortPlan,
+    } = usePlayShell();
     const { activeHand, enforceTempo, lockTempo, setTempo, sightRead, tempo } = usePlaySetup();
     const {
         keepUp,
@@ -101,6 +110,8 @@ export function PlayTransport() {
         matcher,
         playAlong,
         practice,
+        planProgress,
+        planFeedback,
         restartListen,
         stopPractice,
     } = usePlayRun();
@@ -117,15 +128,25 @@ export function PlayTransport() {
     // speaker — playback you hear — leaving the play triangle to Practice, the mode
     // where you play.
     const available = ready && (!plan || (loop.on && passageHands?.includes(activeHand)));
+    const saving = planFeedback?.status === "saving";
+    const simpleButtons = plan && fullscreen;
+    const spacing = !plan
+        ? "gap-2"
+        : shortPlan
+          ? "gap-1"
+          : "-mx-2 gap-0.5 sm:mx-0 sm:gap-1 lg:gap-2";
+    const buttonClass = simpleButtons ? "max-lg:min-w-11 max-lg:px-0" : undefined;
+    const captionClass = simpleButtons ? "max-lg:sr-only" : undefined;
     const listenButton = (onStage: boolean) => (
         <Button
             variant="secondary"
-            disabled={!available || keepUp.running}
+            className={buttonClass}
+            disabled={!available || keepUp.running || saving}
             aria-pressed={listenPlayback.playing}
             onClick={() => (listenPlayback.playing ? listenPlayback.stop() : listen(onStage))}
         >
             {listenPlayback.playing ? <StopIcon /> : <SpeakerIcon />}
-            {m.action_listen()}
+            <span className={captionClass}>{m.action_listen()}</span>
         </Button>
     );
     // Practice is the screen's primary action, so it carries the dominant filled variant.
@@ -135,16 +156,17 @@ export function PlayTransport() {
     // going, and the only thing the player can want from this button is out. So it reads
     // as running and cancels, rather than offering to start a run that is already coming.
     const studying = sightRead.countdown !== null;
-    const practiceRunning = matcher.practicing || keepUp.running || studying;
+    const practiceRunning = matcher.practicing || !!planProgress || keepUp.running || studying;
     const practiceButton = (
         <Button
             variant="primary"
-            disabled={!available}
+            className={buttonClass}
+            disabled={!available || (saving && !planProgress)}
             aria-pressed={practiceRunning}
             onClick={() => {
                 if (studying) {
                     sightRead.cancel();
-                } else if (matcher.practicing) {
+                } else if (matcher.practicing || planProgress) {
                     stopPractice();
                 } else if (keepUp.running) {
                     keepUp.stop();
@@ -156,7 +178,7 @@ export function PlayTransport() {
             }}
         >
             {practiceRunning ? <StopIcon /> : <PlayIcon />}
-            {m.action_practice()}
+            <span className={captionClass}>{m.action_practice()}</span>
         </Button>
     );
     // Opens the Runs drawer: your saved performances of this piece. Kept out of the main
@@ -165,15 +187,15 @@ export function PlayTransport() {
     return (
         <>
             <FullScreen>
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <div className={`flex shrink-0 flex-wrap items-center ${spacing}`}>
                     {listenButton(true)}
                     {practiceButton}
-                    {plan && available && passageHands && (
+                    {plan && !planProgress && available && passageHands && (
                         <span className="text-sm font-medium text-accent-strong">
                             {planHandLabel(activeHand, passageHands)}
                         </span>
                     )}
-                    <Show when={matcher.practicing}>
+                    <Show when={matcher.practicing && !planProgress}>
                         <span className="text-sm tabular-nums text-muted">
                             {matcher.done}/{matcher.total}
                         </span>
@@ -185,8 +207,9 @@ export function PlayTransport() {
                     </Show>
                     {/* Restart from the first note — a fresh practice run, or Listen
                     taken back to the top. */}
-                    <Show when={matcher.practicing || listenPlayback.playing}>
+                    <Show when={matcher.practicing || !!planProgress || listenPlayback.playing}>
                         <IconButton
+                            disabled={!!planProgress && !matcher.practicing}
                             onClick={() => (matcher.practicing ? practice(false) : restartListen())}
                             label={m.action_restart()}
                         >
@@ -207,6 +230,7 @@ export function PlayTransport() {
                     >
                         <FingersIcon />
                     </ToggleIconButton>
+                    {shortPlan && !fingerStrip && <PlayKeyboardControls />}
                     {comparing && !fingerStrip && practiceRunning && <PitchFeedback />}
                     <IconButton
                         variant="primary"
@@ -217,6 +241,21 @@ export function PlayTransport() {
                         <CloseIcon />
                     </IconButton>
                 </div>
+                {planProgress && (
+                    <div className="flex w-full max-w-5xl shrink-0 items-center gap-2 self-center sm:gap-4">
+                        <PlanRunProgress
+                            task={planProgress}
+                            bars={measureCount}
+                            result={
+                                planFeedback?.status === "saved" ? planFeedback.result : undefined
+                            }
+                        />
+                        {/* Keep the note count outside the live region. */}
+                        <span className="min-w-[6ch] text-center text-xs tabular-nums text-muted sm:text-sm">
+                            {matcher.done}/{matcher.total}
+                        </span>
+                    </div>
+                )}
             </FullScreen>
             {/* Inline, a single primary action sits above the score so it's the first
             thing in reach — Practice enters full screen and starts the run. Listen and

@@ -494,16 +494,19 @@ On **Today**, open **Daily practice in sections** and choose several pieces from
 passage** separately for each piece and save. Changing the current passage's length
 restarts its hand practice. Earlier passages keep their boundaries.
 
-Start with the right hand, then the left, then put them together. Klimpi skips
-hands that have no notes to play. A single staff has just one step. Listen to
-your part and play at your own pace. After the last key comes up, Klimpi shows
-wrong and missed notes, noticeable pauses, and how steadily you played.
+Press **Practice** once. Start with the right hand, then the left, then
+put them together. Klimpi skips hands that have no notes to play. A single
+staff has just one step. The top of the score shows the active hand and
+each hand's progress. Play at your own pace. Lift the last key and the
+cursor returns to the start of the passage. Begin again when you're ready.
 
 Two consecutive complete passes with no wrong notes, misses or noticeable
-pauses and at least 80% fluency unlock the next hand. Your first successful
-pass carries over to another day. A stumble resets the count for this hand.
-Listening or stopping partway leaves it unchanged. You can undo the latest
-record on the day you played it.
+pauses and at least 80% fluency switch you to the next hand automatically.
+A stumble resets the count for the current hand. The last pass's feedback
+stays above the score while you try again. Completing the final hand opens
+the summary. You can exit at any time. Listening or stopping partway leaves
+your streak unchanged, and one successful pass carries over to another day.
+You can undo the latest record on the day you played it.
 
 Steady, slow playing counts. Klimpi compares the time between notes with the
 written rhythm at your own pace, including rests. A gap at least three times

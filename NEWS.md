@@ -8,6 +8,14 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 Klimpi has no version numbers and no release days — every change goes live the moment
 it's ready. This is what's changed, newest first, in plain terms.
 
+## 30 December 2026
+
+**Keep your hands on the keys.** Start a new passage in **Daily
+practice in sections** once. Lift the last key to return to the
+beginning. Two steady, accurate passes in a row switch hands
+automatically. Follow each hand’s progress and the last pass’s
+feedback above the score. Exit whenever you like.
+
 ## 29 December 2026
 
 **Two timing targets on one bar.** Turn on **Hold bars** and aim

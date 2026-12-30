@@ -10,6 +10,31 @@ import { KeyboardQuickControls } from "./keyboardQuickControls";
 import { NotesHighway } from "./notesHighway";
 import { usePlayPiece, usePlayShell, usePlaySetup, usePlayRun } from "./playSession";
 
+// A low screen puts these controls in the transport so they can't cover
+// the lower staff. There is only one set of controls in either layout.
+export function PlayKeyboardControls({ floating = false }: { floating?: boolean }) {
+    const { hideKeyboard, toggleKeyboard, comparing, canCompare, setComparing } = usePlayShell();
+    const { aids, setNoteHints } = usePlaySetup();
+    const prefsStore = usePrefsStore();
+    return (
+        <KeyboardQuickControls
+            floating={floating}
+            hidden={hideKeyboard}
+            onToggleHidden={toggleKeyboard}
+            comparing={comparing}
+            onCompare={canCompare ? setComparing : undefined}
+            noteLabels={aids.noteLabels}
+            onNoteLabels={(value) => prefsStore.save({ ...prefsStore.load(), noteLabels: value })}
+            noteHints={aids.noteHints}
+            onNoteHints={setNoteHints}
+            instrumentSounds={prefsStore.load().instrumentSounds}
+            onInstrumentSounds={(value) =>
+                prefsStore.save({ ...prefsStore.load(), instrumentSounds: value })
+            }
+        />
+    );
+}
+
 // The score itself: the bordered scroll box OSMD renders into, the staff that stands in
 // while it fills, plus the load-error notice.
 // It attaches the session's container ref (OSMD renders here) and forwards a click to the
@@ -26,13 +51,10 @@ export function ScoreCanvas() {
         containerRef,
         fingerStrip,
         fullscreen,
-        hideKeyboard,
-        setComparing,
-        toggleKeyboard,
+        shortPlan,
     } = usePlayShell();
-    const { aids, setNoteHints, sightRead } = usePlaySetup();
-    const { keepUp, listenPlayback, loop, matcher } = usePlayRun();
-    const prefsStore = usePrefsStore();
+    const { aids, sightRead } = usePlaySetup();
+    const { keepUp, listenPlayback, loop, matcher, planProgress } = usePlayRun();
     const [scorePaper] = useScorePaper();
     // In the notes-highway reading mode, a tall highway covers the staff — OSMD stays
     // mounted and rendered underneath (the cursor keeps walking it), so the staff is
@@ -51,7 +73,9 @@ export function ScoreCanvas() {
     //
     // It also hands the staff back when there is nothing ahead to draw: the piece has run
     // out, and the result belongs on the score anyway.
-    const somethingAhead = matcher.upcoming.length > 0;
+    // A plan can briefly have no upcoming notes while the final chord
+    // rings out. Keep its reading mode mounted across that gap.
+    const somethingAhead = matcher.upcoming.length > 0 || !!planProgress;
     const highwayActive = aids.highway && !needsStaff && somethingAhead && fullscreen;
     const compareStaff = comparing && !listenPlayback.playing;
     // The score slot's size: full screen hands it the spare height (flex-1); a phone gets
@@ -122,25 +146,7 @@ export function ScoreCanvas() {
                     </div>
                 </div>
             )}
-            {fullscreen && !fingerStrip && (
-                <KeyboardQuickControls
-                    floating
-                    hidden={hideKeyboard}
-                    onToggleHidden={toggleKeyboard}
-                    comparing={comparing}
-                    onCompare={canCompare ? setComparing : undefined}
-                    noteLabels={aids.noteLabels}
-                    onNoteLabels={(value) =>
-                        prefsStore.save({ ...prefsStore.load(), noteLabels: value })
-                    }
-                    noteHints={aids.noteHints}
-                    onNoteHints={setNoteHints}
-                    instrumentSounds={prefsStore.load().instrumentSounds}
-                    onInstrumentSounds={(value) =>
-                        prefsStore.save({ ...prefsStore.load(), instrumentSounds: value })
-                    }
-                />
-            )}
+            {fullscreen && !fingerStrip && !shortPlan && <PlayKeyboardControls floating />}
             {/* The study countdown: the score is up and the run has not begun, so the
             piece can be taken in — key, metre, shape — before the first note. Announced
             politely so a screen reader hears the time left without the run being

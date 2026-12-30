@@ -21,6 +21,7 @@ export function PlayStage() {
     const {
         coarsePointer,
         compact,
+        shortPlan,
         comparing,
         containerRef,
         dismissRotate,
@@ -127,6 +128,7 @@ export function PlayStage() {
                             // Full screen is the playing surface — let the keys use
                             // the whole page width instead of the capped rest well.
                             well={fullscreen ? "w-full" : undefined}
+                            bed={shortPlan ? "h-16" : undefined}
                         />
                     </Show>
                 )}

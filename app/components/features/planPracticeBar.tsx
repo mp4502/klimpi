@@ -8,25 +8,32 @@ import { planHands } from "../../../core/planHands";
 import {
     dayPlan,
     PLAN_FLUENCY_TARGET,
-    taskForHands,
+    passageTask,
     type PlanPiece,
     type PlanTask,
     planHref,
 } from "../../../core/practicePlan";
 import type { LoopSelection } from "../../hooks/useLoopSelection";
 import type { PlanFeedback } from "../../hooks/usePlanPerformance";
-import { getLocale } from "../../paraglide/runtime.js";
 import { usePlanChange, usePracticePlan } from "../../hooks/usePracticePlan";
 import { m } from "../../paraglide/messages.js";
 import { Button, buttonClasses } from "../ui/button";
 import { linkClasses } from "../ui/classes";
 import { localizedHref } from "../ui/href";
 import { LocalizedLink as Link } from "../ui/localizedLink";
-import { PlanDone, PlanError, planHandLabel, PlanLength, PlanSection } from "./planSection";
+import {
+    passageSummary,
+    PlanDone,
+    PlanError,
+    planHandLabel,
+    PlanLength,
+    PlanSection,
+} from "./planSection";
 
 function PerformanceReport({ feedback }: { feedback: NonNullable<PlanFeedback> }) {
     const { result, status, retry } = feedback;
-    const { wrong, missed, pauses, longestPauseMs, fluency } = result;
+    const { wrong, missed, pauses, fluency } = result;
+    const { accuracy, timing, flow } = passageSummary(result);
     const advice =
         wrong + missed > 0
             ? m.plan_advice_notes()
@@ -39,24 +46,9 @@ function PerformanceReport({ feedback }: { feedback: NonNullable<PlanFeedback> }
         <div className="space-y-1 rounded-md bg-sunken p-3 text-sm" role="status">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums">
                 <span className="font-medium">{m.plan_auto_title()}</span>
-                <span>{m.plan_accuracy({ wrong, missed })}</span>
-                {(pauses > 0 || fluency !== null) && (
-                    <span>
-                        {pauses
-                            ? m.plan_pauses({
-                                  count: pauses,
-                                  seconds: (longestPauseMs / 1000).toLocaleString(getLocale(), {
-                                      maximumFractionDigits: 1,
-                                  }),
-                              })
-                            : m.plan_no_pause()}
-                    </span>
-                )}
-                <span>
-                    {fluency === null
-                        ? m.plan_short()
-                        : m.plan_flow({ percent: fluency, target: PLAN_FLUENCY_TARGET })}
-                </span>
+                <span>{accuracy}</span>
+                {(pauses > 0 || fluency !== null) && <span>{timing}</span>}
+                <span>{flow}</span>
             </div>
             {advice && <p className="font-medium text-accent-strong">{advice}</p>}
             <PlanError status={status} />
@@ -189,13 +181,10 @@ export function PlanPracticeBar({
         }
     };
     const piece = pieces.find((item) => item.id === id);
-    const offered =
+    const task =
         piece && piece.bars === measureCount && loop.on
-            ? dayPlan(piece, today).tasks.find(
-                  (item) => item.from === loop.from && item.to === loop.to,
-              )
+            ? passageTask(piece, today, loop, hands)
             : undefined;
-    const task = piece && offered && taskForHands(piece, offered, hands);
     // Keep the old hand's controls out of reach until the next link has
     // mounted a fresh matcher. This also covers back navigation and undo.
     const target = task?.hands[task.step];

@@ -28,6 +28,7 @@ export function PianoKeyboard({
     from = 60,
     to = 84,
     well,
+    bed,
     labels: labelsOverride,
 }: {
     expected?: number[];
@@ -47,6 +48,7 @@ export function PianoKeyboard({
     // centred, capped instrument; full screen passes a full-width well so the
     // keys use the whole page.
     well?: string;
+    bed?: string;
     // Override the saved key labels for this keybed. A sight-read run passes "off"
     // so the run reads without them while the player's own setting stands for
     // everything else.
@@ -99,6 +101,7 @@ export function PianoKeyboard({
             from={from}
             to={to}
             well={well}
+            bed={bed}
             lit={lit}
             expected={expected}
             sounding={sounding}
