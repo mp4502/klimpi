@@ -20,6 +20,7 @@ import { useDuet } from "./useDuet";
 // argument for keeping a fake to the shape of the thing it stands in for. At the score's
 // own 120 a whole note is two seconds.
 const at = (whole: number, pitches: number[]) => ({
+    bar: whole * 2,
     whole,
     elapsedMs: whole * 2000,
     pitches,
@@ -101,6 +102,14 @@ describe("useDuet", () => {
         const scheduled = scheduler.after.mock.calls[0]?.[1] as () => void;
         scheduled();
         expect(playNote).toHaveBeenCalledWith(50, expect.anything());
+    });
+
+    it("keeps the accompanying hand inside a planned passage", () => {
+        const { result, playNote, pendingCount } = setup();
+        result.current.prime({ from: 1, to: 1 });
+        result.current.onCleared(0, 120);
+        expect(playNote).toHaveBeenCalledWith(48, expect.anything());
+        expect(pendingCount()).toBe(0);
     });
 
     it("re-locks on your next note, cancelling the previous gap's stragglers", () => {

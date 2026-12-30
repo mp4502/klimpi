@@ -69,33 +69,43 @@ export function useDuet({
         silence();
     }, [cancel, silence]);
 
-    const prime = useCallback(() => {
-        stop();
-        onsetsRef.current = [];
-        gapsRef.current = [];
-        const osmd = getOsmd();
-        const chosen = handRef.current;
-        if (!osmd || !enabledRef.current || chosen === "both") {
-            return;
-        }
-        const mine = collectMatchSteps(osmd, chosen);
-        onsetsRef.current = mine.map((step) => step.whole);
-        // Bucketed once, here, rather than searched per gap: which of your notes a note of
-        // theirs belongs to is a property of the two walks, and it does not change as you
-        // play. It is also the only place both walks are in hand at once, which is what
-        // deciding it on elapsed time needs.
-        gapsRef.current = gapsForRun(
-            mine,
-            collectMatchSteps(osmd, OTHER[chosen]).flatMap((step) =>
-                step.pitches.map((pitch) => ({
-                    pitch,
-                    whole: step.whole,
-                    elapsedMs: step.elapsedMs,
-                    quarters: step.holdQuarters,
-                })),
-            ),
-        );
-    }, [getOsmd, stop]);
+    const prime = useCallback(
+        (passage?: { from: number; to: number }) => {
+            stop();
+            onsetsRef.current = [];
+            gapsRef.current = [];
+            const osmd = getOsmd();
+            const chosen = handRef.current;
+            if (!osmd || !enabledRef.current || chosen === "both") {
+                return;
+            }
+            const mine = collectMatchSteps(osmd, chosen);
+            onsetsRef.current = mine.map((step) => step.whole);
+            // Bucketed once, here, rather than searched per gap: which of your notes a note of
+            // theirs belongs to is a property of the two walks, and it does not change as you
+            // play. It is also the only place both walks are in hand at once, which is what
+            // deciding it on elapsed time needs.
+            gapsRef.current = gapsForRun(
+                mine,
+                collectMatchSteps(osmd, OTHER[chosen])
+                    // Keep the whole-piece indices above, but never schedule a note
+                    // from beyond the passage during a rest in the player's hand.
+                    .filter(
+                        (step) =>
+                            !passage || (step.bar >= passage.from - 1 && step.bar < passage.to),
+                    )
+                    .flatMap((step) =>
+                        step.pitches.map((pitch) => ({
+                            pitch,
+                            whole: step.whole,
+                            elapsedMs: step.elapsedMs,
+                            quarters: step.holdQuarters,
+                        })),
+                    ),
+            );
+        },
+        [getOsmd, stop],
+    );
 
     // Clear the gap opened by your note at whole-piece index `index`, playing the
     // accompanying hand across it at `bpm` (your live, adaptive pace).
