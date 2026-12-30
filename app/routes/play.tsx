@@ -5,6 +5,8 @@ import { useState } from "react";
 import { Attribution } from "../components/ui/attribution";
 import { ScoreIncipit } from "../components/features/scoreIncipit";
 import { Button } from "../components/ui/button";
+import { LocalizedLink } from "../components/ui/localizedLink";
+import { linkClasses } from "../components/ui/classes";
 import { ComposerCredit, composerCreditText } from "../components/ui/composerCredit";
 import { ScoreGradeLink } from "../components/features/scoreGrade";
 import { PieceFactsLine } from "../components/features/pieceFacts";
@@ -142,10 +144,17 @@ export function meta({ params }: Route.MetaArgs) {
 // address below starts over for the new one: a transposition, a hand, a loop or a slower
 // tempo asked for on one piece must not carry into the next.
 export default function PlayRoute({ params }: Route.ComponentProps) {
-    return <PlayPage key={params.scoreId} scoreId={params.scoreId} />;
+    const [searchParams] = useSearchParams();
+    // A new assignment can change just the hand on the same bars. Its matcher
+    // and rating must start fresh, even when navigating within the same piece.
+    const plan = searchParams.get("plan") === "1";
+    const key = plan
+        ? `${params.scoreId}?plan=${searchParams.get("loop")}&hands=${searchParams.get("hands")}`
+        : params.scoreId;
+    return <PlayPage key={key} scoreId={params.scoreId} plan={plan} />;
 }
 
-function PlayPage({ scoreId }: { scoreId: string }) {
+function PlayPage({ scoreId, plan }: { scoreId: string; plan: boolean }) {
     // Resolves a tick after paint: undefined while loading, null when there is no
     // such score, "unavailable" when a fetch failed — a retry bumps `attempt`
     // to ask again (a failed fetch is never cached).
@@ -170,6 +179,11 @@ function PlayPage({ scoreId }: { scoreId: string }) {
     // a crawler is served and the one the running app writes over it are the same sentence.
     const headCodec = useXmlCodec();
     const readFacts = score ? readPieceFacts(headCodec, score.xml) : null;
+    // Bound the very first engraving too. A stale link can outlive its arrangement.
+    const plannedRange =
+        plan && options.loop && readFacts && options.loop.from <= readFacts.bars
+            ? { from: options.loop.from, to: Math.min(options.loop.to, readFacts.bars) }
+            : undefined;
     const headFacts =
         score && readFacts && hasFacts(readFacts)
             ? {
@@ -199,6 +213,20 @@ function PlayPage({ scoreId }: { scoreId: string }) {
         license: score?.license,
         source: score?.source,
     });
+
+    // A plan link with a missing or out-of-bounds passage must never start a
+    // whole-piece run under the player's saved settings.
+    if (score && plan && !plannedRange) {
+        return (
+            <main className="mx-auto max-w-3xl space-y-4 p-6 font-sans">
+                <h1 className="font-display text-3xl font-semibold">{score.title}</h1>
+                <p>{m.plan_changed()}</p>
+                <LocalizedLink to="/#practice-plan" className={linkClasses}>
+                    {m.plan_title()}
+                </LocalizedLink>
+            </main>
+        );
+    }
 
     return (
         <main className="mx-auto max-w-3xl space-y-8 p-6 font-sans">
@@ -276,7 +304,8 @@ function PlayPage({ scoreId }: { scoreId: string }) {
                         title={score.title}
                         credit={provenanceLine(attribution)}
                         license={licenseLine(attribution) || undefined}
-                        options={options}
+                        options={plannedRange ? { ...options, loop: plannedRange } : options}
+                        plan={!!plannedRange}
                         initialTempo={score.tempo}
                         beatsPerBar={score.beatsPerBar}
                         canShareGhost

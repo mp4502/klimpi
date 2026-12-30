@@ -15,6 +15,7 @@ import { ToggleIconButton } from "../ui/toggleIconButton";
 import { Button, IconButton } from "../ui/button";
 import { CloseIcon, FingersIcon, PlayIcon, RotateIcon, SpeakerIcon, StopIcon } from "../ui/icons";
 import { FullScreen, Show } from "./conditional";
+import { planHandLabel } from "./planSection";
 import { usePlayPiece, usePlayShell, usePlaySetup, usePlayRun } from "./playSession";
 import { ScorePaperPicker } from "./scorePaperPicker";
 import { TEMPO_MIN } from "../../../core/playback";
@@ -89,13 +90,14 @@ function PitchFeedback() {
 // settings of its own. Every button drives a session action; the bar holds no state but
 // the tempo popover's.
 export function PlayTransport() {
-    const { ready } = usePlayPiece();
+    const { ready, plan, passageHands } = usePlayPiece();
     const { comparing, fingerStrip, leadAction, leavePlaySurface, setFingerStrip } = usePlayShell();
-    const { enforceTempo, lockTempo, setTempo, sightRead, tempo } = usePlaySetup();
+    const { activeHand, enforceTempo, lockTempo, setTempo, sightRead, tempo } = usePlaySetup();
     const {
         keepUp,
         listen,
         listenPlayback,
+        loop,
         matcher,
         playAlong,
         practice,
@@ -114,10 +116,11 @@ export function PlayTransport() {
     // button's identity, the icon (plus aria-pressed) is its state. Listen wears the
     // speaker — playback you hear — leaving the play triangle to Practice, the mode
     // where you play.
+    const available = ready && (!plan || (loop.on && passageHands?.includes(activeHand)));
     const listenButton = (onStage: boolean) => (
         <Button
             variant="secondary"
-            disabled={!ready || keepUp.running}
+            disabled={!available || keepUp.running}
             aria-pressed={listenPlayback.playing}
             onClick={() => (listenPlayback.playing ? listenPlayback.stop() : listen(onStage))}
         >
@@ -136,7 +139,7 @@ export function PlayTransport() {
     const practiceButton = (
         <Button
             variant="primary"
-            disabled={!ready}
+            disabled={!available}
             aria-pressed={practiceRunning}
             onClick={() => {
                 if (studying) {
@@ -165,6 +168,11 @@ export function PlayTransport() {
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
                     {listenButton(true)}
                     {practiceButton}
+                    {plan && available && passageHands && (
+                        <span className="text-sm font-medium text-accent-strong">
+                            {planHandLabel(activeHand, passageHands)}
+                        </span>
+                    )}
                     <Show when={matcher.practicing}>
                         <span className="text-sm tabular-nums text-muted">
                             {matcher.done}/{matcher.total}
@@ -231,6 +239,11 @@ export function PlayTransport() {
                     {listenButton(false)}
                     <ScorePaperPicker />
                 </div>
+                {plan && ready && passageHands?.length === 0 && (
+                    <p role="status" className="text-sm text-muted">
+                        {m.plan_no_notes()}
+                    </p>
+                )}
             </FullScreen>
         </>
     );

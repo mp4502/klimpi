@@ -13,6 +13,7 @@ import {
     useSyncExternalStore,
 } from "react";
 import { beamsVisible } from "../../../core/beams";
+import { handStages, planEngraving } from "../../../core/planHands";
 import type { PlayOptions } from "../../../core/playOptions";
 import { type PracticeBars, practiceBars } from "../../../core/practiceHeat";
 import { type PracticeSuggestion, suggestPractice } from "../../../core/practiceSuggestion";
@@ -28,6 +29,7 @@ import type { Grade } from "../../../core/grade";
 import type { DailyResult } from "../../../core/daily";
 import type { Take } from "../../../core/takes";
 import { useTakes } from "../../hooks/useTakes";
+import { readParts } from "../../lib/scoreExpression";
 import { pageMarks } from "../../lib/scoreSource";
 import { transposeMusicXml } from "../../../core/transpose";
 import { useMilestoneChannel } from "../../contexts/milestone";
@@ -48,6 +50,7 @@ import { useKeepUp } from "../../hooks/useKeepUp";
 import { useListenPlayback } from "../../hooks/useListenPlayback";
 import { useLoopSelection } from "../../hooks/useLoopSelection";
 import { useLoopPractice } from "../../hooks/useLoopPractice";
+import { usePlanPerformance } from "../../hooks/usePlanPerformance";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useMetronome } from "../../hooks/useMetronome";
 import { useOsmdScore } from "../../hooks/useOsmdScore";
@@ -67,7 +70,7 @@ import { useRunRecorder } from "../../hooks/useRunRecorder";
 import { useTakeAutosave } from "../../hooks/useTakeAutosave";
 import { useRunResult } from "../../hooks/useRunResult";
 import {
-    collectSteps,
+    collectMatchSteps,
     type CorrectInfo,
     type Hand,
     useScoreMatcher,
@@ -119,6 +122,8 @@ export type PlaySessionProps = {
     // What a link asked for. Starting values only: everything here is a control the player
     // can move the moment the page is open, and nothing writes back to the address.
     options?: PlayOptions;
+    // A passage opened from today's practice plan.
+    plan?: boolean;
     initialTempo?: number;
     beatsPerBar?: number;
     lockTempo?: boolean;
@@ -158,6 +163,7 @@ function usePlaySessionValue({
     onRunComplete,
     onGraded,
     options,
+    plan = false,
     initialTempo,
     beatsPerBar,
     lockTempo,
@@ -194,7 +200,10 @@ function usePlaySessionValue({
     // miss. `guideNotes` sounds the notes as they pass for a follow-along; off, it's a
     // read-at-tempo test. Kept across visits, like the hand and the reading aids: a player
     // who always practises one way should not have to say so at every piece.
-    const [enforceTempo, setEnforceTempo] = usePref("keepUp");
+    const [keepUpPreferred, setEnforceTempo] = usePref("keepUp");
+    // Keep-up always plays the entire score. A planned passage uses the section
+    // matcher for this session without changing the player's preferred pace.
+    const enforceTempo = !plan && keepUpPreferred;
     const [guideNotes, setGuideNotes] = usePref("guideNotes");
     // Duet: sound the other hand while you play yours in a hands-separate run.
     const [duet, setDuet] = usePref("duet");
@@ -202,6 +211,10 @@ function usePlaySessionValue({
     // toggle, and only ever meaningful with a loop set — there is no "just these
     // bars" without bars to mean.
     const [focusLoop, setFocusLoop] = useState(false);
+    // A plan opens a fixed passage from the very first engraving. A different
+    // assignment mounts a new session, even on the same piece.
+    const [plannedRange] = useState(plan ? options?.loop : undefined);
+    const [passageHands, setPassageHands] = useState<readonly Hand[] | null>(null);
     // The range OSMD is actually drawing. Held as state rather than derived inline
     // because the loop is built from the rendered bar boxes and so cannot exist until
     // after the score does — the reader of this value comes first in the file, and the
@@ -280,6 +293,9 @@ function usePlaySessionValue({
     // How the score is laid out and read — bars per row, bar numbers, treadmill, on-staff
     // fingering and follow-the-note scrolling — the toggles that feed the OSMD render.
     const reading = useReadingMode();
+    // A melody-only reading could remove the left-hand assignment entirely.
+    // Use the written score for a plan without changing the saved preference.
+    const reduction = plan ? "" : reading.reduction;
     const { barsPerRow, barNumbers, treadmill, scrollFollow } = reading;
     // Keep-going mode, remembered across pieces; captured by the matcher at run start.
     const [forgiving, setForgiving] = usePref("forgiving");
@@ -412,8 +428,14 @@ function usePlaySessionValue({
     // cursor through getOsmd(); it is created before them so they can read it. Its own
     // coordination callbacks run through refs inside the hook, so referencing those
     // later-created transports from here is safe — they are called only after render.
+    // Read each printed bar once, including a section inside a written repeat.
+    // Both transports walk this same engraving. Leave the original score intact.
+    const engravedXml = useMemo(
+        () => (plan ? planEngraving(xmlCodec, xml) : xml),
+        [plan, xml, xmlCodec],
+    );
     const score = useOsmdScore(containerRef, {
-        xml,
+        xml: engravedXml,
         transpose,
         showMine,
         saved,
@@ -427,14 +449,18 @@ function usePlaySessionValue({
         showAccompaniment: reading.showAccompaniment,
         // "" means the piece as written; the hook takes the absence rather than an empty
         // string, so there is one way of saying "no reduction" downstream.
-        ...(reading.reduction ? { reduction: reading.reduction } : {}),
+        ...(reduction ? { reduction } : {}),
         colorNotes: aids.colorNotes,
         beatDots,
         holdBars,
-        focus: focusRange,
+        focus: plannedRange ?? focusRange,
         showFingerings: aids.showFingerings,
         scrollFollow,
         onReload: () => {
+            if (plan) {
+                setPassageHands(null);
+                matcher.reset();
+            }
             clearFeedback();
             setSuggestion(null);
             listenPlayback.stop();
@@ -492,11 +518,16 @@ function usePlaySessionValue({
         markPainted,
         clearPaint,
     } = score;
-    // The hand the run drills. A single-staff piece has no hand to choose — the selector
-    // never shows for one — so it is always both. Derived once: the matcher, the ghost,
-    // the duet and the reading aids all have to name the same hand, and six copies of
-    // the same ternary is six chances for one to drift.
-    const activeHand: Hand = staffCount < 2 ? "both" : hand;
+    // A plan follows the assigned hand. Old links without a hand and passages
+    // where that hand rests start on the first playable stage. Everyone,
+    // including the matcher and duet, reads the same effective hand.
+    const activeHand: Hand = plan
+        ? options?.hands && passageHands?.includes(options.hands)
+            ? options.hands
+            : (passageHands?.[0] ?? "both")
+        : staffCount < 2
+          ? "both"
+          : hand;
     const [pitchHint, setPitchHint] = useState<PitchHint | null>(null);
     const played = useScoreComparison(getOsmd, renderVersion, comparing, marks.keys, setPitchHint);
     // A brief tap deserves a readable hint even after the extra note lifts.
@@ -535,8 +566,8 @@ function usePlaySessionValue({
     // above rounds outward to whole keys, and fitting the piece to an instrument needs the
     // notes themselves. Read in the same pass, so the cursor is walked once.
     const [sounding, setSounding] = useState<InstrumentRange | null>(null);
-    // renderVersion/staffCount aren't read in the body — they are the triggers, and
-    // gating on them keeps collectSteps (which walks the cursor) off the mid-run repaint
+    // renderVersion is a trigger even though it isn't read in the body, and
+    // gating on it keeps collectMatchSteps (which walks the cursor) off the mid-run repaint
     // path. The osmd is read imperatively through the stable getOsmd.
     //
     // The trigger is the counter the score hook raises when a render completes, rather
@@ -547,17 +578,30 @@ function usePlaySessionValue({
     // is not hypothetical: it is what happens on Firefox when a piece is transposed to fit
     // a small keyboard, and it left the keybed framed around the notes the piece used to
     // have.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: renderVersion/staffCount are render-completed triggers
+    // biome-ignore lint/correctness/useExhaustiveDependencies: renderVersion is a render-completed trigger
     useEffect(() => {
         const osmd = getOsmd();
         if (!ready || !osmd) {
             return;
         }
         // Both hands, so switching the practised hand never resizes the keyboard.
-        const pitches = withCursorKept(osmd.cursor, () => collectSteps(osmd, "both").flat());
+        const steps = withCursorKept(osmd.cursor, () => collectMatchSteps(osmd, "both"));
+        // Keep the keys and input availability in sync with this engraving, even
+        // for a passage consisting of rests or notes for just the other hand.
+        const selected = plannedRange
+            ? steps.filter(
+                  (step) => step.bar >= plannedRange.from - 1 && step.bar < plannedRange.to,
+              )
+            : steps;
+        if (plannedRange) {
+            const hands = new Set(selected.flatMap((step) => step.pitchHands));
+            const single = readParts(osmd).left >= staffCount;
+            setPassageHands(handStages(hands.has("right"), hands.has("left"), single));
+        }
+        const pitches = selected.flatMap((step) => step.pitches);
         setKeyRange(songKeyRange(pitches));
         setSounding(pitchRange(pitches));
-    }, [ready, renderVersion, staffCount, getOsmd]);
+    }, [ready, renderVersion, staffCount, getOsmd, plannedRange]);
 
     // Move the piece into the octave the player's instrument can reach, when it does not
     // already sit there. Nothing happens on a full piano, which is what the scores are
@@ -694,6 +738,7 @@ function usePlaySessionValue({
 
     const timedKeyHints = holdBars && !micListening;
     const matcher = useScoreMatcher(getOsmd, {
+        passage: plannedRange,
         onAttack: (hit) => {
             const target = timing.attack(hit);
             // Start each finger's countdown with its bar, even before the
@@ -854,6 +899,7 @@ function usePlaySessionValue({
         setPedal: synth.setPedal,
     });
     const holdingNote = funnel.holding;
+    const planPerformance = usePlanPerformance(matcher.sectionResult, holdingNote);
     // The play surface: the computer keyboard is one of the three ways to play here,
     // so it takes the keys it needs while this is mounted.
     useMidiInput({
@@ -893,6 +939,7 @@ function usePlaySessionValue({
         measureBoxes,
         measureCount,
         renderVersion: score.renderVersion,
+        fixed: plan,
         canSelect: () => !matcher.practicing && !listenPlayback.active() && measureCount > 1,
         // A tap with the loop off puts the cursor at that bar, so Practice and Listen
         // pick up from the tapped spot instead of the top or the last handoff.
@@ -941,6 +988,9 @@ function usePlaySessionValue({
         tempo: readTempo,
         shaped: () => prefsStore.load().listenShaping,
         loop: loop.read,
+        singlePass: plan,
+        passageHand: plan ? activeHand : undefined,
+        onPassEnd: fullscreen ? exitFullscreen : undefined,
         // The same wipe the run does at a repeat barline. Listen colours the bars it has
         // played with a blue trail, and a written repeat sends it back over them — so
         // without this the trail stops saying where the music has reached at exactly the
@@ -1006,7 +1056,7 @@ function usePlaySessionValue({
         // answered by playing the notes everyone else is playing. Withheld rather than
         // recorded-and-ignored, because the daily is marked done before a run's credit is
         // weighed at all.
-        daily: reading.reduction === "" ? daily : undefined,
+        daily: reduction === "" ? daily : undefined,
         // A run played on a thinned reading is not a run of the piece that was written, so
         // it earns nothing that belongs to the piece: it never marks it learned, never takes
         // its star, never becomes its ghost or its section best, and never answers the
@@ -1019,7 +1069,7 @@ function usePlaySessionValue({
         // playing an easy piece is worth, because by that measure it is one. Withholding it
         // would be the inconsistent choice, and there is nothing to farm: the catalogue is
         // full of genuinely easy pieces that cost the same effort.
-        ephemeral: ephemeral || reading.reduction !== "",
+        ephemeral: ephemeral || reduction !== "",
         assessment,
         looped: loop.on,
         sightReading: sightRead.on,
@@ -1099,11 +1149,13 @@ function usePlaySessionValue({
     // Only for the run that is on the surface. Anything that takes the stage after a
     // finished run forgets its completion (endFinishedRun below); left standing, it would
     // close the full screen the next run had just opened.
+    // The passage ends on key-up too, but only a whole run can earn a grade or take.
+    const finished = matcher.complete || matcher.sectionResult !== null;
     useEffect(() => {
-        if (fullscreen && runSettled({ complete: matcher.complete, holdingNote })) {
+        if (fullscreen && runSettled({ complete: finished, holdingNote })) {
             exitFullscreen();
         }
-    }, [matcher.complete, fullscreen, holdingNote, exitFullscreen]);
+    }, [finished, fullscreen, holdingNote, exitFullscreen]);
 
     // Ending a run when the surface goes quiet. The order is the logic — see useEndRun,
     // which also silences the module-singleton audio engine on unmount.
@@ -1141,9 +1193,9 @@ function usePlaySessionValue({
         if (!running) {
             // A run can finish while the last chord is still ringing. Its
             // actual key-ups still belong to this pass until the next start.
-            timing.stop((matcher.complete && holdingNote) || keepUp.result !== null);
+            timing.stop((finished && holdingNote) || keepUp.result !== null);
         }
-    }, [running, timing, matcher.complete, holdingNote, keepUp.result]);
+    }, [running, timing, finished, holdingNote, keepUp.result]);
 
     // A keyboard that lights its own keys shows the position the run is on, from the
     // same look-ahead the notes highway draws. `aids.noteHints` is the policy already
@@ -1316,7 +1368,8 @@ function usePlaySessionValue({
         // A result button starts the loop in the same gesture that selects
         // it. The panel state will be committed on the next render. All
         // parts of this run must already agree on the new range.
-        const section = suggestedRange ?? (loop.on ? { from: loop.from, to: loop.to } : null);
+        const section =
+            plannedRange ?? suggestedRange ?? (loop.on ? { from: loop.from, to: loop.to } : null);
         const isMine = startPress.press();
         loopPractice.stop();
         // A completed run whose auto-take-save is still pending — the player pressed Practice
@@ -1329,12 +1382,12 @@ function usePlaySessionValue({
         // Take over at the cursor's current position when resuming (handing over from
         // Listen, or continuing a run stopped partway); Restart passes resume=false to
         // begin at the top. The top of a fresh piece reads as 0 either way.
-        const from = resume ? resumePoint() : 0;
+        const from = resume && !plan ? resumePoint() : 0;
         // Which pass through a repeat that onset is on, read off the same cursor before
         // anything below walks it back to the top. Read at onset 0 too: a repeat that
         // opens at bar one prints its second pass there, and only the cursor position
         // tells it from the top of the piece.
-        const fromOrdinal = resume ? resumeOrdinal() : null;
+        const fromOrdinal = resume && !plan ? resumeOrdinal() : null;
         // A selected range always starts at its own beginning, even after Listen.
         const partial = !section && fromOrdinal !== null && fromOrdinal > 0;
         enterPlayFullscreen();
@@ -1381,7 +1434,7 @@ function usePlaySessionValue({
         ghostRace.arm({ partial, loop: section !== null, ephemeral, raceGhost, hand: activeHand });
         // Read both hands off the freshly drawn score so the duet can sound the one
         // you're not practising (inert unless the duet is on).
-        accompaniment.prime();
+        accompaniment.prime(plannedRange);
         // Everything above prepares the run; this starts it. Held apart because a
         // sight-read waits out its study countdown first, and in that gap the player
         // can press Listen, Stop or Practice again — so the start is claimed by a
@@ -1396,6 +1449,9 @@ function usePlaySessionValue({
             // One piano for the whole run, whatever arrives while it plays.
             synth.commitVoice();
             loopPractice.begin({ looped: section !== null, pieceId: ephemeral ? undefined : id });
+            if (plannedRange && passageHands) {
+                planPerformance.begin(id, measureCount, plannedRange, activeHand, passageHands);
+            }
             train({
                 type: "start",
                 exercise: partial || lockTempo ? null : exercise(section),
@@ -1496,6 +1552,8 @@ function usePlaySessionValue({
             credit: credit ?? "",
             license,
             daily,
+            plan,
+            passageHands,
             ephemeral,
             assessment,
             // The piece's own MusicXML, for consumers that render their own staff
@@ -1503,7 +1561,9 @@ function usePlaySessionValue({
             xml,
             // The render surface.
             score,
-            ready,
+            // Expose the new passage and its transports in the same render, once
+            // this engraving has also reported which hands have notes to play.
+            ready: ready && (!plan || passageHands !== null),
             loadError: score.loadError,
             staffCount,
             measureCount,
@@ -1523,6 +1583,8 @@ function usePlaySessionValue({
             credit,
             license,
             daily,
+            plan,
+            passageHands,
             ephemeral,
             assessment,
             xml,
@@ -1696,6 +1758,7 @@ function usePlaySessionValue({
     const run = {
         // Transports and the run.
         matcher,
+        planFeedback: planPerformance.feedback,
         keepUp,
         listenPlayback,
         ghostRace,

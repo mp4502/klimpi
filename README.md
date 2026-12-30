@@ -489,8 +489,36 @@ Klimpi has four permanent places, each answering a different question: **Today**
 shall I play now), **Music** (what is there to play), **Learn** (what does this mean),
 and **You** (how am I getting on). Settings and Help stay as the two icons in the corner.
 
-**Today** is the front page, and it is the day's practice in the shape a teacher gives
-an hour:
+On **Today**, open **Daily practice in sections** and choose several pieces from
+**Music**. Each starts with four bars, or fewer for a short piece. Set **Bars per
+passage** separately for each piece and save. Changing the current passage's length
+restarts its hand practice. Earlier passages keep their boundaries.
+
+Start with the right hand, then the left, then put them together. Klimpi skips
+hands that have no notes to play. A single staff has just one step. Listen to
+your part and play at your own pace. After the last key comes up, Klimpi shows
+wrong and missed notes, noticeable pauses, and how steadily you played.
+
+Two consecutive complete passes with no wrong notes, misses or noticeable
+pauses and at least 80% fluency unlock the next hand. Your first successful
+pass carries over to another day. A stumble resets the count for this hand.
+Listening or stopping partway leaves it unchanged. You can undo the latest
+record on the day you played it.
+
+Steady, slow playing counts. Klimpi compares the time between notes with the
+written rhythm at your own pace, including rests. A gap at least three times
+as long as expected counts as a pause if it adds at least one second. Taking
+a second or more to assemble a chord also counts. With fewer than two usable
+gaps, Klimpi skips the fluency threshold and still checks accuracy and chords.
+
+Once the last hand step is mastered, the next passage opens the following day.
+The first review comes seven days later. Each piece offers at most one new
+passage and its oldest due review each day. One complete review sets the next
+date. A difficult review comes back tomorrow, a minor stumble brings it back
+in three days, and a smooth review triples the interval up to 180 days. The
+plan stays on this device and travels with your progress backup.
+
+**Today** also offers three ways to spend a practice session.
 
 - **Warm up** — the day's challenge across the top, with your next rung of the
   sight-reading arcade (labelled with the key it will ask for), a fresh drill and a round

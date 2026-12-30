@@ -5,6 +5,7 @@ import { m } from "../../paraglide/messages.js";
 import { FullScreen, Show } from "./conditional";
 import { KeepUpResultCard } from "./keepUpResultCard";
 import { LoopRangeBar } from "./loopRangeBar";
+import { PlanPracticeBar } from "./planPracticeBar";
 import { usePlayPiece, usePlayShell, usePlaySetup, usePlayRun } from "./playSession";
 import { PlayStage } from "./playStage";
 import { PlayTransport } from "./playTransport";
@@ -23,8 +24,20 @@ import { RunSetup } from "./runSetup";
 // the layout and the finished-run readouts (the loop bar, the keep-up card, the grade panel
 // and the runs drawer), which are small and site-specific to this arrangement.
 export function PlaySurface() {
-    const { assessment, credit, daily, ephemeral, id, license, measureCount, ready, title, xml } =
-        usePlayPiece();
+    const {
+        assessment,
+        credit,
+        daily,
+        ephemeral,
+        id,
+        license,
+        measureCount,
+        passageHands,
+        plan,
+        ready,
+        title,
+        xml,
+    } = usePlayPiece();
     const { fullscreen, gradePanelRef, runsView, showScore } = usePlayShell();
     // The hand the run played, not the selector: the video export looks the take's notes up
     // in the score by it, and a one-staff piece has only "both" to find them under.
@@ -36,6 +49,7 @@ export function PlaySurface() {
         listenPlayback,
         loop,
         matcher,
+        planFeedback,
         replayTake,
         runResult,
         suggestedPractice,
@@ -43,6 +57,7 @@ export function PlaySurface() {
         saveCurrentTake,
         takes,
     } = usePlayRun();
+    const canSetRange = ready && !matcher.practicing && !keepUp.running;
 
     return (
         <>
@@ -85,7 +100,26 @@ export function PlaySurface() {
                           : "space-y-5"
                 }
             >
-                <PlayTransport />
+                {plan &&
+                passageHands &&
+                canSetRange &&
+                !fullscreen &&
+                !runsView &&
+                !listenPlayback.playing ? (
+                    <PlanPracticeBar
+                        id={id}
+                        measureCount={measureCount}
+                        loop={loop}
+                        activeHand={activeHand}
+                        hands={passageHands}
+                        feedback={planFeedback}
+                        clearFeedback={matcher.reset}
+                    >
+                        <PlayTransport />
+                    </PlanPracticeBar>
+                ) : (
+                    <PlayTransport />
+                )}
                 {!runResult.grade && !runResult.progressSaved && (
                     <p className="text-sm text-danger" role="alert">
                         {m.run_not_recorded()}
@@ -94,7 +128,7 @@ export function PlaySurface() {
                 {/* When the loop is on, its range and narrowing controls sit right by the
             score — the drawer's backdrop covers the score, so narrowing happens here,
             drawer closed. Hidden during a run, when the score isn't yours to click. */}
-                {ready && measureCount > 1 && loop.on && !matcher.practicing && !keepUp.running && (
+                {!plan && canSetRange && measureCount > 1 && loop.on && (
                     <LoopRangeBar
                         measureCount={measureCount}
                         from={loop.from}

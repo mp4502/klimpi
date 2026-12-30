@@ -28,6 +28,7 @@ import {
     surprisePick,
 } from "../../lib/gradeProgress";
 import { HeroKeyboard } from "./heroKeyboard";
+import { PracticePlan } from "./practicePlan";
 import { WarmUpWays } from "./warmUpWays";
 import { SurpriseButton } from "./surpriseButton";
 import {
@@ -572,6 +573,7 @@ export function HomeToday() {
         return (
             <div className="space-y-8">
                 {header}
+                <PracticePlan known={known} />
                 <Moment label={m.today_moment_warmup()}>
                     <Placeholder {...WARMUP_WAITING} />
                 </Moment>
@@ -596,6 +598,7 @@ export function HomeToday() {
     return (
         <div className="space-y-8">
             {header}
+            <PracticePlan known={known} />
 
             <Moment label={m.today_moment_warmup()}>
                 <WarmUpWays

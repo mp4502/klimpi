@@ -59,6 +59,7 @@ export function useLoopSelection({
     measureCount,
     renderVersion,
     canSelect,
+    fixed = false,
     onBareClick,
 }: {
     containerRef: RefObject<HTMLDivElement | null>;
@@ -72,6 +73,8 @@ export function useLoopSelection({
     // Whether a click may build the range now — false while a run or playback owns the
     // score. Read at click time, so it may close over transports created after this hook.
     canSelect: () => boolean;
+    // A fixed passage already fills the page. No loop shading or click selection.
+    fixed?: boolean;
     // A genuine bar click while the loop is off. The loop claims clicks only once it's
     // on; with it off, the tap belongs to the caller — setting the start position.
     onBareClick?: (bar: number) => void;
@@ -127,7 +130,7 @@ export function useLoopSelection({
         if (!svg) {
             return;
         }
-        if (loopRef.current.on) {
+        if (loopRef.current.on && !fixed) {
             paintBarSelection(
                 svg,
                 measureBoxes(),
@@ -137,7 +140,7 @@ export function useLoopSelection({
         } else {
             clearBarSelection(svg);
         }
-    }, [containerRef, measureBoxes]);
+    }, [containerRef, measureBoxes, fixed]);
 
     const selectBarAt = useCallback(
         (clientX: number, clientY: number) => {
@@ -147,7 +150,7 @@ export function useLoopSelection({
                 return;
             }
             armedRef.current = false;
-            if (!canSelectRef.current()) {
+            if (fixed || !canSelectRef.current()) {
                 return;
             }
             const svg = scoreSvg(containerRef.current);
@@ -172,7 +175,7 @@ export function useLoopSelection({
             setTo(outcome.to);
             anchorRef.current = outcome.anchor;
         },
-        [containerRef, measureBoxes],
+        [containerRef, measureBoxes, fixed],
     );
 
     // Keep the overlay in step with the range and each fresh render.

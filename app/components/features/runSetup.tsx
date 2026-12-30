@@ -52,9 +52,10 @@ const beamsLabel: Record<Beams, string> = {
 //
 // The piece's own controls, on the piece's page.
 export function RunSetup() {
-    const { instrumentFit, measureCount, ready, score, staffCount, xml } = usePlayPiece();
+    const { instrumentFit, measureCount, plan, ready, score, staffCount, xml } = usePlayPiece();
     const { canCompare, comparing, needsStaff } = usePlayShell();
     const {
+        activeHand,
         aids,
         duet,
         enforceTempo,
@@ -112,10 +113,10 @@ export function RunSetup() {
                 <div className="space-y-4">
                     <SettingsSection
                         title={m.run_group_pace_title()}
-                        hint={m.run_group_practice_hint()}
+                        hint={plan ? undefined : m.run_group_practice_hint()}
                         icon={<SlidersIcon className={ICON} />}
                     >
-                        {staffCount >= 2 && (
+                        {!plan && staffCount >= 2 && (
                             <ChoiceField
                                 label={m.hand_label()}
                                 value={hand}
@@ -131,16 +132,18 @@ export function RunSetup() {
                         {/* One control for the pace, where there used to be two writing the
                     same state from opposite ends of the same open panel: this switch
                     and the sight-read tempo choice below it. */}
-                        <ChoiceField
-                            label={m.run_pace_label()}
-                            value={enforceTempo ? "tempo" : "own"}
-                            onChange={(value: string) => setEnforceTempo(value === "tempo")}
-                            options={[
-                                { id: "own", label: m.sight_read_tempo_own() },
-                                { id: "tempo", label: m.keep_up_toggle() },
-                            ]}
-                            help={m.keep_up_hint()}
-                        />
+                        {!plan && (
+                            <ChoiceField
+                                label={m.run_pace_label()}
+                                value={enforceTempo ? "tempo" : "own"}
+                                onChange={(value: string) => setEnforceTempo(value === "tempo")}
+                                options={[
+                                    { id: "own", label: m.sight_read_tempo_own() },
+                                    { id: "tempo", label: m.keep_up_toggle() },
+                                ]}
+                                help={m.keep_up_hint()}
+                            />
+                        )}
                         <ScoreGuideFields prefs={prefs} update={update} available={canCompare} />
                         {enforceTempo && (
                             <SwitchField
@@ -152,7 +155,7 @@ export function RunSetup() {
                         )}
                         {/* A duet needs one hand sitting out for the app to play — in keep-up it
             follows the clock, self-paced it follows your own pace note by note. */}
-                        {staffCount >= 2 && hand !== "both" && (
+                        {activeHand !== "both" && (
                             <SwitchField
                                 label={m.duet_toggle()}
                                 checked={duet}
@@ -235,7 +238,7 @@ export function RunSetup() {
                                 fit={instrumentFit}
                             />
                         )}
-                        {!lockTempo && (
+                        {!plan && !lockTempo && (
                             <SwitchField
                                 label={m.tempo_trainer()}
                                 checked={trainerOn}
@@ -243,7 +246,7 @@ export function RunSetup() {
                                 help={m.tempo_trainer_caption()}
                             />
                         )}
-                        {!lockTempo && trainerOn && (
+                        {!plan && !lockTempo && trainerOn && (
                             <div className="space-y-1">
                                 <p
                                     role="status"
@@ -275,13 +278,15 @@ export function RunSetup() {
                                 </p>
                             </div>
                         )}
-                        <SwitchField
-                            label={m.race_ghost_toggle()}
-                            checked={raceGhost}
-                            onChange={setRaceGhost}
-                            help={m.race_ghost_hint()}
-                        />
-                        {ready && measureCount > 1 && (
+                        {!plan && (
+                            <SwitchField
+                                label={m.race_ghost_toggle()}
+                                checked={raceGhost}
+                                onChange={setRaceGhost}
+                                help={m.race_ghost_hint()}
+                            />
+                        )}
+                        {!plan && ready && measureCount > 1 && (
                             <SwitchField
                                 label={m.loop_section()}
                                 checked={loop.on}
@@ -290,7 +295,7 @@ export function RunSetup() {
                             />
                         )}
                         {/* Only offered with a loop set: "just these bars" needs bars to mean. */}
-                        {ready && measureCount > 1 && loop.on && (
+                        {!plan && ready && measureCount > 1 && loop.on && (
                             <SwitchField
                                 label={m.focus_loop()}
                                 checked={focusLoop}
@@ -385,19 +390,21 @@ export function RunSetup() {
                         asked at the piece rather than in Settings. Same preference either
                         way, so a run set thinner here is thinner everywhere until it is
                         turned back — it is a way in, not a mode. */}
-                        <ChoiceField
-                            label={m.reduction_label()}
-                            value={reading.reduction}
-                            onChange={(id) => reading.setReduction(id as "" | Reduction)}
-                            options={[
-                                { id: "", label: m.reduction_none() },
-                                { id: "thinned", label: m.reduction_thinned() },
-                                { id: "outlined", label: m.reduction_outlined() },
-                                { id: "melody", label: m.reduction_melody() },
-                                { id: "blocked", label: m.reduction_blocked() },
-                            ]}
-                            help={m.reduction_caption()}
-                        />
+                        {!plan && (
+                            <ChoiceField
+                                label={m.reduction_label()}
+                                value={reading.reduction}
+                                onChange={(id) => reading.setReduction(id as "" | Reduction)}
+                                options={[
+                                    { id: "", label: m.reduction_none() },
+                                    { id: "thinned", label: m.reduction_thinned() },
+                                    { id: "outlined", label: m.reduction_outlined() },
+                                    { id: "melody", label: m.reduction_melody() },
+                                    { id: "blocked", label: m.reduction_blocked() },
+                                ]}
+                                help={m.reduction_caption()}
+                            />
+                        )}
                         {/* The switch reports its new position at once and the sheet
                         catches up behind it — on a long piece the redraw is slow enough
                         that a switch waiting for it reads as a press that missed. */}
