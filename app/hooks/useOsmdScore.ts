@@ -20,6 +20,7 @@ import {
     scoreSvg,
 } from "../lib/scoreColor";
 import { cursorOrdinal, seekToOrdinal, withCursorKept } from "../lib/scoreCursor";
+import type { Scheduler, SchedulerHandle } from "../ports/scheduler";
 import type { FingerMap } from "../stores/fingeringStore";
 import { usePrefs } from "./usePrefs";
 import { useAsyncEffect } from "./useAsyncEffect";
@@ -81,6 +82,27 @@ function colorOptions(on: boolean, modes: ColoringModesEnum) {
         coloringMode: (on ? modes.CustomColorSet : modes.XML) as never,
         coloringSetCustom: on ? BOOMWHACKER_SET : undefined,
         colorStemsLikeNoteheads: on,
+    };
+}
+
+// OSMD's autoResize keeps its window listener even after clear(). A long
+// practice run creates a new engraving every few bars. Own the listener
+// for a focused score so turning the page also retires its pending redraw.
+function watchFocusedResize(osmd: OpenSheetMusicDisplay, scheduler: Scheduler, scale: number) {
+    let pending: SchedulerHandle | undefined;
+    const resize = () => {
+        if (pending !== undefined) scheduler.cancel(pending);
+        pending = scheduler.after(200, () => {
+            pending = undefined;
+            // Reapplying Zoom tells the engraver to lay out beams at the new width.
+            osmd.Zoom = scale;
+            osmd.renderAndScrollBack();
+        });
+    };
+    window.addEventListener("resize", resize);
+    return () => {
+        window.removeEventListener("resize", resize);
+        if (pending !== undefined) scheduler.cancel(pending);
     };
 }
 
@@ -334,6 +356,7 @@ export function useOsmdScore(
     useAsyncEffect(
         (alive) => {
             setReady(false);
+            let unwatch: (() => void) | undefined;
             setLoadError(false);
             paintedRef.current = false;
             onReloadRef.current();
@@ -346,7 +369,7 @@ export function useOsmdScore(
                         return;
                     }
                     const osmd = new OpenSheetMusicDisplay(containerRef.current, {
-                        autoResize: true,
+                        autoResize: !focus,
                         drawingParameters: "compact",
                         // SVG paint follows the frame's paper choice without engraving again.
                         defaultColorMusic: "var(--score-ink, #000000)",
@@ -435,6 +458,8 @@ export function useOsmdScore(
                         setMeasureCount(bars);
                         const freshPiece = loadedXmlRef.current !== xml;
                         loadedXmlRef.current = xml;
+                        if (focus)
+                            unwatch = watchFocusedResize(osmd, schedulerRef.current, noteScale);
                         onRenderedRef.current({ bars, freshPiece });
                         setReady(true);
                         setRenderVersion((version) => version + 1);
@@ -449,6 +474,7 @@ export function useOsmdScore(
                     }
                 });
             return () => {
+                unwatch?.();
                 // The effect body stops every playback mode before loading; the timer chains
                 // also clear themselves on unmount, so nothing here can fire into a torn-down
                 // score. A change of layout (bars-per-row, treadmill, transpose) re-runs this
@@ -557,8 +583,7 @@ export function useOsmdScore(
     // reclaimed space when switching off. updateGraphic() rebuilds the graphic model from
     // the parsed sheet, so the labels are created afresh per the rule — all when on, none
     // when off.
-    // OSMD re-renders itself when the window resizes — `autoResize: true` above installs its
-    // own listener — and that render replaces the whole <svg>, taking every overlay Klimpi
+    // Both resize paths replace the whole <svg>, taking every overlay Klimpi
     // has drawn on it with it: the loop's red bars, the difficulty heat map, the note paint.
     //
     // Nothing told us it had happened. renderVersion is bumped by OUR relayout path, so the

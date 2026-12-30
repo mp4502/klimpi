@@ -17,7 +17,7 @@ import { useOsmdScore } from "./useOsmdScore";
 // something, so the fake records the loads and leaves an SVG behind. With `walk` on, the
 // cursor stands on one note drawn as that SVG's <g>, so a redraw has a notehead to carry
 // across the render; off, the walk is empty.
-const osmdCalls = vi.hoisted(() => ({ load: 0, walk: false }));
+const osmdCalls = vi.hoisted(() => ({ load: 0, walk: false, autoResize: true }));
 vi.mock("opensheetmusicdisplay", () => ({
     ColoringModes: { CustomColorSet: 1, XML: 0 },
     OpenSheetMusicDisplay: class {
@@ -52,14 +52,18 @@ vi.mock("opensheetmusicdisplay", () => ({
                       ]
                     : [],
         }))(this);
-        constructor(host: HTMLElement) {
+        constructor(host: HTMLElement, options: { autoResize: boolean }) {
             this.host = host;
+            osmdCalls.autoResize = options.autoResize;
         }
         async load() {
             osmdCalls.load++;
         }
         render() {
             this.host.innerHTML = "<svg><g></g></svg>";
+        }
+        renderAndScrollBack() {
+            this.render();
         }
         updateGraphic() {}
         clear() {}
@@ -90,7 +94,7 @@ const layout = {
     chordSymbols: false,
     showAccompaniment: false,
     colorNotes: false,
-    focus: null,
+    focus: null as { from: number; to: number } | null,
     showFingerings: true,
     scrollFollow: true,
     onReload: () => {},
@@ -125,6 +129,30 @@ function mount(services: Partial<AppServices> = {}) {
 }
 
 describe("useOsmdScore", () => {
+    it("keeps one live resize handler across passages and cancels redraws on exit", async () => {
+        const scheduler = fakeScheduler();
+        const { hook, container } = mount({ scheduler });
+        await waitFor(() => expect(hook.result.current.ready).toBe(true));
+        expect(osmdCalls.autoResize).toBe(true);
+        const resize = () => window.dispatchEvent(new Event("resize"));
+        for (const from of [1, 5, 9]) {
+            hook.rerender({ ...layout, focus: { from, to: from + 3 } });
+            await waitFor(() => expect(hook.result.current.ready).toBe(true));
+            expect(osmdCalls.autoResize).toBe(false);
+            expect(scheduler.pending().timers).toBe(0);
+            const svg = container.querySelector("svg");
+            resize();
+            resize();
+            expect(scheduler.pending().timers).toBe(1);
+            await act(async () => scheduler.advance(200));
+            expect(container.querySelector("svg")).not.toBe(svg);
+            resize();
+        }
+        hook.unmount();
+        resize();
+        expect(scheduler.pending().timers).toBe(0);
+    });
+
     it("ignores cursor relocation but notices a replaced score SVG", async () => {
         const { hook, container } = mount();
         await waitFor(() => expect(hook.result.current.ready).toBe(true));
