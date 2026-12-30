@@ -52,6 +52,7 @@ import { createTakesStore, type TakesStore } from "../stores/takesStore";
 import { createErrorLogStore, type ErrorLogStore } from "../stores/errorLogStore";
 import { createHistoryStore, type HistoryStore } from "../stores/historyStore";
 import { createPracticeLogStore, type PracticeLogStore } from "../stores/practiceLogStore";
+import { createPracticePlanStore, type PracticePlanStore } from "../stores/practicePlanStore";
 import { createSongSource, type SongSource } from "../stores/songSource";
 import { createNewsSource, type NewsSource } from "../stores/newsSource";
 import { createPeopleSource, type PeopleSource } from "../stores/peopleSource";
@@ -83,6 +84,7 @@ export type AppServices = {
     mastery: MasteryStore;
     history: HistoryStore;
     practiceLog: PracticeLogStore;
+    practicePlan: PracticePlanStore;
     favorites: FavoritesStore;
     theme: ThemeStore;
     scorePaper: ScorePaperStore;
@@ -204,6 +206,7 @@ export function createServices(overrides: Partial<AppServices> = {}): AppService
         mastery: overrides.mastery ?? createMasteryStore(store),
         history: overrides.history ?? createHistoryStore(store),
         practiceLog: overrides.practiceLog ?? createPracticeLogStore(store),
+        practicePlan: overrides.practicePlan ?? createPracticePlanStore(store, withStorageLock),
         favorites,
         theme: overrides.theme ?? createThemeStore(store),
         scorePaper: overrides.scorePaper ?? createScorePaperStore(store),
@@ -259,6 +262,7 @@ const SERVICE_KEY_SET: Record<keyof AppServices, true> = {
     mastery: true,
     history: true,
     practiceLog: true,
+    practicePlan: true,
     favorites: true,
     theme: true,
     scorePaper: true,
@@ -365,6 +369,10 @@ export function useHistoryStore(): HistoryStore {
 
 export function usePracticeLogStore(): PracticeLogStore {
     return useServices().practiceLog;
+}
+
+export function usePracticePlanStore(): PracticePlanStore {
+    return useServices().practicePlan;
 }
 
 export function useFavoritesStore(): FavoritesStore {
