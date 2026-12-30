@@ -262,6 +262,18 @@ describe("paintPlayedNotes", () => {
 });
 
 describe("highlightCursorNotes / restoreNotes", () => {
+    it("lights only the requested hand during a plan demonstration", () => {
+        const right = gNote(64);
+        const left = gNote(60);
+        Object.assign(right.sourceNote, { ParentStaff: { idInMusicSheet: 0 } });
+        Object.assign(left.sourceNote, { ParentStaff: { idInMusicSheet: 1 } });
+        mount([right, left]);
+        const painted = highlightCursorNotes(fakeOsmd([right, left]), WINDOW_COLOR, "left");
+        expect(painted).toHaveLength(1);
+        expect(haloColor(right.group)).toBeNull();
+        expect(haloColor(left.group)).toBe(WINDOW_COLOR);
+    });
+
     it("lights the cursor's notes with a halo and reports their prior halo for restoring", () => {
         const a = gNote(60);
         const b = gNote(64);

@@ -559,13 +559,21 @@ export type PaintedNote = { element: SVGElement; prior: string | null };
 // returns them with the halo they wore before, so the caller can restore them as the
 // cursor moves on: the moving highlight that follows Listen playback. It touches only the
 // halo layer, never the noteheads, so a pitch-coloured score keeps its colours as it plays.
-export function highlightCursorNotes(osmd: OpenSheetMusicDisplay, color: string): PaintedNote[] {
+export function highlightCursorNotes(
+    osmd: OpenSheetMusicDisplay,
+    color: string,
+    hand?: Hand,
+): PaintedNote[] {
     const painted: PaintedNote[] = [];
+    const parts = hand ? readParts(osmd) : undefined;
     // Capture every note's prior halo BEFORE lighting any of them, so a chord's noteheads
     // each record the true original colour rather than a sibling's fresh highlight.
     for (const gNote of osmd.cursor.GNotesUnderCursor()) {
         const note = gNote.sourceNote;
         if (!isPitched(note)) {
+            continue;
+        }
+        if (hand && !isPracticedHand(note.ParentStaff?.idInMusicSheet, hand, parts)) {
             continue;
         }
         const element = svgOf(gNote);

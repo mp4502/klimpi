@@ -3,6 +3,7 @@
 
 import type { OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 import { interpretedWeight } from "../../core/interpretation";
+import type { Hand } from "../../core/matcher";
 import {
     fitGraces,
     type ListenNote,
@@ -28,6 +29,10 @@ import { readPosition, type ScorePosition } from "./scorePosition";
 import type { TremoloSpan } from "../../core/tremolo";
 import { readArpeggio, readOrnament, readParts } from "./scoreExpression";
 
+// A figure can span many positions. Keep its source note through the
+// expansion so a tremolo in the silent hand never picks up the other hand.
+type SourceNote = ListenNote & { muted?: boolean };
+
 // Walk the engraved score once and lift the listening timeline into the pure step
 // model: every cursor position with its striking notes, the dynamic in force, and
 // the lengths for the beat. Leaves the cursor reset. The clock then reads its
@@ -48,6 +53,7 @@ export function collectListenSteps(
     osmd: OpenSheetMusicDisplay,
     // Read from the file rather than off the engraver — see core/musicxmlMarks.
     marks: ScoreMarks = NO_SCORE_MARKS,
+    hand?: Hand,
 ): ListenStep[] {
     const cursor = osmd.cursor;
     // Every dynamic the score writes, read once for the walk: a mark stands until the
@@ -71,7 +77,7 @@ export function collectListenSteps(
     // which the cursor only knows once it has moved on.
     const positions: ScorePosition[] = [];
     while (!cursor.iterator.EndReached) {
-        positions.push(readPosition(osmd, parts, marks));
+        positions.push(readPosition(osmd, parts, marks, hand));
         cursor.next();
     }
     const advances = positionAdvances(positions.map(shortestAt));
@@ -92,7 +98,7 @@ export function collectListenSteps(
             advance,
         );
         for (const [order, group] of groups.entries()) {
-            const notes: ListenNote[] = [];
+            const notes: SourceNote[] = [];
             const lengths: number[] = [];
             const isBeat = order === groups.length - 1;
             for (const entry of group) {
@@ -109,6 +115,7 @@ export function collectListenSteps(
                         // staff: an arch over the tune says nothing about the bass.
                         slurred: slurredOnwardAt(slurs, whole, entry.staff),
                         hand: entry.hand,
+                        ...(hand && !entry.practised ? { muted: true } : {}),
                     });
                 }
                 // Rests count too, so a written gap dwells its own length — the cursor
@@ -203,5 +210,12 @@ export function collectListenSteps(
         }
     }
     cursor.reset();
+    // Keep the durations of all voices, even where the chosen hand rests.
+    // The keyboard, MIDI echo and sound then follow exactly the same notes.
+    if (hand) {
+        for (const step of steps) {
+            step.notes = step.notes.filter((note: SourceNote) => !note.muted);
+        }
+    }
     return shapedByContour(steps);
 }

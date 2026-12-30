@@ -7,7 +7,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { toReplayEvents } from "../../core/composition";
 import { NO_SCORE_MARKS, type ScoreMarks, tempoAt } from "../../core/musicxmlMarks";
 import { type ListenStep, performListenStep } from "../../core/listenPerformance";
-import { type Hand2, jumpsBack } from "../../core/matcher";
+import { type Hand, type Hand2, jumpsBack } from "../../core/matcher";
 import { NOMINAL_BPM } from "../../core/elapsed";
 import { effectiveTempo } from "../../core/playback";
 import { LISTENED_COLOR, WINDOW_COLOR } from "../../core/scoreCanvas";
@@ -42,6 +42,9 @@ export function useListenPlayback({
     synth,
     tempo,
     loop,
+    singlePass = false,
+    passageHand,
+    onPassEnd,
     onLap,
     onRewind,
     centerCursor,
@@ -64,6 +67,12 @@ export function useListenPlayback({
     // The live section-loop range, read at each tick so the loop reacts to its
     // inputs without restarting the walk. Bars are 1-based.
     loop: () => { on: boolean; from: number; to: number };
+    // A practice-plan passage owns a fixed span and stops at its last bar.
+    singlePass?: boolean;
+    // A plan demonstrates the current assignment. Ordinary Listen and
+    // recorded takes still play all voices, even in hands-separate practice.
+    passageHand?: Hand;
+    onPassEnd?: () => void;
     // A playback lap is separate from a written repeat. Neither is a
     // performance by the player, so neither feeds the tempo trainer.
     onLap?: () => void;
@@ -174,7 +183,13 @@ export function useListenPlayback({
         // Lift the whole listening timeline up front; the clock reads its notes from
         // this and the cursor is only walked to mirror the position and hold the
         // notes the trail colours. `step` tracks the position being sounded.
-        const steps = collectListenSteps(osmd, marksRef.current);
+        const opening = loop();
+        const all = collectListenSteps(osmd, marksRef.current, passageHand);
+        const steps = singlePass
+            ? all.filter(
+                  (step) => step.measureIndex >= opening.from - 1 && step.measureIndex < opening.to,
+              )
+            : all;
         // Every baked tempo is the score's own; the dial is read against the opening one.
         const startBpm = tempoAt(marksRef.current.tempi, 0) ?? readStartTempo(osmd) ?? NOMINAL_BPM;
         // The tempo to sound the position under the cursor at.
@@ -188,9 +203,9 @@ export function useListenPlayback({
             );
         let step: number;
         const anchored = at >= 0 ? steps.findIndex((position) => position.position === at) : -1;
-        if (loop().on) {
-            seekToBar(cursor, loop().from);
-            step = barStart(loop().from);
+        if (opening.on) {
+            seekToBar(cursor, opening.from);
+            step = barStart(opening.from);
         } else if (anchored >= 0) {
             seekToOrdinal(cursor, at);
             step = anchored;
@@ -207,11 +222,11 @@ export function useListenPlayback({
         cursor.show();
         setPlaying(true);
         const tick = () => {
-            const range = loop();
+            const range = singlePass ? null : loop();
             // Past the loop's last bar (or the score's end while looping), jump back
             // to the start bar and keep playing at the chosen tempo.
             if (
-                range.on &&
+                range?.on &&
                 (step >= steps.length || (steps[step]?.measureIndex ?? 0) > range.to - 1)
             ) {
                 const lapStart = barStart(range.from);
@@ -228,7 +243,8 @@ export function useListenPlayback({
                 step = lapStart;
             } else if (step >= steps.length) {
                 finish();
-                onLap?.();
+                if (singlePass) onPassEnd?.();
+                else onLap?.();
                 return;
             }
             const current = steps[step]!;
@@ -265,7 +281,7 @@ export function useListenPlayback({
             ) {
                 seekToOrdinal(cursor, current.position);
             }
-            highlightRef.current = highlightCursorNotes(osmd, WINDOW_COLOR);
+            highlightRef.current = highlightCursorNotes(osmd, WINDOW_COLOR, passageHand);
             // How each note sounds: its written length and touch at this position's tempo,
             // less what the texture, the line and the soft pedal take off it, and — with
             // the touch on — when it lands relative to the others struck with it.
@@ -284,7 +300,7 @@ export function useListenPlayback({
                 // can be watched as well as heard. Inert unless asked for.
                 echoNote(note.pitch, velocity, durationSeconds * 1000);
             }
-            if (current.advancesCursor) {
+            if (current.advancesCursor && (!singlePass || step + 1 < steps.length)) {
                 cursor.next();
             }
             step += 1;

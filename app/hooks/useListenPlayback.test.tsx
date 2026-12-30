@@ -6,6 +6,7 @@ import { act, renderHook } from "@testing-library/react";
 import type { OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NOMINAL_BPM } from "../../core/elapsed";
+import type { Hand } from "../../core/matcher";
 import { NO_SCORE_MARKS, readScoreMarks, type ScoreMarks } from "../../core/musicxmlMarks";
 import type { Take } from "../../core/takes";
 import { listenPerformanceOf } from "../../core/listenPerformance";
@@ -39,7 +40,7 @@ vi.mock("../lib/scoreCursor", () => ({
 // notes rather than on the clock. Each position is one quarter, as in fakeOsmd.
 function lineOsmd(
     halfTones: readonly (number | number[])[],
-    noteOver: Record<string, unknown> = {},
+    noteOver: Record<string, unknown> | ((halfTone: number) => Record<string, unknown>) = {},
 ) {
     let position = 0;
     const cursor = {
@@ -68,7 +69,7 @@ function lineOsmd(
                 Length: { RealValue: 0.25 },
                 isRest: () => false,
                 halfTone,
-                ...noteOver,
+                ...(typeof noteOver === "function" ? noteOver(halfTone) : noteOver),
             }));
         },
     };
@@ -147,13 +148,20 @@ const onPosition = vi.fn();
 
 // The score's markings. They no longer come off the engraver, so a test that wants a
 // dynamic in force says what the score writes rather than mimicking an object shape.
-function mount(osmd: OpenSheetMusicDisplay | null, marks: ScoreMarks = NO_SCORE_MARKS) {
+function mount(
+    osmd: OpenSheetMusicDisplay | null,
+    marks: ScoreMarks = NO_SCORE_MARKS,
+    singlePass = false,
+    passageHand?: Hand,
+) {
     return renderHook(() =>
         useListenPlayback({
             getOsmd: () => osmd,
             synth: { playNote, silenceStrikes },
             tempo: () => 120,
             loop: () => loopState,
+            singlePass,
+            passageHand,
             onLap,
             centerCursor: () => {},
             onPosition,
@@ -639,6 +647,43 @@ describe("useListenPlayback", () => {
         expect(onLap).toHaveBeenCalled();
         expect(result.current.playing).toBe(true);
         act(() => result.current.stop());
+    });
+
+    it.each([
+        { from: 2, to: 3, heard: [62, 64] },
+        { from: 4, to: 4, heard: [65] },
+        { from: 5, to: 6, heard: [] },
+    ])("listens to a planned passage $from–$to only once", ({ from, to, heard }) => {
+        loopState = { on: true, from, to };
+        const { result } = mount(lineOsmd([48, 50, 52, 53]), NO_SCORE_MARKS, true);
+        act(() => result.current.start(0));
+        act(() => void vi.advanceTimersByTime(5000));
+        expect(playNote.mock.calls.map(([pitch]) => pitch)).toEqual(heard);
+        expect(onLap).not.toHaveBeenCalled();
+        expect(result.current.playing).toBe(false);
+        expect(result.current.active()).toBe(false);
+    });
+
+    it("keeps the other hand's beats silent without skipping its time or playing its tremolo", () => {
+        loopState = { on: true, from: 1, to: 3 };
+        const osmd = lineOsmd([[52, 48], 48, 53], (pitch) => ({
+            ParentStaff: { idInMusicSheet: pitch === 48 ? 1 : 0 },
+        }));
+        const marks = {
+            ...NO_SCORE_MARKS,
+            tremolos: [{ from: 0, to: 0.25, beams: 2, pitches: [60], pair: null }],
+        };
+        const { result } = mount(osmd, marks, true, "right");
+        act(() => result.current.start(0));
+        expect([...result.current.sounding.keys()]).toEqual([64]);
+        act(() => void vi.advanceTimersByTime(900));
+        expect(result.current.sounding.size).toBe(0);
+        expect(playNote.mock.calls.map(([pitch]) => pitch)).toEqual([64]);
+        act(() => void vi.advanceTimersByTime(200));
+        expect([...result.current.sounding.keys()]).toEqual([65]);
+        act(() => void vi.advanceTimersByTime(500));
+        expect(playNote.mock.calls.map(([pitch]) => pitch)).toEqual([64, 65]);
+        expect(result.current.playing).toBe(false);
     });
 
     it("replays a take on its own recorded clock and marks it active", () => {
