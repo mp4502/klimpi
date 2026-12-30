@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { useMemo, useRef } from "react";
-import { useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { NO_QUERY, useHydrated } from "../hooks/useHydrated";
 import { Show } from "../components/features/conditional";
 import { MusicFilters } from "../components/features/musicFilters";
@@ -12,6 +12,7 @@ import { ScoreBackup } from "../components/features/scoreBackup";
 import { ScoreImport } from "../components/features/scoreImport";
 import { Button } from "../components/ui/button";
 import { CalendarIcon } from "../components/ui/icons";
+import { localizedHref } from "../components/ui/href";
 import { linkClasses } from "../components/ui/classes";
 import { SegmentedControl } from "../components/ui/segmentedControl";
 import { dueCount } from "../../core/music";
@@ -47,6 +48,7 @@ export default function MusicRoute() {
     const { prefs } = usePrefs();
     const { items, mastery, loaded, remove, assignmentsUsing } = useMusicItems();
     const [liveParams, setSearchParams] = useSearchParams();
+    const navigate = useNavigate();
     // Read once the page is running, for the same reason the ear page does: the static
     // document was written with no query, so a first client render that chose a tab from
     // one would disagree with it.
@@ -213,6 +215,14 @@ export default function MusicRoute() {
                             rows={loaded ? matches.slice(0, visible) : []}
                             colored={prefs.colorNotes}
                             onCancel={() => setChoosing(false)}
+                            onAdded={() => {
+                                // The library stays mounted while the home route loads.
+                                // A late search write would replace that navigation.
+                                filters.cancelPendingQuery();
+                                return navigate(localizedHref("/#practice-plan"), {
+                                    replace: true,
+                                });
+                            }}
                         />
                     )}
                     {!loaded ? (

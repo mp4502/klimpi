@@ -13,6 +13,7 @@ import {
 import { musicFilterParams, readMusicFilter } from "../../core/musicQuery";
 import type { Mastery } from "../../core/mastery";
 import { useScheduler } from "../contexts/services";
+import type { SchedulerHandle } from "../ports/scheduler";
 import { useFavorites } from "./useFavorites";
 
 const PER_PAGE = 60;
@@ -82,6 +83,13 @@ export function useMusicFilters(items: readonly MusicItem[], mastery: Record<str
     // pair is what tells a change of address made HERE from one made anywhere else.
     const [typed, setTyped] = useState(query);
     const written = useRef(query);
+    const pendingQuery = useRef<SchedulerHandle | null>(null);
+    const cancelPendingQuery = useCallback(() => {
+        if (pendingQuery.current !== null) {
+            scheduler.cancel(pendingQuery.current);
+            pendingQuery.current = null;
+        }
+    }, [scheduler]);
 
     // The address changed for a reason that is not this field — Back, a shared link, a
     // chip that cleared the search — so the box adopts it.
@@ -98,7 +106,8 @@ export function useMusicFilters(items: readonly MusicItem[], mastery: Record<str
         if (typed === written.current) {
             return;
         }
-        const handle = scheduler.after(ADDRESS_DELAY_MS, () => {
+        pendingQuery.current = scheduler.after(ADDRESS_DELAY_MS, () => {
+            pendingQuery.current = null;
             written.current = typed;
             setSearchParams(
                 (prev) => {
@@ -113,8 +122,8 @@ export function useMusicFilters(items: readonly MusicItem[], mastery: Record<str
                 { replace: true, preventScrollReset: true },
             );
         });
-        return () => scheduler.cancel(handle);
-    }, [typed, scheduler, setSearchParams]);
+        return cancelPendingQuery;
+    }, [typed, scheduler, setSearchParams, cancelPendingQuery]);
 
     // The list reads the deferred text, so a keystroke is never behind a re-filter.
     const applied = useDeferredValue(typed);
@@ -146,6 +155,7 @@ export function useMusicFilters(items: readonly MusicItem[], mastery: Record<str
         // rides the same deferred pass the list does.
         applied,
         setQuery: setTyped,
+        cancelPendingQuery,
         kind,
         setKind: (next: MusicKind | "") => update({ ...filter, kind: next }),
         grades,

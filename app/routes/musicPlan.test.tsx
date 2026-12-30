@@ -3,7 +3,14 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import {
+    createMemoryRouter,
+    MemoryRouter,
+    Route,
+    RouterProvider,
+    Routes,
+    useLocation,
+} from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Score } from "../../core/score";
 import { memoryStore } from "../adapters/memoryStore";
@@ -11,6 +18,7 @@ import { localizedHref } from "../components/ui/href";
 import { saveUserScore } from "../lib/catalog";
 import { m } from "../paraglide/messages.js";
 import type { SongSource } from "../stores/songSource";
+import { fakeScheduler } from "../testing/fakeScheduler";
 import { renderWithServices } from "../testing/renderWithServices";
 import Music from "./music";
 
@@ -77,6 +85,46 @@ const add = (count: number) =>
 const reachedPlan = () => screen.findByText(localizedHref("/#practice-plan"));
 
 describe("choosing music for a practice plan", () => {
+    it("reaches the plan when a quick search settles during a slow home navigation", async () => {
+        const scheduler = fakeScheduler();
+        const store = memoryStore();
+        saveUserScore(store, score(local, 2));
+        const started = Promise.withResolvers<void>();
+        const home = Promise.withResolvers<null>();
+        const router = createMemoryRouter(
+            [
+                { path: "/music", element: <Music /> },
+                {
+                    path: "*",
+                    element: <Destination />,
+                    loader: () => {
+                        started.resolve();
+                        return home.promise;
+                    },
+                },
+            ],
+            { initialEntries: ["/music?plan=1"] },
+        );
+        const { services } = renderWithServices(<RouterProvider router={router} />, {
+            store,
+            scheduler,
+            fetcher: async () => Response.json([]),
+        });
+        fireEvent.change(await screen.findByRole("searchbox"), { target: { value: "midday" } });
+        await choose(/Midday March/);
+        await act(async () => {
+            add(1);
+            await started.promise;
+        });
+        expect(services.practicePlan.load()).toMatchObject([{ id: local.id }]);
+
+        // Let the search's delayed address update fall due while the old shelf
+        // is still mounted, then allow the destination to render.
+        await act(async () => scheduler.advance(1000));
+        await act(async () => home.resolve(null));
+        expect(screen.getByText(localizedHref("/#practice-plan"))).toBeTruthy();
+    });
+
     it("keeps selections across searches and adds actual score lengths in selection order", async () => {
         const resolve = vi.fn(async () => ({
             ...score(song, 7),

@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
 import type { MusicItem } from "../../../core/music";
 import { readPlanScore } from "../../../core/planHands";
 import type { PlanScore } from "../../../core/practicePlan";
@@ -12,7 +11,6 @@ import { loadCatalog } from "../../lib/catalog";
 import { resolveRemoteScore } from "../../lib/resolvePiece";
 import { m } from "../../paraglide/messages.js";
 import { Button } from "../ui/button";
-import { localizedHref } from "../ui/href";
 import { CloseIcon } from "../ui/icons";
 import { BakedIncipit } from "../ui/incipit";
 import { GradeChip } from "./scoreGrade";
@@ -44,14 +42,15 @@ export function PlanPicker({
     rows,
     colored,
     onCancel,
+    onAdded,
 }: {
     rows: MusicItem[];
     colored: boolean;
     onCancel: () => void;
+    onAdded: () => void | Promise<void>;
 }) {
     const services = useServices();
     const { pieces, store } = usePracticePlan();
-    const navigate = useNavigate();
     // The current shelf may hide every selection after a search. Keep the ids
     // and titles separately so even a hidden failure can be removed directly.
     const [chosen, setChosen] = useState(new Map<string, string>());
@@ -98,10 +97,12 @@ export function PlanPicker({
             const saved = await store.add(result.found).catch(() => false);
             if (!active.current) return;
             if (saved) {
-                navigate(localizedHref("/#practice-plan"), { replace: true });
-                return;
+                await onAdded();
+                // A later navigation may have kept the picker on screen.
+                if (!active.current) return;
+            } else {
+                setWriteFailed(true);
             }
-            setWriteFailed(true);
         }
         active.current = false;
         setBusy(null);
